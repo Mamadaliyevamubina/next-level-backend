@@ -61,7 +61,7 @@ export function cleanSettings(input) {
 // subject_name and teacher_name list every subject and teacher of a student, e.g. "Chemistry (9701), Biology (9700)".
 export async function loadProfile(id) {
   const { rows } = await query(
-    `SELECT u.id, u.username, u.name, u.email, u.role, u.status, u.grade, u.class_name, u.subject_id, u.teacher_id,
+    `SELECT u.id, u.username, u.student_id, u.name, u.email, u.role, u.status, u.grade, u.class_name, u.subject_id, u.teacher_id,
             u.settings, u.created_at,
             coalesce(ss.subjects, '[]') AS subjects, ss.subject_name, ss.teacher_name,
             coalesce((SELECT json_agg(json_build_object('id', ts.subject_id, 'name', sx.name) ORDER BY sx.name)
@@ -164,4 +164,97 @@ export async function inTransaction(pool, fn) {
   } finally {
     client.release();
   }
+}
+
+// A student's class, checked against the classes list: { class_name } with the list's own spelling, or { error }.
+// While the list is empty any class name is accepted, so sign-up works before staff have added classes.
+export async function checkClass(value, grade) {
+  const name = String(value ?? '').trim();
+  if (!name) return { error: 'Choose a class.' };
+  const { rows } = await query('SELECT name, grade FROM classes WHERE lower(name) = lower($1)', [name]);
+  if (!rows[0]) {
+    const { rows: [{ count }] } = await query('SELECT count(*)::int FROM classes');
+    return count ? { error: `There is no class called ${name}.` } : { class_name: name };
+  }
+  if (rows[0].grade && grade && rows[0].grade !== Number(grade)) {
+    return { error: `${rows[0].name} is a Grade ${rows[0].grade} class.` };
+  }
+  return { class_name: rows[0].name };
+}
+
+// Checks the fields of a new account and that its login name and email are free.
+// Returns { name, username, email, password } or { error, status }.
+export async function checkNewLogin(body) {
+  const name = String(body.name || '').trim();
+  const username = String(body.username || '').trim().toLowerCase();
+  const email = String(body.email || '').trim().toLowerCase() || null;
+  const password = String(body.password || '');
+  const bad = (error) => ({ error, status: 400 });
+  if (!name) return bad('Enter a name.');
+  if (!USERNAME_RE.test(username)) return bad('Login name must be 3–30 characters: letters, numbers, dots, dashes or underscores.');
+  if (email && !EMAIL_RE.test(email)) return bad('Enter a valid email address, or leave it empty.');
+  if (password.length < 8) return bad('Password must be at least 8 characters.');
+  const taken = await query(
+    `SELECT lower(username) = $1 OR lower(student_id) = $1 AS same_username FROM users
+      WHERE lower(username) = $1 OR lower(student_id) = $1 OR ($2::text IS NOT NULL AND lower(email) = $2)`,
+    [username, email],
+  );
+  if (taken.rowCount) {
+    return { error: taken.rows[0].same_username ? 'That login name is already taken.' : 'An account with that email already exists.', status: 409 };
+  }
+  return { name, username, email, password };
+}
+
+// Student IDs: 4–20 letters, digits or dashes, e.g. 482917 or NL-2026-014.
+export const STUDENT_ID_RE = /^[A-Za-z0-9-]{4,20}$/;
+
+async function idFree(db, id, exceptUserId) {
+  const { rowCount } = await db.query(
+    'SELECT 1 FROM users WHERE id <> $2 AND (lower(student_id) = lower($1) OR lower(username) = lower($1))',
+    [id, exceptUserId ?? 0],
+  );
+  return rowCount === 0;
+}
+
+// Checks a student ID typed by a teacher: { student_id } or { error }. Empty means "pick one for me": { student_id: null }.
+export async function checkStudentId(value, exceptUserId) {
+  const id = String(value ?? '').trim();
+  if (!id) return { student_id: null };
+  if (!STUDENT_ID_RE.test(id)) return { error: 'A student ID is 4–20 letters, digits or dashes, e.g. 482917.' };
+  if (!(await idFree({ query }, id, exceptUserId))) return { error: `The ID ${id} is already used by another account.` };
+  return { student_id: id };
+}
+
+// A new random 6-digit student ID that no account uses yet.
+export async function newStudentId(db = { query }) {
+  for (;;) {
+    const id = String(100000 + Math.floor(Math.random() * 900000));
+    if (await idFree(db, id)) return id;
+  }
+}
+
+// Gives an approved student an ID if they have none (inside a transaction: pass the client).
+export async function ensureStudentId(client, userId) {
+  const { rows } = await client.query(`SELECT student_id FROM users WHERE id = $1 AND role = 'student'`, [userId]);
+  if (!rows[0] || rows[0].student_id) return;
+  await client.query('UPDATE users SET student_id = $2 WHERE id = $1', [userId, await newStudentId(client)]);
+}
+
+// The student ID and login name of a new student account. The ID is the one typed in, or a new one;
+// without a login name the student's login name is their ID. Returns { student_id, username } or { error }.
+export async function newStudentLogin(body) {
+  const typed = await checkStudentId(body.student_id);
+  if (typed.error) return typed;
+  const studentId = typed.student_id || await newStudentId();
+  return { student_id: studentId, username: String(body.username || '').trim().toLowerCase() || studentId.toLowerCase() };
+}
+
+// Changes a student's ID (inside a transaction: pass the client). A login name that was the old ID follows it.
+export async function setStudentId(client, userId, studentId) {
+  await client.query(
+    `UPDATE users SET username = CASE WHEN lower(username) = lower(student_id) THEN lower($2) ELSE username END,
+                      student_id = $2
+      WHERE id = $1`,
+    [userId, studentId],
+  );
 }

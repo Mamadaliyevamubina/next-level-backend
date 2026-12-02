@@ -2,7 +2,7 @@ import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import { pool, query } from '../db.js';
 import { requireAuth, signToken, wrap } from '../auth.js';
-import { EMAIL_RE, GRADES, USERNAME_RE, checkStudentChoices, choicesFromBody, inTransaction, loadProfile, setStudentSubjects } from '../users.js';
+import { EMAIL_RE, GRADES, USERNAME_RE, checkClass, checkStudentChoices, choicesFromBody, inTransaction, loadProfile, setStudentSubjects } from '../users.js';
 
 const router = Router();
 
@@ -73,7 +73,11 @@ router.get('/options', wrap(async (req, res) => {
       WHERE t.role IN ('teacher', 'admin', 'super_admin') AND t.status = 'approved'
       GROUP BY t.id, t.name ORDER BY t.name`,
   );
-  res.json({ grades: GRADES, levels: { 9: 'igcse', 10: 'igcse', 11: 'alevel', 12: 'alevel' }, subjects: subjects.rows, teachers: teachers.rows });
+  const classes = await query('SELECT id, name, grade FROM classes ORDER BY grade NULLS LAST, name');
+  res.json({
+    grades: GRADES, levels: { 9: 'igcse', 10: 'igcse', 11: 'alevel', 12: 'alevel' },
+    subjects: subjects.rows, teachers: teachers.rows, classes: classes.rows,
+  });
 }));
 
 // Student sign-up. The account starts as "pending" until a teacher approves it.
@@ -91,12 +95,14 @@ router.post('/register', wrap(async (req, res) => {
   }
   if (email && !EMAIL_RE.test(email)) return res.status(400).json({ error: 'Enter a valid email address, or leave it empty.' });
   if (password.length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters.' });
-  if (!className) return res.status(400).json({ error: 'Enter your class.' });
   const choices = await checkStudentChoices(req.body.grade, choicesFromBody(req.body));
   if (choices.error) return res.status(400).json({ error: choices.error });
+  const cls = await checkClass(className, choices.grade);
+  if (cls.error) return res.status(400).json({ error: cls.error });
 
   const taken = await query(
-    'SELECT lower(username) = $1 AS same_username FROM users WHERE lower(username) = $1 OR ($2::text IS NOT NULL AND lower(email) = $2)',
+    `SELECT lower(username) = $1 OR lower(student_id) = $1 AS same_username FROM users
+      WHERE lower(username) = $1 OR lower(student_id) = $1 OR ($2::text IS NOT NULL AND lower(email) = $2)`,
     [username, email],
   );
   if (taken.rowCount) {
@@ -108,7 +114,7 @@ router.post('/register', wrap(async (req, res) => {
     const { rows } = await client.query(
       `INSERT INTO users (name, username, email, password_hash, role, status, grade, class_name)
        VALUES ($1, $2, $3, $4, 'student', 'pending', $5, $6) RETURNING id`,
-      [name, username, email, hash, choices.grade, className],
+      [name, username, email, hash, choices.grade, cls.class_name],
     );
     await setStudentSubjects(client, rows[0].id, choices.pairs);
     return rows[0].id;
@@ -116,12 +122,12 @@ router.post('/register', wrap(async (req, res) => {
   res.status(201).json({ token: signToken({ id }), user: await loadProfile(id) });
 }));
 
-// Log in with login name (or email) and password.
+// Log in with student ID, login name or email, and password.
 router.post('/login', wrap(async (req, res) => {
   const login = String(req.body.username || '').trim().toLowerCase();
   const password = String(req.body.password || '');
   const { rows } = await query(
-    'SELECT id, password_hash, status FROM users WHERE lower(username) = $1 OR lower(email) = $1 LIMIT 1',
+    'SELECT id, password_hash, status FROM users WHERE lower(student_id) = $1 OR lower(username) = $1 OR lower(email) = $1 LIMIT 1',
     [login],
   );
   const user = rows[0];

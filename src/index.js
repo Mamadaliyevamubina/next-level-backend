@@ -13,6 +13,7 @@ import assignmentRoutes from './routes/assignments.js';
 import adminRoutes from './routes/admin.js';
 import practiceRoutes from './routes/practice.js';
 import leaderboardRoutes from './routes/leaderboard.js';
+import classesRoutes from './routes/classes.js';
 import { pool } from './db.js';
 
 // Only these browser origins may call the API (comma-separated in .env). Defaults to the Vite dev server.
@@ -54,6 +55,7 @@ app.use('/api/teacher', teacherRoutes);
 app.use('/api/assignments', assignmentRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/leaderboard', leaderboardRoutes);
+app.use('/api/classes', classesRoutes);
 // Practice routes need an approved account. Only their own paths reach them, so a mistyped
 // address gets "Not found." below instead of "Please log in.".
 const PRACTICE_PATH = /^\/(papers|questions|bookmarks|stats|progress)(\/|$)/;

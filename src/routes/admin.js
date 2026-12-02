@@ -3,7 +3,7 @@ import bcrypt from 'bcryptjs';
 import { pool, query } from '../db.js';
 import { ROLES, requireAdmin, requireAuth, requireSuperAdmin, wrap } from '../auth.js';
 import {
-  EMAIL_RE, STUDENT_SUBJECTS_SQL, USERNAME_RE, checkStudentChoices, choicesFromBody, currentPairs, loadProfile, setStudentSubjects,
+  EMAIL_RE, STUDENT_SUBJECTS_SQL, checkClass, checkStudentId, ensureStudentId, newStudentLogin, setStudentId, USERNAME_RE, checkStudentChoices, choicesFromBody, currentPairs, loadProfile, setStudentSubjects,
 } from '../users.js';
 
 // Account management for admins and super admins.
@@ -96,10 +96,10 @@ router.get('/users', wrap(async (req, res) => {
   if (req.query.role) add('u.role = ?', String(req.query.role));
   if (req.query.status) add('u.status = ?', String(req.query.status));
   if (req.query.search) {
-    add('(u.name ILIKE ? OR u.username ILIKE ? OR u.email ILIKE ? OR u.class_name ILIKE ?)', `%${String(req.query.search).trim()}%`);
+    add('(u.name ILIKE ? OR u.username ILIKE ? OR u.student_id ILIKE ? OR u.email ILIKE ? OR u.class_name ILIKE ?)', `%${String(req.query.search).trim()}%`);
   }
   const { rows } = await query(
-    `SELECT u.id, u.username, u.name, u.email, u.role, u.status, u.grade, u.class_name, u.subject_id, u.teacher_id,
+    `SELECT u.id, u.username, u.student_id, u.name, u.email, u.role, u.status, u.grade, u.class_name, u.subject_id, u.teacher_id,
             u.created_at, u.approved_at, u.last_seen_at, coalesce(ss.subjects, '[]') AS subjects,
             ss.subject_name, ss.teacher_name, cb.name AS created_by_name,
             coalesce((SELECT json_agg(json_build_object('id', ts.subject_id, 'name', ss.name) ORDER BY ss.name)
@@ -128,8 +128,11 @@ router.post('/users', wrap(async (req, res) => {
   if (!ROLES.includes(role)) return res.status(400).json({ error: `Role must be one of: ${ROLES.join(', ')}.` });
   if (!manageableRoles(req.role).includes(role)) return res.status(403).json({ error: 'Only a super admin can create admin accounts.' });
 
+  // A student gets a student ID (typed in, or a new one); their login name defaults to it.
+  const student = role === 'student' ? await newStudentLogin(req.body) : null;
+  if (student?.error) return res.status(400).json({ error: student.error });
   const name = String(req.body.name || '').trim();
-  const username = String(req.body.username || '').trim().toLowerCase();
+  const username = student?.username ?? String(req.body.username || '').trim().toLowerCase();
   const email = String(req.body.email || '').trim().toLowerCase() || null;
   const password = String(req.body.password || '');
   if (!name) return res.status(400).json({ error: 'Enter a name.' });
@@ -142,16 +145,17 @@ router.post('/users', wrap(async (req, res) => {
   let className = '';
   let choices = null;
   if (role === 'student') {
-    className = String(req.body.class_name || '').trim();
-    if (!className) return res.status(400).json({ error: 'Enter the student\'s class.' });
     choices = await checkStudentChoices(req.body.grade, choicesFromBody(req.body));
     if (choices.error) return res.status(400).json({ error: choices.error });
+    const cls = await checkClass(req.body.class_name, choices.grade);
+    if (cls.error) return res.status(400).json({ error: cls.error });
+    className = cls.class_name;
   }
   const subjects = role === 'teacher' ? await subjectIds(req.body.subjects) : { ids: [] };
   if (subjects.error) return res.status(400).json({ error: subjects.error });
 
   const taken = await query(
-    'SELECT 1 FROM users WHERE lower(username) = $1 OR ($2::text IS NOT NULL AND lower(email) = $2)',
+    'SELECT 1 FROM users WHERE lower(username) = $1 OR lower(student_id) = $1 OR ($2::text IS NOT NULL AND lower(email) = $2)',
     [username, email],
   );
   if (taken.rowCount) return res.status(409).json({ error: 'That login name or email is already used.' });
@@ -159,9 +163,9 @@ router.post('/users', wrap(async (req, res) => {
   const hash = await bcrypt.hash(password, 10);
   const id = await inTransaction(async (client) => {
     const { rows } = await client.query(
-      `INSERT INTO users (name, username, email, password_hash, role, status, approved_at, grade, class_name, created_by)
-       VALUES ($1, $2, $3, $4, $5, 'approved', now(), $6, $7, $8) RETURNING id`,
-      [name, username, email, hash, role, choices?.grade ?? null, className, req.userId],
+      `INSERT INTO users (name, username, email, password_hash, role, status, approved_at, grade, class_name, created_by, student_id)
+       VALUES ($1, $2, $3, $4, $5, 'approved', now(), $6, $7, $8, $9) RETURNING id`,
+      [name, username, email, hash, role, choices?.grade ?? null, className, req.userId, student?.student_id ?? null],
     );
     if (role === 'teacher') await setTeacherSubjects(client, rows[0].id, subjects.ids);
     if (choices) await setStudentSubjects(client, rows[0].id, choices.pairs);
@@ -190,7 +194,6 @@ router.patch('/users/:id', wrap(async (req, res) => {
   let { class_name: className, grade } = current;
   let pairs = null;
   if (target.role === 'student') {
-    if (req.body.class_name !== undefined) className = String(req.body.class_name).trim();
     const wanted = choicesFromBody(req.body);
     if (wanted !== undefined || req.body.grade !== undefined) {
       const choices = await checkStudentChoices(req.body.grade ?? grade, wanted ?? currentPairs(current));
@@ -198,6 +201,18 @@ router.patch('/users/:id', wrap(async (req, res) => {
       grade = choices.grade;
       pairs = choices.pairs;
     }
+    if (req.body.class_name !== undefined) {
+      const cls = await checkClass(req.body.class_name, grade);
+      if (cls.error) return res.status(400).json({ error: cls.error });
+      className = cls.class_name;
+    }
+  }
+  // student_id: a new ID for a student; approving a student without one gives them one.
+  let studentId = null;
+  if (target.role === 'student' && req.body.student_id !== undefined) {
+    const typed = await checkStudentId(req.body.student_id, target.id);
+    if (typed.error) return res.status(400).json({ error: typed.error });
+    studentId = typed.student_id;
   }
   const subjects = target.role === 'teacher' && req.body.subjects !== undefined ? await subjectIds(req.body.subjects) : null;
   if (subjects?.error) return res.status(400).json({ error: subjects.error });
@@ -211,6 +226,8 @@ router.patch('/users/:id', wrap(async (req, res) => {
     );
     if (subjects) await setTeacherSubjects(client, target.id, subjects.ids);
     if (pairs) await setStudentSubjects(client, target.id, pairs);
+    if (studentId) await setStudentId(client, target.id, studentId);
+    if (status === 'approved') await ensureStudentId(client, target.id);
   });
   res.json({ user: await loadProfile(target.id) });
 }));
@@ -253,6 +270,76 @@ router.delete('/users/:id', requireSuperAdmin, wrap(async (req, res) => {
   const target = await loadTarget(req, res);
   if (!target) return;
   await query('DELETE FROM users WHERE id = $1', [target.id]);
+  res.json({ deleted: true });
+}));
+
+// Subjects. The level follows from the Cambridge syllabus code: codes starting with 0 are IGCSE, the rest
+// AS & A Level. A new subject has no past-paper questions until a question bank is loaded for it, but students
+// and teachers can be linked to it straight away.
+const SUBJECT_CODE_RE = /^[0-9]{4}$/;
+
+function readSubject(body, current = {}) {
+  const code = body.code === undefined ? current.code : String(body.code).trim();
+  const name = body.name === undefined ? current.name : String(body.name).trim();
+  if (!SUBJECT_CODE_RE.test(code || '')) return { error: 'The subject code is the 4-digit Cambridge syllabus code, e.g. 0625.' };
+  if (!name) return { error: 'Enter the subject name, e.g. Physics IGCSE (0625).' };
+  return { code, name };
+}
+
+router.get('/subjects', wrap(async (req, res) => {
+  const { rows } = await query(
+    `SELECT s.id, s.code, s.name, s.level,
+            (SELECT count(*)::int FROM papers p WHERE p.subject_id = s.id) AS papers,
+            (SELECT count(*)::int FROM questions q JOIN papers p ON p.number = q.paper WHERE p.subject_id = s.id) AS questions,
+            (SELECT count(*)::int FROM student_subjects ss JOIN users u ON u.id = ss.student_id
+              WHERE ss.subject_id = s.id AND u.status <> 'rejected') AS students,
+            coalesce((SELECT json_agg(json_build_object('id', t.id, 'name', t.name) ORDER BY t.name)
+                        FROM teacher_subjects ts JOIN users t ON t.id = ts.teacher_id WHERE ts.subject_id = s.id), '[]') AS teachers
+       FROM subjects s ORDER BY s.level DESC, s.name`,
+  );
+  res.json({ subjects: rows });
+}));
+
+router.post('/subjects', wrap(async (req, res) => {
+  const s = readSubject(req.body);
+  if (s.error) return res.status(400).json({ error: s.error });
+  const clash = await query('SELECT 1 FROM subjects WHERE code = $1', [s.code]);
+  if (clash.rowCount) return res.status(409).json({ error: `There is already a subject with code ${s.code}.` });
+  const { rows } = await query('INSERT INTO subjects (code, name) VALUES ($1, $2) RETURNING id, code, name, level', [s.code, s.name]);
+  res.status(201).json({ subject: rows[0] });
+}));
+
+// { name?, code? }. The code of a subject with past papers stays fixed: the question bank is loaded by code.
+router.patch('/subjects/:id', wrap(async (req, res) => {
+  const { rows: [current] } = await query(
+    'SELECT s.*, (SELECT count(*)::int FROM papers p WHERE p.subject_id = s.id) AS papers FROM subjects s WHERE s.id = $1',
+    [Number(req.params.id)],
+  );
+  if (!current) return res.status(404).json({ error: 'Subject not found.' });
+  const s = readSubject(req.body, current);
+  if (s.error) return res.status(400).json({ error: s.error });
+  if (s.code !== current.code) {
+    if (current.papers) return res.status(400).json({ error: 'This subject has past papers, so its code cannot change.' });
+    const clash = await query('SELECT 1 FROM subjects WHERE code = $1 AND id <> $2', [s.code, current.id]);
+    if (clash.rowCount) return res.status(409).json({ error: `There is already a subject with code ${s.code}.` });
+  }
+  const { rows } = await query('UPDATE subjects SET code = $2, name = $3 WHERE id = $1 RETURNING id, code, name, level', [current.id, s.code, s.name]);
+  res.json({ subject: rows[0] });
+}));
+
+// Only a subject with no past papers and no students can be removed; its teachers simply stop teaching it.
+router.delete('/subjects/:id', wrap(async (req, res) => {
+  const { rows: [s] } = await query(
+    `SELECT s.id, s.name,
+            (SELECT count(*)::int FROM papers p WHERE p.subject_id = s.id) AS papers,
+            (SELECT count(*)::int FROM student_subjects ss WHERE ss.subject_id = s.id) AS students
+       FROM subjects s WHERE s.id = $1`,
+    [Number(req.params.id)],
+  );
+  if (!s) return res.status(404).json({ error: 'Subject not found.' });
+  if (s.papers) return res.status(409).json({ error: `${s.name} has past papers, so it cannot be removed.` });
+  if (s.students) return res.status(409).json({ error: `${s.students} student${s.students === 1 ? '' : 's'} take ${s.name}. Take them off it first.` });
+  await query('DELETE FROM subjects WHERE id = $1', [s.id]);
   res.json({ deleted: true });
 }));
 

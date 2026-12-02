@@ -3,7 +3,7 @@ import bcrypt from 'bcryptjs';
 import { pool, query } from '../db.js';
 import { requireAuth, wrap } from '../auth.js';
 import {
-  EMAIL_RE, USERNAME_RE, addsNewTeacher, checkStudentChoices, choicesFromBody, cleanSettings, currentPairs, inTransaction,
+  EMAIL_RE, USERNAME_RE, addsNewTeacher, checkClass, checkStudentChoices, choicesFromBody, cleanSettings, currentPairs, inTransaction,
   loadProfile, setStudentSubjects,
 } from '../users.js';
 
@@ -26,7 +26,7 @@ router.patch('/profile', wrap(async (req, res) => {
   if (email && !EMAIL_RE.test(email)) return res.status(400).json({ error: 'Enter a valid email address, or leave it empty.' });
 
   const clash = await query(
-    'SELECT lower(username) = $1 AS same_username FROM users WHERE id <> $3 AND (lower(username) = $1 OR ($2::text IS NOT NULL AND lower(email) = $2))',
+    'SELECT lower(username) = $1 OR lower(student_id) = $1 AS same_username FROM users WHERE id <> $3 AND (lower(username) = $1 OR lower(student_id) = $1 OR ($2::text IS NOT NULL AND lower(email) = $2))',
     [username, email, req.userId],
   );
   if (clash.rowCount) {
@@ -38,8 +38,9 @@ router.patch('/profile', wrap(async (req, res) => {
   let needsApproval = false;
   if (current.role === 'student') {
     if (req.body.class_name !== undefined) {
-      className = String(req.body.class_name).trim();
-      if (!className) return res.status(400).json({ error: 'Class cannot be empty.' });
+      const cls = await checkClass(req.body.class_name, req.body.grade ?? grade);
+      if (cls.error) return res.status(400).json({ error: cls.error });
+      className = cls.class_name;
     }
     const wanted = choicesFromBody(req.body);
     if (wanted !== undefined || req.body.grade !== undefined) {
