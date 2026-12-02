@@ -282,3 +282,40 @@ SELECT DISTINCT ON (assignment_id, user_id, question_id) *
 FROM attempts
 WHERE assignment_id IS NOT NULL
 ORDER BY assignment_id, user_id, question_id, created_at DESC, id DESC;
+
+-- Classes: the list students choose from at sign-up and that staff move students between.
+-- users.class_name holds the class name (as before, so teacher views, the leaderboard and assignments keep
+-- grouping by it); renaming a class here also renames it on its students. grade is optional: when set, only
+-- students of that grade can join. teacher_id is who looks after the class: a teacher manages only their own
+-- classes, admins manage all of them.
+CREATE TABLE IF NOT EXISTS classes (
+  id         SERIAL PRIMARY KEY,
+  name       TEXT NOT NULL,
+  grade      INTEGER CHECK (grade BETWEEN 9 AND 12),
+  teacher_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS classes_name_idx ON classes (lower(name));
+-- Classes students typed in before the list existed, e.g. 9A, with the grade taken from the start of the name.
+INSERT INTO classes (name, grade)
+SELECT DISTINCT ON (lower(class_name)) class_name, substring(class_name FROM '^(9|10|11|12)(?!\d)')::int
+  FROM users WHERE role = 'student' AND class_name <> ''
+ ORDER BY lower(class_name), class_name
+ON CONFLICT DO NOTHING;
+
+-- Student IDs: every approved student has one, set by their teacher (or picked by the site), and logs in with
+-- it and their password. It is unique ignoring case and never equal to someone else's login name.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS student_id TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS users_student_id_idx ON users (lower(student_id)) WHERE student_id IS NOT NULL;
+-- Approved students from before IDs existed get a random 6-digit one.
+DO $$
+DECLARE s RECORD; candidate TEXT;
+BEGIN
+  FOR s IN SELECT id FROM users WHERE role = 'student' AND status = 'approved' AND student_id IS NULL LOOP
+    LOOP
+      candidate := (100000 + floor(random() * 900000))::int::text;
+      EXIT WHEN NOT EXISTS (SELECT 1 FROM users WHERE lower(student_id) = candidate OR lower(username) = candidate);
+    END LOOP;
+    UPDATE users SET student_id = candidate WHERE id = s.id;
+  END LOOP;
+END $$;

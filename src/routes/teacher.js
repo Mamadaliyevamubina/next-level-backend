@@ -1,9 +1,13 @@
 import { Router } from 'express';
-import { query } from '../db.js';
+import bcrypt from 'bcryptjs';
+import { pool, query } from '../db.js';
 import { isStaff, requireAuth, requireTeacher, wrap } from '../auth.js';
 import * as stats from '../stats.js';
 import { visiblePapers } from '../scope.js';
-import { STUDENT_SUBJECTS_SQL } from '../users.js';
+import {
+  EMAIL_RE, STUDENT_SUBJECTS_SQL, checkClass, checkNewLogin, checkStudentId, ensureStudentId, newStudentLogin, setStudentId, checkStudentChoices, currentPairs, inTransaction, loadProfile,
+  setStudentSubjects,
+} from '../users.js';
 
 const router = Router();
 router.use(requireAuth, requireTeacher);
@@ -19,7 +23,7 @@ export const scope = (req, alias = 's') => (isStaff(req.role)
 async function findStudent(req, id) {
   const { sql, params } = scope(req);
   const { rows } = await query(
-    `SELECT s.id, s.username, s.name, s.email, s.status, s.grade, s.class_name, s.created_at, s.approved_at, s.last_seen_at,
+    `SELECT s.id, s.username, s.student_id, s.name, s.email, s.status, s.grade, s.class_name, s.created_at, s.approved_at, s.last_seen_at,
             coalesce(ss.subjects, '[]') AS subjects, ss.subject_name, ss.teacher_name
        FROM users s
        LEFT JOIN LATERAL (${STUDENT_SUBJECTS_SQL('s')}) ss ON true
@@ -33,7 +37,7 @@ async function findStudent(req, id) {
 router.get('/students', wrap(async (req, res) => {
   const { sql, params } = scope(req);
   const { rows } = await query(
-    `SELECT s.id, s.username, s.name, s.email, s.status, s.grade, s.class_name, s.created_at, s.last_seen_at,
+    `SELECT s.id, s.username, s.student_id, s.name, s.email, s.status, s.grade, s.class_name, s.created_at, s.last_seen_at,
             coalesce(ss.subjects, '[]') AS subjects, ss.subject_name, ss.teacher_name,
             coalesce(la.answered, 0) AS answered, coalesce(la.earned, 0) AS earned, coalesce(la.available, 0) AS available,
             coalesce(act.week, 0) AS week_attempts, act.last_attempt,
@@ -161,11 +165,16 @@ router.post('/students/:id/status', wrap(async (req, res) => {
   if (!['approved', 'rejected', 'pending'].includes(status)) return res.status(400).json({ error: 'Unknown status.' });
   const student = await findStudent(req, Number(req.params.id));
   if (!student) return res.status(404).json({ error: 'Student not found.' });
-  await query(
-    `UPDATE users SET status = $2, approved_at = CASE WHEN $2 = 'approved' THEN now() ELSE NULL END WHERE id = $1`,
-    [student.id, status],
-  );
-  res.json({ id: student.id, status });
+  // An approved student gets a student ID if they have none (students who signed up themselves).
+  const studentId = await inTransaction(pool, async (client) => {
+    await client.query(
+      `UPDATE users SET status = $2, approved_at = CASE WHEN $2 = 'approved' THEN now() ELSE NULL END WHERE id = $1`,
+      [student.id, status],
+    );
+    if (status === 'approved') await ensureStudentId(client, student.id);
+    return (await client.query('SELECT student_id FROM users WHERE id = $1', [student.id])).rows[0].student_id;
+  });
+  res.json({ id: student.id, status, student_id: studentId });
 }));
 
 // The AI's feedback on students' answers, newest first: what each answer got right and wrong, which the
@@ -209,6 +218,114 @@ router.post('/feedback/seen', wrap(async (req, res) => {
     req.body.all ? params : [...params, ids],
   );
   res.json({ marked: rowCount });
+}));
+
+// Adding and editing students. A teacher works with their own subjects only: a student they add takes the
+// chosen subjects with them as the teacher, and editing changes only those subjects, never the ones the
+// student has with other teachers. Admins manage every account from the Admin page.
+
+// The subjects this teacher teaches, from a list of subject ids. Returns { ids } or { error }.
+async function ownSubjects(req, list) {
+  const ids = [...new Set((Array.isArray(list) ? list : []).map(Number).filter(Number.isInteger))];
+  const { rows } = await query('SELECT subject_id FROM teacher_subjects WHERE teacher_id = $1', [req.userId]);
+  const mine = new Set(rows.map((r) => r.subject_id));
+  if (ids.some((id) => !mine.has(id))) return { error: 'You can only add students to subjects you teach.' };
+  return { ids };
+}
+
+// { name, student_id?, password, grade, class_name, subjects: [subject_id, ...], username?, email? }
+// The student is approved straight away: the teacher made the account. Without a student_id the site picks
+// a 6-digit one. The student logs in with the ID and the password the teacher set.
+router.post('/students', wrap(async (req, res) => {
+  const student = await newStudentLogin(req.body);
+  if (student.error) return res.status(400).json({ error: student.error });
+  const login = await checkNewLogin({ ...req.body, username: student.username });
+  if (login.error) return res.status(login.status).json({ error: login.error });
+  const own = await ownSubjects(req, req.body.subjects);
+  if (own.error) return res.status(403).json({ error: own.error });
+  const choices = await checkStudentChoices(req.body.grade, own.ids.map((id) => ({ subject_id: id, teacher_id: req.userId })));
+  if (choices.error) return res.status(400).json({ error: choices.error });
+  const cls = await checkClass(req.body.class_name, choices.grade);
+  if (cls.error) return res.status(400).json({ error: cls.error });
+
+  const hash = await bcrypt.hash(login.password, 10);
+  const id = await inTransaction(pool, async (client) => {
+    const { rows } = await client.query(
+      `INSERT INTO users (name, username, email, password_hash, role, status, approved_at, grade, class_name, created_by, student_id)
+       VALUES ($1, $2, $3, $4, 'student', 'approved', now(), $5, $6, $7, $8) RETURNING id`,
+      [login.name, login.username, login.email, hash, choices.grade, cls.class_name, req.userId, student.student_id],
+    );
+    await setStudentSubjects(client, rows[0].id, choices.pairs);
+    return rows[0].id;
+  });
+  res.status(201).json({ student: await findStudent(req, id) });
+}));
+
+// { name?, email?, student_id?, grade?, class_name?, subjects?: [subject_id, ...] }
+// subjects lists which of this teacher's subjects the student takes with them; their other subjects stay.
+router.patch('/students/:id', wrap(async (req, res) => {
+  const student = await findStudent(req, Number(req.params.id));
+  if (!student) return res.status(404).json({ error: 'Student not found.' });
+  const current = await loadProfile(student.id);
+
+  const name = req.body.name === undefined ? current.name : String(req.body.name).trim();
+  const email = req.body.email === undefined ? current.email : (String(req.body.email).trim().toLowerCase() || null);
+  if (!name) return res.status(400).json({ error: 'Name cannot be empty.' });
+  if (email && !EMAIL_RE.test(email)) return res.status(400).json({ error: 'Enter a valid email address, or leave it empty.' });
+  if (email && email !== current.email) {
+    const clash = await query('SELECT 1 FROM users WHERE id <> $1 AND lower(email) = $2', [student.id, email]);
+    if (clash.rowCount) return res.status(409).json({ error: 'Another account already uses that email.' });
+  }
+
+  let studentId = null;
+  if (req.body.student_id !== undefined) {
+    const typed = await checkStudentId(req.body.student_id, student.id);
+    if (typed.error) return res.status(400).json({ error: typed.error });
+    studentId = typed.student_id;
+  }
+
+  let pairs = currentPairs(current);
+  if (req.body.subjects !== undefined) {
+    const own = await ownSubjects(req, req.body.subjects);
+    if (own.error) return res.status(403).json({ error: own.error });
+    const others = pairs.filter((p) => p.teacher_id !== req.userId && !own.ids.includes(p.subject_id));
+    pairs = [...others, ...own.ids.map((id) => ({ subject_id: id, teacher_id: req.userId }))];
+  }
+  const subjectsChange = req.body.subjects !== undefined || req.body.grade !== undefined;
+  let grade = current.grade;
+  if (subjectsChange) {
+    const choices = await checkStudentChoices(req.body.grade ?? current.grade, pairs);
+    if (choices.error) return res.status(400).json({ error: choices.error });
+    grade = choices.grade;
+    pairs = choices.pairs;
+  }
+  let className = current.class_name;
+  if (req.body.class_name !== undefined) {
+    const cls = await checkClass(req.body.class_name, grade);
+    if (cls.error) return res.status(400).json({ error: cls.error });
+    className = cls.class_name;
+  }
+
+  await inTransaction(pool, async (client) => {
+    await client.query(
+      'UPDATE users SET name = $2, email = $3, grade = $4, class_name = $5 WHERE id = $1',
+      [student.id, name, email, grade, className],
+    );
+    if (subjectsChange) await setStudentSubjects(client, student.id, pairs);
+    if (studentId) await setStudentId(client, student.id, studentId);
+  });
+  // A student taken off all of this teacher's subjects is no longer theirs to see.
+  res.json({ student: await findStudent(req, student.id) });
+}));
+
+// Set a new password for a student who forgot theirs: { password }
+router.post('/students/:id/password', wrap(async (req, res) => {
+  const student = await findStudent(req, Number(req.params.id));
+  if (!student) return res.status(404).json({ error: 'Student not found.' });
+  const password = String(req.body.password || '');
+  if (password.length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters.' });
+  await query('UPDATE users SET password_hash = $2 WHERE id = $1', [student.id, await bcrypt.hash(password, 10)]);
+  res.json({ ok: true });
 }));
 
 export default router;
