@@ -73,7 +73,10 @@ router.get('/papers/:paper/questions', wrap(async (req, res) => {
   const where = ['q.paper = $2'];
   const add = (sql, value) => { params.push(value); where.push(sql.replaceAll('?', `$${params.length}`)); };
 
-  if (req.query.chapter) add('q.chapter = ?', Number(req.query.chapter));
+  if (req.query.chapter) {
+    if (!Number.isInteger(Number(req.query.chapter))) return res.status(400).json({ error: 'That chapter is not valid.' });
+    add('q.chapter = ?', Number(req.query.chapter));
+  }
   if (req.query.exam) add('q.exam_code = ?', String(req.query.exam));
   if (req.query.type) add('q.answer_type = ?', String(req.query.type));
   if (req.query.search) {
@@ -105,7 +108,11 @@ router.get('/papers/:paper/next', wrap(async (req, res) => {
   if (!paper) return res.status(404).json({ error: 'No such paper.' });
   const params = [req.userId, paper];
   let chapterFilter = '';
-  if (req.query.chapter) { params.push(Number(req.query.chapter)); chapterFilter = 'AND q.chapter = $3'; }
+  if (req.query.chapter) {
+    if (!Number.isInteger(Number(req.query.chapter))) return res.status(400).json({ error: 'That chapter is not valid.' });
+    params.push(Number(req.query.chapter));
+    chapterFilter = 'AND q.chapter = $3';
+  }
   const { rows } = await query(
     `SELECT q.id
        FROM questions q

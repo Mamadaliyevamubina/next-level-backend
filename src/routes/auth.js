@@ -127,7 +127,8 @@ router.post('/login', wrap(async (req, res) => {
   const login = String(req.body.username || '').trim().toLowerCase();
   const password = String(req.body.password || '');
   const { rows } = await query(
-    'SELECT id, password_hash, status FROM users WHERE lower(student_id) = $1 OR lower(username) = $1 OR lower(email) = $1 LIMIT 1',
+    'SELECT id, password_hash, status FROM users WHERE lower(student_id) = $1 OR lower(username) = $1 OR lower(email) = $1 ' +
+    'ORDER BY (lower(student_id) = $1) DESC, (lower(username) = $1) DESC, id LIMIT 1',
     [login],
   );
   const user = rows[0];
