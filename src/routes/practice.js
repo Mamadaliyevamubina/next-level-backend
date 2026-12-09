@@ -128,7 +128,7 @@ router.get('/papers/:paper/next', wrap(async (req, res) => {
 router.get('/questions/:id', wrap(async (req, res) => {
   const { rows } = await query(
     `SELECT q.*, e.label AS exam_label, e.qp_url, e.ms_url, c.name AS chapter_name,
-            p.label AS paper_label, (b.user_id IS NOT NULL) AS bookmarked
+            p.label AS paper_label, p.subject_id, (b.user_id IS NOT NULL) AS bookmarked
        FROM questions q
        LEFT JOIN exam_papers e ON e.code = q.exam_code
        LEFT JOIN chapters c ON c.paper = q.paper AND c.number = q.chapter
@@ -148,6 +148,16 @@ router.get('/questions/:id', wrap(async (req, res) => {
      ) t WHERE id = $1`,
     [question.id, question.paper],
   );
+  // Every question of this chapter in order with the student's latest mark, for the strip of numbers at the top.
+  const strip = await query(
+    `SELECT q.id, q.label, q.marks, e.label AS exam_label, la.awarded
+       FROM questions q
+       LEFT JOIN exam_papers e ON e.code = q.exam_code
+       LEFT JOIN latest_attempts la ON la.question_id = q.id AND la.user_id = $2
+      WHERE q.paper = $1 AND q.chapter = $3
+      ORDER BY ${ORDER}`,
+    [question.paper, req.userId, question.chapter],
+  );
   // Which points an AI-marked answer made is for the teacher only (with the mark scheme it would give the answer away).
   const attempts = await query(
     `SELECT id, answer, CASE WHEN marked_by = 'self' THEN ticked ELSE '{}' END AS ticked,
@@ -159,10 +169,10 @@ router.get('/questions/:id', wrap(async (req, res) => {
   // the AI marks the answer, the student gets a mark and a hint, and the teacher gets the full feedback.
   if (schemeHidden(req)) {
     Object.assign(question, { criteria: [], rejects: [], final_answer: '', answer_figures: [], ms_url: null, max_note: '', scheme_hidden: true });
-    return res.json({ question, ...nav.rows[0], attempts: attempts.rows, examiner: null, ai_marking: true });
+    return res.json({ question, ...nav.rows[0], strip: strip.rows, attempts: attempts.rows, examiner: null, ai_marking: true });
   }
   const examiner = await examinerReport(question.exam_code, question.label);
-  res.json({ question, ...nav.rows[0], attempts: attempts.rows, examiner, ai_marking: aiEnabled() });
+  res.json({ question, ...nav.rows[0], strip: strip.rows, attempts: attempts.rows, examiner, ai_marking: aiEnabled() });
 }));
 
 // Save a self-marked attempt. The mark is checked against the question's maximum.

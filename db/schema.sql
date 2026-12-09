@@ -319,3 +319,42 @@ BEGIN
     UPDATE users SET student_id = candidate WHERE id = s.id;
   END LOOP;
 END $$;
+
+-- Revision notes: one note per topic of a subject. chapter uses the same numbers as chapters.number of the
+-- subject's papers (0 is a general "exam skills" note), so a note can link to the questions on its topic.
+-- A note edited by a teacher (updated_by set) is never overwritten when the seed script is run again.
+CREATE TABLE IF NOT EXISTS notes (
+  id         SERIAL PRIMARY KEY,
+  subject_id INTEGER NOT NULL REFERENCES subjects(id) ON DELETE CASCADE,
+  chapter    INTEGER NOT NULL CHECK (chapter >= 0),
+  code       TEXT NOT NULL DEFAULT '',
+  title      TEXT NOT NULL,
+  summary    TEXT NOT NULL DEFAULT '',
+  body       TEXT NOT NULL DEFAULT '',
+  updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (subject_id, chapter)
+);
+
+-- Speeds up "latest attempt per question" lookups that every topic and question list does.
+CREATE INDEX IF NOT EXISTS attempts_user_created_idx ON attempts (user_id, created_at DESC);
+
+-- Flashcards: a question on the front and the answer on the back, per topic. Each student's progress uses
+-- Leitner boxes: a right answer moves a card up a box (it comes back later), a wrong one sends it back to box 1.
+CREATE TABLE IF NOT EXISTS cards (
+  id         SERIAL PRIMARY KEY,
+  subject_id INTEGER NOT NULL REFERENCES subjects(id) ON DELETE CASCADE,
+  chapter    INTEGER NOT NULL CHECK (chapter >= 0),
+  front      TEXT NOT NULL,
+  back       TEXT NOT NULL,
+  UNIQUE (subject_id, chapter, front)
+);
+CREATE TABLE IF NOT EXISTS card_progress (
+  user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  card_id     INTEGER NOT NULL REFERENCES cards(id) ON DELETE CASCADE,
+  box         INTEGER NOT NULL DEFAULT 1 CHECK (box BETWEEN 1 AND 5),
+  due_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+  reviewed_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, card_id)
+);
+CREATE INDEX IF NOT EXISTS card_progress_due_idx ON card_progress (user_id, due_at);
