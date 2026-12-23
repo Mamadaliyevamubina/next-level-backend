@@ -4,12 +4,12 @@ Express + PostgreSQL API for the Dombit International School past-paper practice
 
 Students sign up with a login name, choose their grade, class and one or more subjects (with the teacher for each), and wait until a teacher approves them. Grades 9–10 can only choose IGCSE subjects (syllabus codes starting with 0) and grades 11–12 only AS & A Level subjects (codes starting with 9).
 
-**AI marking:** on every question a student can press **Check my answer**. Claude (`claude-opus-5-5`) marks the answer against the official mark scheme and the student is told only whether it is correct (full marks), then sees the mark scheme. The mark is saved for the teacher's progress pages (`attempts.marked_by = 'ai'`). One-letter multiple-choice answers are marked without AI (`marked_by = 'auto'`). Set `ANTHROPIC_API_KEY` in `.env` to turn it on, and `FIGURES_URL` or `FIGURES_DIR` so the marker can see the question images; without a key students only see **Mark it myself**. Each student can check 40 answers per 10 minutes. Every account, answer, mark and bookmark is stored in a PostgreSQL database that you can open in pgAdmin.
+**AI marking:** on every question a student can press **Check my answer**. An AI marks the answer against the official mark scheme and the student is told only whether it is correct (full marks), then sees the mark scheme. The mark is saved for the teacher's progress pages (`attempts.marked_by = 'ai'`). One-letter multiple-choice answers are marked without AI (`marked_by = 'auto'`). The marker works with a free key from Google Gemini or Groq, any OpenAI-compatible service, OpenRouter, or the paid Anthropic API; set one or more keys in `.env` (see `.env.example`) and when one runs out of quota the next one marks the answer. Free plans are weaker at marking than Claude and have daily limits, so treat their marks as a first pass and let teachers correct them. Without any key students only see **Mark it myself**. Check the setup with `npm run ai:check`, and `/api/health` shows which providers are active. Set `FIGURES_URL` or `FIGURES_DIR` so the marker can see the question images (needs a model that reads images). Each student can check 40 answers per 10 minutes. Every account, answer, mark and bookmark is stored in a PostgreSQL database that you can open in pgAdmin.
 
 ```
 src/            Express API (routes in src/routes/)
 db/schema.sql   Tables and views; safe to run more than once
-scripts/        setup-db.js, create-user.js, export-alevel.js
+scripts/        setup-db.js, create-user.js, export-alevel.js, seed-business.js, seed-notes.js, ai-check.js
 seed/           Question banks loaded by db:setup
 ```
 
@@ -194,6 +194,12 @@ GROUP BY u.name, q.paper
 ORDER BY u.name, q.paper;
 ```
 
+## Notes and flashcards
+
+Each subject can have a topic notes page per chapter and a set of flashcards. Notes are Markdown (`notes` table); flashcards are question and answer pairs reviewed with spaced repetition (`cards` and `card_progress` tables: boxes 1 to 5, knowing a card moves it up a box and it comes back after 1, 3, 7 and 21 days (boxes 2 to 5); not knowing it sends it back to box 1, to be seen again straight away). Students only see the notes and cards of their own subjects, and teachers can edit a note in the app (`PUT /api/notes/:subject/:chapter`).
+
+Notes and cards are loaded from JSON files in `seed/`: `npm run seed:business` loads everything for Business 9609, and `npm run seed:notes -- seed/some-notes.json` loads any other file with the same shape. The loaders never overwrite a note a teacher has edited in the app. The generator for the Business notes is `tools/build_business_notes.py`. Be aware that those notes are summaries built from the question bank and the syllabus outline, so a teacher should read and improve them.
+
 ## API
 
 All routes except `/api/catalog`, `/api/auth/register`, `/api/auth/login`, `/api/auth/options` and `/api/health` need an `Authorization: Bearer <token>` header. Practice routes also need an approved account.
@@ -231,6 +237,11 @@ All routes except `/api/catalog`, `/api/auth/register`, `/api/auth/login`, `/api
 | POST | `/api/admin/users/:id/role` | Admin: change role `{ role }` (admin roles need a super admin) |
 | POST | `/api/admin/users/:id/password` | Admin: set a new password `{ password }` |
 | DELETE | `/api/admin/users/:id` | Super admin: delete an account |
+| GET | `/api/notes` | Notes index for my subjects with progress per chapter; `/api/notes/search?q=` searches note text |
+| GET | `/api/notes/:subject/:chapter` | One note with the questions of that topic and my progress |
+| PUT | `/api/notes/:subject/:chapter` | Teacher: edit a note `{ title, summary, body }` |
+| GET | `/api/cards` | Flashcard decks for my subjects with how many are due; `/api/cards/:subject?chapter=` returns the cards |
+| POST | `/api/cards/:id/review` | Record a review `{ known: true|false }`, moves the card between boxes |
 | GET | `/api/papers` | Papers, chapters, exam sittings and your progress |
 | GET | `/api/papers/:paper/questions` | Question list; filters `chapter`, `exam`, `type`, `search`, `status` (`new`/`review`/`done`), `bookmarked=1` |
 | GET | `/api/papers/:paper/next` | Suggested next question (optional `chapter`) |

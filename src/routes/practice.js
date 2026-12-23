@@ -73,7 +73,10 @@ router.get('/papers/:paper/questions', wrap(async (req, res) => {
   const where = ['q.paper = $2'];
   const add = (sql, value) => { params.push(value); where.push(sql.replaceAll('?', `$${params.length}`)); };
 
-  if (req.query.chapter) add('q.chapter = ?', Number(req.query.chapter));
+  if (req.query.chapter) {
+    if (!Number.isInteger(Number(req.query.chapter))) return res.status(400).json({ error: 'That chapter is not valid.' });
+    add('q.chapter = ?', Number(req.query.chapter));
+  }
   if (req.query.exam) add('q.exam_code = ?', String(req.query.exam));
   if (req.query.type) add('q.answer_type = ?', String(req.query.type));
   if (req.query.search) {
@@ -105,7 +108,11 @@ router.get('/papers/:paper/next', wrap(async (req, res) => {
   if (!paper) return res.status(404).json({ error: 'No such paper.' });
   const params = [req.userId, paper];
   let chapterFilter = '';
-  if (req.query.chapter) { params.push(Number(req.query.chapter)); chapterFilter = 'AND q.chapter = $3'; }
+  if (req.query.chapter) {
+    if (!Number.isInteger(Number(req.query.chapter))) return res.status(400).json({ error: 'That chapter is not valid.' });
+    params.push(Number(req.query.chapter));
+    chapterFilter = 'AND q.chapter = $3';
+  }
   const { rows } = await query(
     `SELECT q.id
        FROM questions q
@@ -121,7 +128,7 @@ router.get('/papers/:paper/next', wrap(async (req, res) => {
 router.get('/questions/:id', wrap(async (req, res) => {
   const { rows } = await query(
     `SELECT q.*, e.label AS exam_label, e.qp_url, e.ms_url, c.name AS chapter_name,
-            p.label AS paper_label, (b.user_id IS NOT NULL) AS bookmarked
+            p.label AS paper_label, p.subject_id, (b.user_id IS NOT NULL) AS bookmarked
        FROM questions q
        LEFT JOIN exam_papers e ON e.code = q.exam_code
        LEFT JOIN chapters c ON c.paper = q.paper AND c.number = q.chapter
@@ -141,6 +148,16 @@ router.get('/questions/:id', wrap(async (req, res) => {
      ) t WHERE id = $1`,
     [question.id, question.paper],
   );
+  // Every question of this chapter in order with the student's latest mark, for the strip of numbers at the top.
+  const strip = await query(
+    `SELECT q.id, q.label, q.marks, e.label AS exam_label, la.awarded
+       FROM questions q
+       LEFT JOIN exam_papers e ON e.code = q.exam_code
+       LEFT JOIN latest_attempts la ON la.question_id = q.id AND la.user_id = $2
+      WHERE q.paper = $1 AND q.chapter = $3
+      ORDER BY ${ORDER}`,
+    [question.paper, req.userId, question.chapter],
+  );
   // Which points an AI-marked answer made is for the teacher only (with the mark scheme it would give the answer away).
   const attempts = await query(
     `SELECT id, answer, CASE WHEN marked_by = 'self' THEN ticked ELSE '{}' END AS ticked,
@@ -152,10 +169,10 @@ router.get('/questions/:id', wrap(async (req, res) => {
   // the AI marks the answer, the student gets a mark and a hint, and the teacher gets the full feedback.
   if (schemeHidden(req)) {
     Object.assign(question, { criteria: [], rejects: [], final_answer: '', answer_figures: [], ms_url: null, max_note: '', scheme_hidden: true });
-    return res.json({ question, ...nav.rows[0], attempts: attempts.rows, examiner: null, ai_marking: true });
+    return res.json({ question, ...nav.rows[0], strip: strip.rows, attempts: attempts.rows, examiner: null, ai_marking: true });
   }
   const examiner = await examinerReport(question.exam_code, question.label);
-  res.json({ question, ...nav.rows[0], attempts: attempts.rows, examiner, ai_marking: aiEnabled() });
+  res.json({ question, ...nav.rows[0], strip: strip.rows, attempts: attempts.rows, examiner, ai_marking: aiEnabled() });
 }));
 
 // Save a self-marked attempt. The mark is checked against the question's maximum.

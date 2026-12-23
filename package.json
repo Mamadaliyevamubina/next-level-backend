@@ -9,7 +9,11 @@
     "db:setup": "node scripts/setup-db.js",
     "db:migrate": "node scripts/migrate.js",
     "create-user": "node scripts/create-user.js",
-    "import-users": "node scripts/import-users.js"
+    "import-users": "node scripts/import-users.js",
+    "seed:business": "node scripts/seed-business.js",
+    "seed:notes": "node scripts/seed-notes.js",
+    "ai:check": "node scripts/ai-check.js",
+    "test": "node --test test/"
   },
   "engines": {
     "node": ">=20"

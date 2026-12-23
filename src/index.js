@@ -15,10 +15,18 @@ import practiceRoutes from './routes/practice.js';
 import leaderboardRoutes from './routes/leaderboard.js';
 import classesRoutes from './routes/classes.js';
 import { pool } from './db.js';
+import { aiStatus } from './ai.js';
+import noteRoutes from './routes/notes.js';
+import cardRoutes from './routes/cards.js';
 
-// Only these browser origins may call the API (comma-separated in .env). Defaults to the Vite dev server.
-const corsOrigins = (process.env.CORS_ORIGINS || 'http://localhost:5173')
-  .split(',').map((o) => o.trim().replace(/\/$/, '')).filter(Boolean);
+// Only these browser origins may call the API. The live site and the Vite dev server are always allowed;
+// CORS_ORIGINS (comma-separated, in .env or on the host) adds more, e.g. a preview address.
+// Without this the browser blocks every sign-in and sign-up from the site, which looks like "cannot be reached".
+const DEFAULT_ORIGINS = ['https://next-level.uz', 'https://www.next-level.uz', 'http://localhost:5173', 'http://127.0.0.1:5173'];
+const corsOrigins = [...new Set([
+  ...DEFAULT_ORIGINS,
+  ...(process.env.CORS_ORIGINS || '').split(',').map((o) => o.trim().replace(/\/$/, '')).filter(Boolean),
+])];
 
 // Turns database connection and setup errors into a message that says what to do.
 function databaseProblem(err) {
@@ -40,7 +48,7 @@ app.use(express.json({ limit: '200kb' }));
 app.get('/api/health', async (req, res) => {
   try {
     await pool.query('SELECT 1 FROM users LIMIT 1');
-    res.json({ ok: true, database: 'connected' });
+    res.json({ ok: true, database: 'connected', ai: aiStatus() });
   } catch (err) {
     res.status(503).json({ ok: false, database: databaseProblem(err) || err.message || err.code });
   }
@@ -56,6 +64,8 @@ app.use('/api/assignments', assignmentRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/leaderboard', leaderboardRoutes);
 app.use('/api/classes', classesRoutes);
+app.use('/api/notes', noteRoutes);
+app.use('/api/cards', cardRoutes);
 // Practice routes need an approved account. Only their own paths reach them, so a mistyped
 // address gets "Not found." below instead of "Please log in.".
 const PRACTICE_PATH = /^\/(papers|questions|bookmarks|stats|progress)(\/|$)/;
@@ -91,6 +101,11 @@ app.use((err, req, res, next) => {
     console.error(`Database problem: ${dbProblem} (${err.code || err.message})`);
     return res.status(503).json({ error: dbProblem, code: 'database' });
   }
+  // 23505 = a value that must be unique already exists (two people registering the same name at once).
+  if (err.code === '23505') return res.status(409).json({ error: 'That already exists. Choose a different one and try again.' });
+  // 22P02 / 22003 / 22007 / 22008 = a number, id or date the database cannot read;
+  // 22021 / 22P05 = text with a character the database cannot store (such as a NUL byte).
+  if (['22P02', '22003', '22007', '22008', '22021', '22P05'].includes(err.code)) return res.status(400).json({ error: 'That request was not valid.' });
   console.error(err);
   res.status(500).json({ error: 'Something went wrong on the server. Please try again.' });
 });
