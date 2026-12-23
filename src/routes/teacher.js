@@ -110,7 +110,7 @@ router.get('/overview', wrap(async (req, res) => {
 // Scores count only questions from that subject. Admins and super admins see every class.
 router.get('/classes', wrap(async (req, res) => {
   const { rows } = await query(
-    `SELECT s.class_name, sub.id AS subject_id, sub.code AS subject_code, sub.name AS subject_name, sub.level,
+    `SELECT coalesce(cl.name, s.class_name) AS class_name, sub.id AS subject_id, sub.code AS subject_code, sub.name AS subject_name, sub.level,
             count(*) FILTER (WHERE s.status = 'approved')::int AS students,
             count(*) FILTER (WHERE s.status = 'pending')::int AS pending,
             count(*) FILTER (WHERE s.status = 'approved' AND act.week)::int AS active_week,
@@ -120,6 +120,7 @@ router.get('/classes', wrap(async (req, res) => {
        FROM student_subjects ss
        JOIN users s ON s.id = ss.student_id AND s.role = 'student' AND s.status <> 'rejected'
        JOIN subjects sub ON sub.id = ss.subject_id
+       LEFT JOIN classes cl ON cl.id = ss.class_id
        LEFT JOIN LATERAL (
          SELECT count(*)::int AS answered, sum(l.awarded)::int AS earned, sum(l.marks)::int AS available
            FROM latest_attempts l JOIN questions q ON q.id = l.question_id JOIN papers p ON p.number = q.paper
@@ -129,8 +130,8 @@ router.get('/classes', wrap(async (req, res) => {
          SELECT EXISTS (SELECT 1 FROM attempts a WHERE a.user_id = s.id AND a.created_at > now() - interval '7 days') AS week
        ) act ON true
       WHERE $1::boolean OR ss.teacher_id = $2
-      GROUP BY s.class_name, sub.id, sub.code, sub.name, sub.level
-      ORDER BY sub.level DESC, sub.name, s.class_name`,
+      GROUP BY 1, sub.id, sub.code, sub.name, sub.level
+      ORDER BY sub.level DESC, sub.name, 1`,
     [isStaff(req.role), req.userId],
   );
   res.json({ classes: rows });

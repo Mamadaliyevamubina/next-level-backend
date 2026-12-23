@@ -56,6 +56,9 @@ router.patch('/profile', wrap(async (req, res) => {
     }
   }
 
+  const joined = pairs?.find((p) => p.class_id);
+  if (joined) className = (await query('SELECT name FROM classes WHERE id = $1', [joined.class_id])).rows[0].name;
+
   await inTransaction(pool, async (client) => {
     await client.query(
       `UPDATE users SET name = $2, username = $3, email = $4, class_name = $5, grade = $6,
