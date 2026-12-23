@@ -3,7 +3,7 @@ import bcrypt from 'bcryptjs';
 import { pool, query } from '../db.js';
 import { requireAuth, signToken, wrap } from '../auth.js';
 import { clearLoginAttempts, countLoginAttempt, limitPerAddress, passwordMatches, passwordProblem } from '../security.js';
-import { EMAIL_RE, GRADES, USERNAME_RE, checkClass, checkStudentChoices, choicesFromBody, inTransaction, loadProfile, setStudentSubjects } from '../users.js';
+import { EMAIL_RE, GRADES, PLACES_TAKEN_SQL, USERNAME_RE, checkClass, checkStudentChoices, choicesFromBody, inTransaction, loadProfile, setStudentSubjects } from '../users.js';
 
 const router = Router();
 
@@ -78,7 +78,11 @@ router.get('/options', wrap(async (req, res) => {
       WHERE t.role IN ('teacher', 'admin', 'super_admin') AND t.status = 'approved'
       GROUP BY t.id, t.name ORDER BY t.name`,
   );
-  const classes = await query('SELECT id, name, grade FROM classes ORDER BY grade NULLS LAST, name');
+  const classes = await query(
+    `SELECT c.id, c.name, c.grade, c.subject_id, c.teacher_id, t.name AS teacher_name, c.capacity,
+            ${PLACES_TAKEN_SQL('c.id')} AS taken
+       FROM classes c LEFT JOIN users t ON t.id = c.teacher_id ORDER BY c.grade NULLS LAST, c.name`,
+  );
   res.json({
     grades: GRADES, levels: { 9: 'igcse', 10: 'igcse', 11: 'alevel', 12: 'alevel' },
     subjects: subjects.rows, teachers: teachers.rows, classes: classes.rows,
@@ -103,7 +107,11 @@ router.post('/register', registerLimit, wrap(async (req, res) => {
   if (weak) return res.status(400).json({ error: weak, field: 'password' });
   const choices = await checkStudentChoices(req.body.grade, choicesFromBody(req.body));
   if (choices.error) return res.status(400).json({ error: choices.error });
-  const cls = await checkClass(className, choices.grade);
+  // A student who joined a teacher's class is in that class; otherwise they name their school class.
+  const joined = choices.pairs.find((p) => p.class_id);
+  const cls = joined
+    ? { class_name: (await query('SELECT name FROM classes WHERE id = $1', [joined.class_id])).rows[0].name }
+    : await checkClass(className, choices.grade);
   if (cls.error) return res.status(400).json({ error: cls.error });
 
   const taken = await query(
@@ -135,7 +143,7 @@ router.post('/login', loginLimit, wrap(async (req, res) => {
   const login = String(req.body.username || '').trim().toLowerCase().slice(0, 200);
   const password = String(req.body.password || '');
   const { rows } = await query(
-    'SELECT id, password_hash, status, token_version FROM users WHERE lower(student_id) = $1 OR lower(username) = $1 OR lower(email) = $1 ' +
+    'SELECT id, password_hash, status, role, token_version FROM users WHERE lower(student_id) = $1 OR lower(username) = $1 OR lower(email) = $1 ' +
     'ORDER BY (lower(student_id) = $1) DESC, (lower(username) = $1) DESC, id LIMIT 1',
     [login],
   );
@@ -156,6 +164,14 @@ router.post('/login', loginLimit, wrap(async (req, res) => {
   await clearLoginAttempts(key);
   if (user.status === 'rejected') {
     return res.status(403).json({ error: 'This account has been blocked. Speak to your teacher.' });
+  }
+  // The sign-in page asks "student or teacher?". Said only after the password is right.
+  const as = req.body.as;
+  if (as === 'student' && user.role !== 'student') {
+    return res.status(403).json({ error: 'This is a teacher account. Choose "Teacher" above.' });
+  }
+  if (as === 'teacher' && user.role === 'student') {
+    return res.status(403).json({ error: 'This is a student account. Choose "Student" above.' });
   }
   await query('UPDATE users SET last_seen_at = now() WHERE id = $1', [user.id]);
   res.json({ token: signToken(user), user: await loadProfile(user.id) });

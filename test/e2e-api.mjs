@@ -185,6 +185,40 @@ check('teacher: sets a new password', r.status === 200, show(r));
 r = await call('POST', '/auth/login', { body: { username: 'botir.a', password: 'blue8window' } });
 check('login: works at once after the teacher reset it', r.status === 200, show(r));
 
+// --- classes: a teacher makes one for their subject, with a number of places
+r = await call('POST', '/classes', { token: tTok, body: { name: '11A', grade: 11, subject_id: cs.id } });
+check('class: number of students is required', r.status === 400, show(r));
+r = await call('POST', '/classes', { token: tTok, body: { name: '11A', grade: 11, subject_id: r.data && (await call('GET', '/auth/options')).data.subjects.find((s) => s.code === '9701').id, capacity: 2 } });
+check('class: subject the teacher does not teach is refused', r.status === 400, show(r));
+r = await call('POST', '/classes', { token: studTok2, body: { name: '11Z', subject_id: cs.id, capacity: 2 } });
+check('class: a student cannot make one', r.status === 403, show(r));
+r = await call('POST', '/classes', { token: tTok, body: { name: '11A', grade: 11, subject_id: cs.id, capacity: 2 } });
+check('class: teacher creates 11A with 2 places', r.status === 201, show(r));
+const classId = r.data?.id;
+const join = (n) => call('POST', '/auth/register', { body: { name: `Joiner ${n}`, username: `joiner${n}`, password: 'green7lamp', grade: 11, subjects: [{ subject_id: cs.id, class_id: classId }] } });
+const joins = await Promise.all([1, 2, 3, 4, 5].map(join));
+check('class: 5 sign up at once, only 2 get in', joins.filter((j) => j.status === 201).length === 2 && joins.filter((j) => j.status === 409).length === 3, joins.map((j) => j.status).join());
+const one = joins.find((j) => j.status === 201).data.user;
+check('class: the class sets teacher and class name', one.class_name === '11A' && one.subjects[0].class_id === classId && one.subjects[0].teacher_id === teacher.id, JSON.stringify(one.subjects));
+r = await call('GET', '/auth/options');
+check('class: options show places taken', r.data.classes.find((c) => c.id === classId)?.taken === 2, JSON.stringify(r.data.classes));
+r = await call('PATCH', `/classes/${classId}`, { token: tTok, body: { capacity: 1 } });
+check('class: cannot shrink below the students in it', r.status === 409, show(r));
+r = await call('DELETE', `/classes/${classId}`, { token: tTok });
+check('class: with students cannot be removed', r.status === 409, show(r));
+r = await call('PATCH', `/teacher/students/${one.id}`, { token: tTok, body: { name: 'Joiner Renamed', subjects: [cs.id] } });
+check('class: editing a student keeps their class', r.status === 200 && r.data.student.subjects[0].class_id === classId, show(r));
+r = await call('GET', '/teacher/classes', { token: tTok });
+check('class: listed on the teacher home', r.data.classes.some((c) => c.class_name === '11A' && c.pending >= 2), show(r));
+
+// --- student or teacher at sign-in
+r = await call('POST', '/auth/login', { body: { username: 't.test', password: 'TeacherPass1', as: 'student' } });
+check('login: teacher on the student side is told', r.status === 403, show(r));
+r = await call('POST', '/auth/login', { body: { username: 't.test', password: 'TeacherPass1', as: 'teacher' } });
+check('login: teacher side', r.status === 200, show(r));
+r = await call('POST', '/auth/login', { body: { username: 'joiner1', password: 'nope', as: 'teacher' } });
+check('login: wrong password does not reveal the account type', r.status !== 403, show(r));
+
 // --- CORS (the usual cause of "cannot sign in" on a live site)
 for (const origin of ['http://localhost:5173', 'https://next-level.uz', 'https://www.next-level.uz']) {
   r = await call('POST', '/auth/login', { body: { username: 'x', password: 'y' }, origin });
