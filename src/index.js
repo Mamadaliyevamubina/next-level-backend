@@ -94,6 +94,7 @@ if (fs.existsSync(clientIndex)) {
 
 // eslint-disable-next-line no-unused-vars
 app.use((err, req, res, next) => {
+  if (err.status === 409) return res.status(409).json({ error: err.message });
   if (err.type === 'entity.parse.failed') return res.status(400).json({ error: 'The request was not valid JSON.' });
   if (err.type === 'entity.too.large') return res.status(413).json({ error: 'That is too much text to send at once.' });
   const dbProblem = databaseProblem(err);

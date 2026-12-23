@@ -6,8 +6,9 @@ const secret = () => {
   return process.env.JWT_SECRET;
 };
 
+// v is the account's token_version: it goes up when the password changes, which ends every older session.
 export function signToken(user) {
-  return jwt.sign({ sub: user.id }, secret(), { expiresIn: '7d' });
+  return jwt.sign({ sub: user.id, v: user.token_version ?? 0 }, secret(), { expiresIn: '7d' });
 }
 
 // Lets Express 4 pass errors from async route handlers to the error handler.
@@ -21,12 +22,15 @@ export const requireAuth = wrap(async (req, res, next) => {
   if (!token) return res.status(401).json({ error: 'Please log in.' });
   let payload;
   try {
-    payload = jwt.verify(token, secret());
+    payload = jwt.verify(token, secret(), { algorithms: ['HS256'] });
   } catch {
     return res.status(401).json({ error: 'Your session has expired. Please log in again.' });
   }
-  const { rows } = await query('SELECT id, role, status FROM users WHERE id = $1', [payload.sub]);
+  const { rows } = await query('SELECT id, role, status, token_version FROM users WHERE id = $1', [payload.sub]);
   if (!rows[0]) return res.status(401).json({ error: 'Account not found.' });
+  if ((payload.v ?? 0) !== rows[0].token_version) {
+    return res.status(401).json({ error: 'Your password was changed. Please log in again.' });
+  }
   if (rows[0].status === 'rejected') return res.status(401).json({ error: 'This account has been blocked. Speak to your teacher.' });
   req.userId = rows[0].id;
   req.role = rows[0].role;

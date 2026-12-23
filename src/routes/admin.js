@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { passwordProblem, savePassword } from '../security.js';
 import bcrypt from 'bcryptjs';
 import { pool, query } from '../db.js';
 import { ROLES, requireAdmin, requireAuth, requireSuperAdmin, wrap } from '../auth.js';
@@ -260,8 +261,9 @@ router.post('/users/:id/password', wrap(async (req, res) => {
   const target = await loadTarget(req, res);
   if (!target) return;
   const password = String(req.body.password || '');
-  if (password.length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters.' });
-  await query('UPDATE users SET password_hash = $2 WHERE id = $1', [target.id, await bcrypt.hash(password, 10)]);
+  const weak = passwordProblem(password, target);
+  if (weak) return res.status(400).json({ error: weak });
+  await savePassword(target.id, password);
   res.json({ ok: true });
 }));
 

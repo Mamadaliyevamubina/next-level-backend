@@ -33,6 +33,8 @@ On this computer both are on the Desktop: `~/Desktop/9618-practice` (the Next-Le
 
 Nobody can change their own role or status through the admin API, so a super admin can never lock themselves out.
 
+**Sign-in protection** (`src/security.js`): after 5 wrong tries an account pauses for 1 minute, then 2, 4, 8 and at most 15 (a teacher or admin setting a new password lifts it). Passwords need 8+ characters, not only numbers, and not the student's name or a common password. Changing or resetting a password logs the account out on every device. Sign-ups and log-ins are also limited per network address.
+
 **Accounts:** students sign up themselves (pending until approved), teachers are created by an admin or super admin (or with the script), admins are appointed by a super admin. Each student has an Account page with profile, class details, appearance (light/dark, accent colour, text size, readable font, compact layout, reduced motion), study preferences (daily goal, main paper, streak) and security (change password, delete account).
 
 **Teachers** see only the students who chose them: approve or block sign-ups, class averages, the topics the class finds hardest, and for each student their score by paper and chapter, weakest topics, 4-week activity and recent answers. An admin sees every student.

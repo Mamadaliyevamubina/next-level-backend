@@ -1,4 +1,5 @@
 import { query } from './db.js';
+import { passwordProblem } from './security.js';
 
 // Grades 9–10 take Cambridge IGCSE, grades 11–12 take AS & A Level.
 export const GRADES = [9, 10, 11, 12];
@@ -8,13 +9,14 @@ export const levelForGrade = (grade) => (grade === 9 || grade === 10 ? 'igcse' :
 // A student's subjects as one row: a JSON list plus comma-separated subject and teacher names.
 // Used as a LATERAL subquery; alias is the users table alias of the student.
 export const STUDENT_SUBJECTS_SQL = (alias) => `
-  SELECT json_agg(json_build_object('subject_id', sub.id, 'code', sub.code, 'name', sub.name, 'level', sub.level,
+  SELECT json_agg(json_build_object('class_id', ss.class_id, 'class_name', c.name, 'subject_id', sub.id, 'code', sub.code, 'name', sub.name, 'level', sub.level,
                                     'teacher_id', ss.teacher_id, 'teacher_name', t.name) ORDER BY ss.position, sub.name) AS subjects,
          string_agg(sub.name, ', ' ORDER BY ss.position, sub.name) AS subject_name,
          string_agg(DISTINCT t.name, ', ') AS teacher_name
     FROM student_subjects ss
     JOIN subjects sub ON sub.id = ss.subject_id
     LEFT JOIN users t ON t.id = ss.teacher_id
+    LEFT JOIN classes c ON c.id = ss.class_id
    WHERE ss.student_id = ${alias}.id`;
 
 export const USERNAME_RE = /^[a-z0-9._-]{3,30}$/;
@@ -90,7 +92,12 @@ export async function checkStudentChoices(gradeValue, list) {
   if (!level) return { error: 'Choose your grade (9, 10, 11 or 12).' };
   const items = Array.isArray(list) ? list : [];
   // teacher_id is null for a subject that has no teacher yet: an admin approves the student and assigns one later.
-  const pairs = items.map((x) => ({ subject_id: Number(x?.subject_id), teacher_id: Number(x?.teacher_id) || null }));
+  // class_id: a number joins that class, null leaves the class, undefined keeps the one they are in.
+  const pairs = items.map((x) => ({
+    subject_id: Number(x?.subject_id),
+    teacher_id: Number(x?.teacher_id) || null,
+    ...(x?.class_id !== undefined && { class_id: Number(x.class_id) || null }),
+  }));
   if (!pairs.length) return { error: 'Choose at least one subject.' };
   if (pairs.length > 10) return { error: 'Choose at most 10 subjects.' };
   if (new Set(pairs.map((p) => p.subject_id)).size !== pairs.length) return { error: 'Each subject can only be chosen once.' };
@@ -109,6 +116,14 @@ export async function checkStudentChoices(gradeValue, list) {
     if (subject.level !== level) {
       return { error: `${subject.name} is ${LEVEL_NAMES[subject.level]}. Grade ${grade} students take ${LEVEL_NAMES[level]} subjects.` };
     }
+    if (p.class_id) {
+      const { rows: [cls] } = await query('SELECT subject_id, teacher_id, grade FROM classes WHERE id = $1', [p.class_id]);
+      if (!cls || cls.subject_id !== p.subject_id || (cls.grade && cls.grade !== grade)) {
+        return { error: `Choose your class for ${subject.name}.` };
+      }
+      // The class decides the teacher.
+      p.teacher_id = cls.teacher_id;
+    }
     if (subject.teachers.length ? !subject.teachers.includes(p.teacher_id) : p.teacher_id !== null) {
       return { error: `Choose your teacher for ${subject.name}.` };
     }
@@ -118,17 +133,36 @@ export async function checkStudentChoices(gradeValue, list) {
 
 // Replaces a student's subjects (inside a transaction: pass the client).
 // The first subject is also kept in users.subject_id / users.teacher_id.
+// Throws a 409 when a class being joined has no place left.
 export async function setStudentSubjects(client, studentId, pairs) {
+  const { rows: before } = await client.query('SELECT subject_id, teacher_id, class_id FROM student_subjects WHERE student_id = $1', [studentId]);
   await client.query('DELETE FROM student_subjects WHERE student_id = $1', [studentId]);
   for (const [i, p] of pairs.entries()) {
+    const had = before.find((b) => b.subject_id === p.subject_id);
+    const classId = p.class_id !== undefined ? p.class_id : (had?.teacher_id === p.teacher_id ? had.class_id : null);
+    if (classId && classId !== had?.class_id) await takePlace(client, classId);
     await client.query(
-      'INSERT INTO student_subjects (student_id, subject_id, teacher_id, position) VALUES ($1, $2, $3, $4)',
-      [studentId, p.subject_id, p.teacher_id, i],
+      'INSERT INTO student_subjects (student_id, subject_id, teacher_id, position, class_id) VALUES ($1, $2, $3, $4, $5)',
+      [studentId, p.subject_id, p.teacher_id, i, classId],
     );
   }
   await client.query('UPDATE users SET subject_id = $2, teacher_id = $3 WHERE id = $1',
     [studentId, pairs[0]?.subject_id ?? null, pairs[0]?.teacher_id ?? null]);
 }
+
+// Locks the class until the transaction ends, so two students cannot both take its last place.
+// Students waiting for approval hold a place; blocked students do not.
+async function takePlace(client, classId) {
+  const { rows: [cls] } = await client.query('SELECT name, capacity FROM classes WHERE id = $1 FOR UPDATE', [classId]);
+  if (!cls?.capacity) return;
+  const { rows: [{ n }] } = await client.query(`SELECT ${PLACES_TAKEN_SQL('$1')} AS n`, [classId]);
+  if (n >= cls.capacity) {
+    throw Object.assign(new Error(`Class ${cls.name} is full. Choose another class, or ask your teacher.`), { status: 409 });
+  }
+}
+
+export const PLACES_TAKEN_SQL = (classId) => `(SELECT count(*)::int FROM student_subjects x JOIN users u ON u.id = x.student_id
+  WHERE x.class_id = ${classId} AND u.status <> 'rejected')`;
 
 // Subject choices from a request body: { subjects: [{ subject_id, teacher_id }] },
 // or the older single { subject_id, teacher_id }. undefined when the body has neither.
@@ -173,7 +207,8 @@ export async function checkClass(value, grade) {
   if (!name) return { error: 'Choose a class.' };
   const { rows } = await query('SELECT name, grade FROM classes WHERE lower(name) = lower($1)', [name]);
   if (!rows[0]) {
-    const { rows: [{ count }] } = await query('SELECT count(*)::int FROM classes');
+    // Only the school's own list limits what can be typed, not the classes teachers made for a subject.
+    const { rows: [{ count }] } = await query('SELECT count(*)::int FROM classes WHERE subject_id IS NULL');
     return count ? { error: `There is no class called ${name}.` } : { class_name: name };
   }
   if (rows[0].grade && grade && rows[0].grade !== Number(grade)) {
@@ -193,7 +228,8 @@ export async function checkNewLogin(body) {
   if (!name) return bad('Enter a name.');
   if (!USERNAME_RE.test(username)) return bad('Login name must be 3–30 characters: letters, numbers, dots, dashes or underscores.');
   if (email && !EMAIL_RE.test(email)) return bad('Enter a valid email address, or leave it empty.');
-  if (password.length < 8) return bad('Password must be at least 8 characters.');
+  const weak = passwordProblem(password, { name, username });
+  if (weak) return bad(weak);
   const taken = await query(
     `SELECT lower(username) = $1 OR lower(student_id) = $1 AS same_username FROM users
       WHERE lower(username) = $1 OR lower(student_id) = $1 OR ($2::text IS NOT NULL AND lower(email) = $2)`,

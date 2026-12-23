@@ -63,7 +63,9 @@ async function checkStudents(req, studentIds, classNames) {
   const n = params.length;
   const { rows } = await query(
     `SELECT s.id FROM users s
-      WHERE ${sql} AND s.status = 'approved' AND (s.id = ANY($${n + 1}) OR s.class_name = ANY($${n + 2}))`,
+      WHERE ${sql} AND s.status = 'approved' AND (s.id = ANY($${n + 1}) OR s.class_name = ANY($${n + 2})
+         OR EXISTS (SELECT 1 FROM student_subjects x JOIN classes c ON c.id = x.class_id
+                     WHERE x.student_id = s.id AND c.name = ANY($${n + 2})))`,
     [...params, ids, classes],
   );
   const found = new Set(rows.map((r) => r.id));

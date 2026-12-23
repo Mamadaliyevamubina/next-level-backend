@@ -295,11 +295,17 @@ CREATE TABLE IF NOT EXISTS classes (
   teacher_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
-CREATE UNIQUE INDEX IF NOT EXISTS classes_name_idx ON classes (lower(name));
+-- A class made by a teacher is for one of their subjects and has a number of places. Two subjects can each
+-- have their own "11A". Older classes have no subject or limit.
+ALTER TABLE classes ADD COLUMN IF NOT EXISTS subject_id INTEGER REFERENCES subjects(id) ON DELETE CASCADE;
+ALTER TABLE classes ADD COLUMN IF NOT EXISTS capacity INTEGER CHECK (capacity BETWEEN 1 AND 100);
+DROP INDEX IF EXISTS classes_name_idx;
+CREATE UNIQUE INDEX IF NOT EXISTS classes_name_subject_idx ON classes (lower(name), coalesce(subject_id, 0));
 -- Classes students typed in before the list existed, e.g. 9A, with the grade taken from the start of the name.
 INSERT INTO classes (name, grade)
 SELECT DISTINCT ON (lower(class_name)) class_name, substring(class_name FROM '^(9|10|11|12)(?!\d)')::int
   FROM users WHERE role = 'student' AND class_name <> ''
+   AND NOT EXISTS (SELECT 1 FROM classes c WHERE lower(c.name) = lower(users.class_name))
  ORDER BY lower(class_name), class_name
 ON CONFLICT DO NOTHING;
 
@@ -358,3 +364,17 @@ CREATE TABLE IF NOT EXISTS card_progress (
   PRIMARY KEY (user_id, card_id)
 );
 CREATE INDEX IF NOT EXISTS card_progress_due_idx ON card_progress (user_id, due_at);
+
+-- Goes up when a password changes, so logins made with the old password stop working.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS token_version INTEGER NOT NULL DEFAULT 0;
+
+-- Recent login tries per account, to pause password guessing (see src/security.js). A successful login clears them.
+CREATE TABLE IF NOT EXISTS login_attempts (
+  key          TEXT PRIMARY KEY,
+  tries        INTEGER NOT NULL,
+  last_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+  locked_until TIMESTAMPTZ
+);
+
+-- The class a student joined for each subject.
+ALTER TABLE student_subjects ADD COLUMN IF NOT EXISTS class_id INTEGER REFERENCES classes(id) ON DELETE SET NULL;

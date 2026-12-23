@@ -2,9 +2,13 @@ import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import { pool, query } from '../db.js';
 import { requireAuth, signToken, wrap } from '../auth.js';
-import { EMAIL_RE, GRADES, USERNAME_RE, checkClass, checkStudentChoices, choicesFromBody, inTransaction, loadProfile, setStudentSubjects } from '../users.js';
+import { clearLoginAttempts, countLoginAttempt, limitPerAddress, passwordMatches, passwordProblem } from '../security.js';
+import { EMAIL_RE, GRADES, PLACES_TAKEN_SQL, USERNAME_RE, checkClass, checkStudentChoices, choicesFromBody, inTransaction, loadProfile, setStudentSubjects } from '../users.js';
 
 const router = Router();
+
+const loginLimit = limitPerAddress(300, 15, 'Too many log-ins from this network. Wait 15 minutes, then try again.');
+const registerLimit = limitPerAddress(150, 60, 'Too many new accounts from this network. Try again in an hour, or ask your teacher.');
 
 // True while the site has no admin or super admin yet: the login page then offers to create the first super admin.
 async function needsSetup() {
@@ -27,7 +31,8 @@ router.post('/setup', wrap(async (req, res) => {
     return res.status(400).json({ error: 'Login name must be 3–30 characters: letters, numbers, dots, dashes or underscores.' });
   }
   if (email && !EMAIL_RE.test(email)) return res.status(400).json({ error: 'Enter a valid email address, or leave it empty.' });
-  if (password.length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters.' });
+  const weak = passwordProblem(password, { name, username });
+  if (weak) return res.status(400).json({ error: weak });
 
   // One transaction with a lock, so two people pressing "Create" at once cannot both become super admin.
   const client = await pool.connect();
@@ -73,7 +78,11 @@ router.get('/options', wrap(async (req, res) => {
       WHERE t.role IN ('teacher', 'admin', 'super_admin') AND t.status = 'approved'
       GROUP BY t.id, t.name ORDER BY t.name`,
   );
-  const classes = await query('SELECT id, name, grade FROM classes ORDER BY grade NULLS LAST, name');
+  const classes = await query(
+    `SELECT c.id, c.name, c.grade, c.subject_id, c.teacher_id, t.name AS teacher_name, c.capacity,
+            ${PLACES_TAKEN_SQL('c.id')} AS taken
+       FROM classes c LEFT JOIN users t ON t.id = c.teacher_id ORDER BY c.grade NULLS LAST, c.name`,
+  );
   res.json({
     grades: GRADES, levels: { 9: 'igcse', 10: 'igcse', 11: 'alevel', 12: 'alevel' },
     subjects: subjects.rows, teachers: teachers.rows, classes: classes.rows,
@@ -82,22 +91,27 @@ router.get('/options', wrap(async (req, res) => {
 
 // Student sign-up. The account starts as "pending" until a teacher approves it.
 // { name, username, email?, password, grade, class_name, subjects: [{ subject_id, teacher_id }, ...] }
-router.post('/register', wrap(async (req, res) => {
+router.post('/register', registerLimit, wrap(async (req, res) => {
   const name = String(req.body.name || '').trim();
   const username = String(req.body.username || '').trim().toLowerCase();
   const email = String(req.body.email || '').trim().toLowerCase() || null;
   const password = String(req.body.password || '');
   const className = String(req.body.class_name || '').trim();
 
-  if (!name) return res.status(400).json({ error: 'Enter your full name.' });
+  if (!name) return res.status(400).json({ error: 'Enter your full name.', field: 'name' });
   if (!USERNAME_RE.test(username)) {
-    return res.status(400).json({ error: 'Login name must be 3–30 characters: letters, numbers, dots, dashes or underscores.' });
+    return res.status(400).json({ error: 'Login name must be 3–30 characters: letters, numbers, dots, dashes or underscores.', field: 'username' });
   }
   if (email && !EMAIL_RE.test(email)) return res.status(400).json({ error: 'Enter a valid email address, or leave it empty.' });
-  if (password.length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters.' });
+  const weak = passwordProblem(password, { name, username });
+  if (weak) return res.status(400).json({ error: weak, field: 'password' });
   const choices = await checkStudentChoices(req.body.grade, choicesFromBody(req.body));
   if (choices.error) return res.status(400).json({ error: choices.error });
-  const cls = await checkClass(className, choices.grade);
+  // A student who joined a teacher's class is in that class; otherwise they name their school class.
+  const joined = choices.pairs.find((p) => p.class_id);
+  const cls = joined
+    ? { class_name: (await query('SELECT name FROM classes WHERE id = $1', [joined.class_id])).rows[0].name }
+    : await checkClass(className, choices.grade);
   if (cls.error) return res.status(400).json({ error: cls.error });
 
   const taken = await query(
@@ -106,7 +120,9 @@ router.post('/register', wrap(async (req, res) => {
     [username, email],
   );
   if (taken.rowCount) {
-    return res.status(409).json({ error: taken.rows[0].same_username ? 'That login name is already taken.' : 'An account with that email already exists.' });
+    return res.status(409).json(taken.rows.some((r) => r.same_username)
+      ? { error: `The login name ${username} is already taken. Add a number or your class, e.g. ${username.slice(0, 26)}.${choices.grade}.`, field: 'username' }
+      : { error: 'An account with that email already exists.', field: 'email' });
   }
 
   const hash = await bcrypt.hash(password, 10);
@@ -123,20 +139,39 @@ router.post('/register', wrap(async (req, res) => {
 }));
 
 // Log in with student ID, login name or email, and password.
-router.post('/login', wrap(async (req, res) => {
-  const login = String(req.body.username || '').trim().toLowerCase();
+router.post('/login', loginLimit, wrap(async (req, res) => {
+  const login = String(req.body.username || '').trim().toLowerCase().slice(0, 200);
   const password = String(req.body.password || '');
   const { rows } = await query(
-    'SELECT id, password_hash, status FROM users WHERE lower(student_id) = $1 OR lower(username) = $1 OR lower(email) = $1 ' +
+    'SELECT id, password_hash, status, role, token_version FROM users WHERE lower(student_id) = $1 OR lower(username) = $1 OR lower(email) = $1 ' +
     'ORDER BY (lower(student_id) = $1) DESC, (lower(username) = $1) DESC, id LIMIT 1',
     [login],
   );
   const user = rows[0];
-  if (!user || !(await bcrypt.compare(password, user.password_hash))) {
-    return res.status(401).json({ error: 'Wrong login name or password.' });
+  // Counted per account, so its ID, login name and email share the same tries. Names that do not exist
+  // are counted too: otherwise a pause would show that an account is real.
+  const key = user ? `user:${user.id}` : `name:${login}`;
+  const wait = await countLoginAttempt(key);
+  if (wait) {
+    const minutes = Math.ceil(wait / 60);
+    return res.status(429).set('Retry-After', String(wait)).json({
+      error: `Too many wrong tries. Wait ${minutes} minute${minutes === 1 ? '' : 's'}, then try again, or ask your teacher for a new password.`,
+    });
   }
+  if (!(await passwordMatches(password, user?.password_hash))) {
+    return res.status(401).json({ error: 'Wrong student ID, login name or password.' });
+  }
+  await clearLoginAttempts(key);
   if (user.status === 'rejected') {
     return res.status(403).json({ error: 'This account has been blocked. Speak to your teacher.' });
+  }
+  // The sign-in page asks "student or teacher?". Said only after the password is right.
+  const as = req.body.as;
+  if (as === 'student' && user.role !== 'student') {
+    return res.status(403).json({ error: 'This is a teacher account. Choose "Teacher" above.' });
+  }
+  if (as === 'teacher' && user.role === 'student') {
+    return res.status(403).json({ error: 'This is a student account. Choose "Student" above.' });
   }
   await query('UPDATE users SET last_seen_at = now() WHERE id = $1', [user.id]);
   res.json({ token: signToken(user), user: await loadProfile(user.id) });
