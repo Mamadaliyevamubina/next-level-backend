@@ -156,9 +156,34 @@ check('leaderboard', r.status === 200, show(r));
 r = await call('PATCH', '/account/settings', { token: studTok, body: { settings: { theme: 'dark', dailyGoal: 15 } } });
 check('account: settings saved', r.status === 200 && r.data.user.settings.theme === 'dark' && r.data.user.settings.dailyGoal === 15, show(r));
 r = await call('POST', '/account/password', { token: studTok, body: { current: 'StudentPass1', next: 'NewPass1234' } });
-check('account: change password', r.status === 200, show(r));
+check('account: change password, with a new token', r.status === 200 && r.data.token, r.status);
 r = await call('POST', '/auth/login', { body: { username: 'aziza.s', password: 'NewPass1234' } });
 check('account: login with new password', r.status === 200, show(r));
+
+// --- sign-in protection
+r = await call('GET', '/auth/me', { token: studTok });
+check('old login stops working after a password change (401)', r.status === 401, show(r));
+for (const [password, why] of [['20100512', 'only numbers'], ['aaaaaaaa1', 'repeated'], ['Password123', 'common'], ['Botir2010!', 'own name']]) {
+  r = await call('POST', '/auth/register', { body: { ...ok, name: 'Botir Aliyev', username: 'botir.a', email: '', password } });
+  check(`register: weak password refused (${why})`, r.status === 400 && r.data.field === 'password', show(r));
+}
+r = await call('POST', '/auth/register', { body: { ...ok, name: 'Botir Aliyev', username: 'botir.a', email: '', password: 'green7lamp' } });
+check('register: without email', r.status === 201, show(r));
+const botirId = r.data?.user?.id;
+// 20 guesses at the same moment: only 5 may reach the password check.
+const guesses = await Promise.all(Array.from({ length: 20 }, (_, i) => call('POST', '/auth/login', { body: { username: 'botir.a', password: `guess${i}` } })));
+check('login: 20 guesses at once, 5 tried and 15 paused', guesses.filter((g) => g.status === 401).length === 5 && guesses.filter((g) => g.status === 429).length === 15, guesses.map((g) => g.status).join());
+r = await call('POST', '/auth/login', { body: { username: 'botir.a', password: 'green7lamp' } });
+check('login: right password also waits during the pause (429)', r.status === 429 && r.headers.get('retry-after'), show(r));
+for (let i = 0; i < 6; i++) r = await call('POST', '/auth/login', { body: { username: 'no.such.person', password: 'x' } });
+check('login: unknown names pause the same way', r.status === 429, show(r));
+r = await call('POST', '/auth/login', { body: { username: 'aziza.s', password: 'NewPass1234' } });
+check('login: other students are not affected', r.status === 200, show(r));
+const studTok2 = r.data?.token;
+r = await call('POST', `/teacher/students/${botirId}/password`, { token: tTok, body: { password: 'blue8window' } });
+check('teacher: sets a new password', r.status === 200, show(r));
+r = await call('POST', '/auth/login', { body: { username: 'botir.a', password: 'blue8window' } });
+check('login: works at once after the teacher reset it', r.status === 200, show(r));
 
 // --- CORS (the usual cause of "cannot sign in" on a live site)
 for (const origin of ['http://localhost:5173', 'https://next-level.uz', 'https://www.next-level.uz']) {
@@ -175,7 +200,7 @@ r = await call('GET', '/admin/overview', { token: adminTok });
 check('admin overview', r.status === 200, show(r));
 r = await call('GET', '/admin/users', { token: adminTok });
 check('admin users', r.status === 200, show(r));
-r = await call('GET', '/admin/overview', { token: studTok });
+r = await call('GET', '/admin/overview', { token: studTok2 });
 check('student cannot open admin (403)', r.status === 403, show(r));
 r = await call('GET', '/catalog');
 check('public catalog', r.status === 200, show(r));

@@ -1,7 +1,8 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import { pool, query } from '../db.js';
-import { requireAuth, wrap } from '../auth.js';
+import { requireAuth, signToken, wrap } from '../auth.js';
+import { passwordProblem, savePassword } from '../security.js';
 import {
   EMAIL_RE, USERNAME_RE, addsNewTeacher, checkClass, checkStudentChoices, choicesFromBody, cleanSettings, currentPairs, inTransaction,
   loadProfile, setStudentSubjects,
@@ -76,13 +77,15 @@ router.patch('/settings', wrap(async (req, res) => {
 router.post('/password', wrap(async (req, res) => {
   const current = String(req.body.current || '');
   const next = String(req.body.next || '');
-  const { rows } = await query('SELECT password_hash FROM users WHERE id = $1', [req.userId]);
+  const { rows } = await query('SELECT name, username, password_hash FROM users WHERE id = $1', [req.userId]);
   if (!(await bcrypt.compare(current, rows[0].password_hash))) {
     return res.status(400).json({ error: 'Your current password is not right.' });
   }
-  if (next.length < 8) return res.status(400).json({ error: 'New password must be at least 8 characters.' });
-  await query('UPDATE users SET password_hash = $2 WHERE id = $1', [req.userId, await bcrypt.hash(next, 10)]);
-  res.json({ ok: true });
+  const weak = passwordProblem(next, rows[0]);
+  if (weak) return res.status(400).json({ error: weak });
+  // Every other device is signed out; this one goes on with the new token.
+  const version = await savePassword(req.userId, next);
+  res.json({ ok: true, token: signToken({ id: req.userId, token_version: version }) });
 }));
 
 // Deletes the account and all its answers. Needs the password as confirmation.

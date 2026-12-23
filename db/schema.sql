@@ -358,3 +358,14 @@ CREATE TABLE IF NOT EXISTS card_progress (
   PRIMARY KEY (user_id, card_id)
 );
 CREATE INDEX IF NOT EXISTS card_progress_due_idx ON card_progress (user_id, due_at);
+
+-- Goes up when a password changes, so logins made with the old password stop working.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS token_version INTEGER NOT NULL DEFAULT 0;
+
+-- Recent login tries per account, to pause password guessing (see src/security.js). A successful login clears them.
+CREATE TABLE IF NOT EXISTS login_attempts (
+  key          TEXT PRIMARY KEY,
+  tries        INTEGER NOT NULL,
+  last_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+  locked_until TIMESTAMPTZ
+);

@@ -217,6 +217,7 @@ async function main() {
         id = p.existing.id;
         await client.query(
           `UPDATE users SET name = $2, email = coalesce($3, email), password_hash = coalesce($4, password_hash),
+                  token_version = token_version + CASE WHEN $4::text IS NULL THEN 0 ELSE 1 END,
                   status = 'approved', approved_at = coalesce(approved_at, now()) WHERE id = $1`,
           [id, p.name, p.email, hash],
         );

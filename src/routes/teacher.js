@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { passwordProblem, savePassword } from '../security.js';
 import bcrypt from 'bcryptjs';
 import { pool, query } from '../db.js';
 import { isStaff, requireAuth, requireTeacher, wrap } from '../auth.js';
@@ -323,8 +324,9 @@ router.post('/students/:id/password', wrap(async (req, res) => {
   const student = await findStudent(req, Number(req.params.id));
   if (!student) return res.status(404).json({ error: 'Student not found.' });
   const password = String(req.body.password || '');
-  if (password.length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters.' });
-  await query('UPDATE users SET password_hash = $2 WHERE id = $1', [student.id, await bcrypt.hash(password, 10)]);
+  const weak = passwordProblem(password, student);
+  if (weak) return res.status(400).json({ error: weak });
+  await savePassword(student.id, password);
   res.json({ ok: true });
 }));
 

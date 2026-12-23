@@ -1,4 +1,5 @@
 import { query } from './db.js';
+import { passwordProblem } from './security.js';
 
 // Grades 9–10 take Cambridge IGCSE, grades 11–12 take AS & A Level.
 export const GRADES = [9, 10, 11, 12];
@@ -193,7 +194,8 @@ export async function checkNewLogin(body) {
   if (!name) return bad('Enter a name.');
   if (!USERNAME_RE.test(username)) return bad('Login name must be 3–30 characters: letters, numbers, dots, dashes or underscores.');
   if (email && !EMAIL_RE.test(email)) return bad('Enter a valid email address, or leave it empty.');
-  if (password.length < 8) return bad('Password must be at least 8 characters.');
+  const weak = passwordProblem(password, { name, username });
+  if (weak) return bad(weak);
   const taken = await query(
     `SELECT lower(username) = $1 OR lower(student_id) = $1 AS same_username FROM users
       WHERE lower(username) = $1 OR lower(student_id) = $1 OR ($2::text IS NOT NULL AND lower(email) = $2)`,
