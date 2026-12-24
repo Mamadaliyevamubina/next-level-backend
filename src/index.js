@@ -14,6 +14,7 @@ import adminRoutes from './routes/admin.js';
 import practiceRoutes from './routes/practice.js';
 import leaderboardRoutes from './routes/leaderboard.js';
 import classesRoutes from './routes/classes.js';
+import chatRoutes from './routes/chat.js';
 import { pool } from './db.js';
 import { aiStatus } from './ai.js';
 import noteRoutes from './routes/notes.js';
@@ -64,6 +65,7 @@ app.use('/api/assignments', assignmentRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/leaderboard', leaderboardRoutes);
 app.use('/api/classes', classesRoutes);
+app.use('/api/chat', chatRoutes);
 app.use('/api/notes', noteRoutes);
 app.use('/api/cards', cardRoutes);
 // Practice routes need an approved account. Only their own paths reach them, so a mistyped

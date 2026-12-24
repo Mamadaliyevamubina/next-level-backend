@@ -1,0 +1,172 @@
+import { Router } from 'express';
+import { query } from '../db.js';
+import { isStaff, requireApproved, requireAuth, wrap } from '../auth.js';
+
+// Class chat: one shared room per class, never private messages. Students of the class write in it; the class's
+// teacher (and admins) read everything, including removed messages. Access is checked on every request.
+const router = Router();
+router.use(requireAuth, requireApproved);
+
+const MAX_LENGTH = 500;
+const PAGE = 50;
+const BURST = 8; // messages per person in 30 seconds
+
+// Student u belongs to class c: they joined it, or, for an older class without a subject, they have its name
+// and its teacher. (A student can type any class name, but a new teacher has to approve them.)
+const MEMBER_SQL = `u.role = 'student' AND u.status = 'approved' AND EXISTS (
+  SELECT 1 FROM student_subjects x WHERE x.student_id = u.id AND (x.class_id = c.id
+     OR (c.subject_id IS NULL AND c.teacher_id IS NOT NULL AND x.teacher_id = c.teacher_id AND lower(u.class_name) = lower(c.name))))`;
+
+// Reports the teacher has not dealt with yet.
+const OPEN_REPORTS_SQL = `(SELECT count(*)::int FROM class_message_reports r
+  WHERE r.message_id = m.id AND r.created_at > coalesce(m.reviewed_at, '-infinity'))`;
+
+// The rooms this account may open. $1 = user, $2 = is an admin.
+const ROOMS_SQL = `
+  SELECT c.id, c.name, c.grade, c.chat_open AS open, s.name AS subject_name, t.name AS teacher_name,
+         c.teacher_id IS NOT NULL AS has_teacher,
+         ($2::boolean OR (u.role <> 'student' AND c.teacher_id = u.id)) AS supervisor,
+         EXISTS (SELECT 1 FROM class_chat_mutes k WHERE k.class_id = c.id AND k.user_id = u.id) AS muted
+    FROM classes c JOIN users u ON u.id = $1
+    LEFT JOIN subjects s ON s.id = c.subject_id LEFT JOIN users t ON t.id = c.teacher_id
+   WHERE ($2::boolean OR (u.role <> 'student' AND c.teacher_id = u.id) OR (${MEMBER_SQL}))`;
+
+const wholeId = (v) => (/^\d{1,9}$/.test(String(v)) ? Number(v) : 0);
+
+// Loads the room into req.room, or answers 404: outsiders are not told whether the class exists.
+const room = wrap(async (req, res, next) => {
+  const { rows } = await query(`${ROOMS_SQL} AND c.id = $3`, [req.userId, isStaff(req.role), wholeId(req.params.classId)]);
+  if (!rows[0]) return res.status(404).json({ error: 'This class chat does not exist, or you are not in the class.' });
+  req.room = rows[0];
+  next();
+});
+const supervisorOnly = (req, res, next) => (req.room.supervisor ? next() : res.status(403).json({ error: 'Only the teacher of this class can do that.' }));
+
+const message = wrap(async (req, res, next) => {
+  const { rows } = await query('SELECT * FROM class_messages WHERE id = $1 AND class_id = $2', [wholeId(req.params.id), req.room.id]);
+  if (!rows[0]) return res.status(404).json({ error: 'That message does not exist.' });
+  req.message = rows[0];
+  next();
+});
+
+router.get('/rooms', wrap(async (req, res) => {
+  const { rows } = await query(
+    `SELECT q.*,
+            (SELECT count(*)::int FROM class_messages m WHERE m.class_id = q.id AND m.removed_at IS NULL AND m.user_id IS DISTINCT FROM $1
+                AND m.id > coalesce((SELECT last_id FROM class_chat_reads d WHERE d.class_id = q.id AND d.user_id = $1), 0)) AS unread,
+            CASE WHEN q.supervisor THEN (SELECT count(*)::int FROM class_messages m WHERE m.class_id = q.id AND ${OPEN_REPORTS_SQL} > 0) ELSE 0 END AS reports
+       FROM (${ROOMS_SQL}) q ORDER BY q.grade NULLS LAST, q.name, q.subject_name`,
+    [req.userId, isStaff(req.role)],
+  );
+  res.json({ rooms: rows });
+}));
+
+// The newest messages, oldest first. ?before=<id> gives the page above. Students never receive the text of a removed message.
+router.get('/:classId/messages', room, wrap(async (req, res) => {
+  const { supervisor } = req.room;
+  const before = wholeId(req.query.before);
+  const { rows } = await query(
+    `SELECT m.id, m.user_id, m.author_name, m.by_teacher, m.body, m.created_at, m.removed_at, m.removed_by_teacher,
+            ${OPEN_REPORTS_SQL} AS reports,
+            EXISTS (SELECT 1 FROM class_message_reports r WHERE r.message_id = m.id AND r.user_id = $2) AS reported
+       FROM class_messages m WHERE m.class_id = $1 AND ($3 = 0 OR m.id < $3) ORDER BY m.id DESC LIMIT ${PAGE + 1}`,
+    [req.room.id, req.userId, before],
+  );
+  const page = rows.slice(0, PAGE);
+  if (!before && page[0]) {
+    await query(
+      `INSERT INTO class_chat_reads (class_id, user_id, last_id) VALUES ($1, $2, $3)
+       ON CONFLICT (class_id, user_id) DO UPDATE SET last_id = greatest(class_chat_reads.last_id, EXCLUDED.last_id)`,
+      [req.room.id, req.userId, page[0].id],
+    );
+  }
+  let students;
+  if (supervisor) {
+    ({ rows: students } = await query(
+      `SELECT u.id, u.name, EXISTS (SELECT 1 FROM class_chat_mutes k WHERE k.class_id = c.id AND k.user_id = u.id) AS muted
+         FROM classes c JOIN users u ON ${MEMBER_SQL} WHERE c.id = $1 ORDER BY u.name`,
+      [req.room.id],
+    ));
+  }
+  res.json({
+    room: req.room,
+    more: rows.length > PAGE,
+    messages: page.reverse().map((m) => ({
+      id: m.id, author: m.author_name, by_teacher: m.by_teacher, mine: m.user_id === req.userId, created_at: m.created_at,
+      removed: Boolean(m.removed_at), removed_by_teacher: m.removed_by_teacher,
+      body: m.removed_at && !supervisor ? null : m.body,
+      ...(supervisor ? { reports: m.reports } : { reported: m.reported }),
+    })),
+    ...(supervisor ? { students } : {}),
+  });
+}));
+
+router.post('/:classId/messages', room, wrap(async (req, res) => {
+  const { room: r } = req;
+  if (!r.has_teacher) return res.status(409).json({ error: 'This class has no teacher, so its chat is closed.' });
+  if (!r.open) return res.status(409).json({ error: 'The chat is closed. The teacher can open it.' });
+  if (r.muted && !r.supervisor) return res.status(403).json({ error: 'Your teacher has muted you in this chat. You can still read it.' });
+  const body = typeof req.body?.body === 'string' ? req.body.body.replace(/\r\n?/g, '\n').replace(/\n{3,}/g, '\n\n').trim() : '';
+  if (!body) return res.status(400).json({ error: 'Write a message first.' });
+  if ([...body].length > MAX_LENGTH) return res.status(400).json({ error: `A message can have at most ${MAX_LENGTH} characters.` });
+  const { rows: [{ n }] } = await query(
+    `SELECT count(*)::int AS n FROM class_messages WHERE user_id = $1 AND created_at > now() - interval '30 seconds'`, [req.userId]);
+  if (n >= BURST) return res.status(429).json({ error: 'You are writing very fast. Wait a few seconds, then send it again.' });
+  const { rows } = await query(
+    `INSERT INTO class_messages (class_id, user_id, author_name, by_teacher, body)
+     SELECT $1, id, name, $3, $4 FROM users WHERE id = $2 RETURNING id`,
+    [r.id, req.userId, r.supervisor, body],
+  );
+  res.status(201).json({ id: rows[0].id });
+}));
+
+// A student can take back their own message; the teacher can remove any. The text stays on record for the teacher.
+router.delete('/:classId/messages/:id', room, message, wrap(async (req, res) => {
+  const { supervisor } = req.room;
+  if (!supervisor && req.message.user_id !== req.userId) return res.status(403).json({ error: 'You can only remove your own messages.' });
+  await query(
+    `UPDATE class_messages SET removed_by_teacher = CASE WHEN removed_at IS NULL THEN $2 ELSE removed_by_teacher END,
+            removed_at = coalesce(removed_at, now()), reviewed_at = CASE WHEN $2 THEN now() ELSE reviewed_at END WHERE id = $1`,
+    [req.message.id, supervisor],
+  );
+  res.json({ ok: true });
+}));
+
+router.post('/:classId/messages/:id/report', room, message, wrap(async (req, res) => {
+  const m = req.message;
+  if (req.room.supervisor || m.by_teacher || m.user_id === req.userId) return res.status(400).json({ error: 'You cannot report this message.' });
+  if (m.removed_at) return res.status(409).json({ error: 'This message has already been removed.' });
+  await query('INSERT INTO class_message_reports (message_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [m.id, req.userId]);
+  res.json({ ok: true });
+}));
+
+// The teacher has looked at the reports and the message is fine.
+router.post('/:classId/messages/:id/keep', room, supervisorOnly, message, wrap(async (req, res) => {
+  await query('UPDATE class_messages SET reviewed_at = now() WHERE id = $1', [req.message.id]);
+  res.json({ ok: true });
+}));
+
+router.patch('/:classId', room, supervisorOnly, wrap(async (req, res) => {
+  if (typeof req.body?.open !== 'boolean') return res.status(400).json({ error: 'Say whether the chat is open.' });
+  if (req.body.open && !req.room.has_teacher) return res.status(409).json({ error: 'Give this class a teacher before opening its chat.' });
+  await query('UPDATE classes SET chat_open = $2 WHERE id = $1', [req.room.id, req.body.open]);
+  res.json({ open: req.body.open });
+}));
+
+router.put('/:classId/mutes/:userId', room, supervisorOnly, wrap(async (req, res) => {
+  const { rowCount } = await query(
+    `INSERT INTO class_chat_mutes (class_id, user_id)
+     SELECT c.id, u.id FROM classes c JOIN users u ON ${MEMBER_SQL} WHERE c.id = $1 AND u.id = $2
+     ON CONFLICT (class_id, user_id) DO UPDATE SET created_at = class_chat_mutes.created_at`,
+    [req.room.id, wholeId(req.params.userId)],
+  );
+  if (!rowCount) return res.status(404).json({ error: 'That student is not in this class.' });
+  res.json({ muted: true });
+}));
+
+router.delete('/:classId/mutes/:userId', room, supervisorOnly, wrap(async (req, res) => {
+  await query('DELETE FROM class_chat_mutes WHERE class_id = $1 AND user_id = $2', [req.room.id, wholeId(req.params.userId)]);
+  res.json({ muted: false });
+}));
+
+export default router;
