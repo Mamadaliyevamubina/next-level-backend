@@ -64,7 +64,7 @@ export function cleanSettings(input) {
 export async function loadProfile(id) {
   const { rows } = await query(
     `SELECT u.id, u.username, u.student_id, u.name, u.email, u.role, u.status, u.grade, u.class_name, u.subject_id, u.teacher_id,
-            u.settings, u.created_at,
+            u.settings, u.created_at, u.google_sub IS NOT NULL AS google_linked,
             coalesce(ss.subjects, '[]') AS subjects, ss.subject_name, ss.teacher_name,
             coalesce((SELECT json_agg(json_build_object('id', ts.subject_id, 'name', sx.name) ORDER BY sx.name)
                         FROM teacher_subjects ts JOIN subjects sx ON sx.id = ts.subject_id

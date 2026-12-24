@@ -378,3 +378,8 @@ CREATE TABLE IF NOT EXISTS login_attempts (
 
 -- The class a student joined for each subject.
 ALTER TABLE student_subjects ADD COLUMN IF NOT EXISTS class_id INTEGER REFERENCES classes(id) ON DELETE SET NULL;
+
+-- "Sign in with Google": the Google account a user connected from their own account page. Accounts are never
+-- matched by email address, because emails on this site are typed in and not checked.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS google_sub TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS users_google_sub_idx ON users (google_sub) WHERE google_sub IS NOT NULL;

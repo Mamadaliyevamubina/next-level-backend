@@ -2,7 +2,8 @@ import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import { pool, query } from '../db.js';
 import { requireAuth, signToken, wrap } from '../auth.js';
-import { passwordProblem, savePassword } from '../security.js';
+import { countLoginAttempt, clearLoginAttempts, passwordProblem, savePassword } from '../security.js';
+import { verifyGoogleToken } from '../google.js';
 import {
   EMAIL_RE, USERNAME_RE, addsNewTeacher, checkClass, checkStudentChoices, choicesFromBody, cleanSettings, currentPairs, inTransaction,
   loadProfile, setStudentSubjects,
@@ -87,8 +88,34 @@ router.post('/password', wrap(async (req, res) => {
   const weak = passwordProblem(next, rows[0]);
   if (weak) return res.status(400).json({ error: weak });
   // Every other device is signed out; this one goes on with the new token.
-  const version = await savePassword(req.userId, next);
+  const version = await savePassword(req.userId, next, { keepGoogle: true });
   res.json({ ok: true, token: signToken({ id: req.userId, token_version: version }) });
+}));
+
+// Connects the person's Google account, so they can log in with it. { credential, password }
+// The password is asked again: a computer left logged in must not let someone add their own Google account.
+router.post('/google', wrap(async (req, res) => {
+  const key = `google:${req.userId}`;
+  if (await countLoginAttempt(key)) return res.status(429).json({ error: 'Too many wrong tries. Wait a few minutes, then try again.' });
+  const { rows } = await query('SELECT password_hash FROM users WHERE id = $1', [req.userId]);
+  if (!(await bcrypt.compare(String(req.body.password || ''), rows[0].password_hash))) {
+    return res.status(400).json({ error: 'Your password is not right.' });
+  }
+  await clearLoginAttempts(key);
+  const sub = await verifyGoogleToken(req.body.credential);
+  if (!sub) return res.status(400).json({ error: 'Google sign-in did not work. Try again.' });
+  try {
+    await query('UPDATE users SET google_sub = $2 WHERE id = $1', [req.userId, sub]);
+  } catch (err) {
+    if (err.code !== '23505') throw err;
+    return res.status(400).json({ error: 'That Google account is already connected to another account here.' });
+  }
+  res.json({ user: await loadProfile(req.userId) });
+}));
+
+router.delete('/google', wrap(async (req, res) => {
+  await query('UPDATE users SET google_sub = NULL WHERE id = $1', [req.userId]);
+  res.json({ user: await loadProfile(req.userId) });
 }));
 
 // Deletes the account and all its answers. Needs the password as confirmation.
