@@ -383,3 +383,39 @@ ALTER TABLE student_subjects ADD COLUMN IF NOT EXISTS class_id INTEGER REFERENCE
 -- matched by email address, because emails on this site are typed in and not checked.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS google_sub TEXT;
 CREATE UNIQUE INDEX IF NOT EXISTS users_google_sub_idx ON users (google_sub) WHERE google_sub IS NOT NULL;
+
+-- Class chat: one shared room per class, read and looked after by the class's teacher. It is closed until the
+-- teacher opens it. Removed messages are hidden from students but kept, so the teacher has a record.
+ALTER TABLE classes ADD COLUMN IF NOT EXISTS chat_open BOOLEAN NOT NULL DEFAULT false;
+CREATE TABLE IF NOT EXISTS class_messages (
+  id          SERIAL PRIMARY KEY,
+  class_id    INTEGER NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
+  user_id     INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  author_name TEXT NOT NULL,
+  by_teacher  BOOLEAN NOT NULL DEFAULT false,
+  body        TEXT NOT NULL CHECK (char_length(body) BETWEEN 1 AND 500),
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  removed_at  TIMESTAMPTZ,
+  removed_by_teacher BOOLEAN NOT NULL DEFAULT false,
+  reviewed_at TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS class_messages_class_idx ON class_messages (class_id, id DESC);
+CREATE INDEX IF NOT EXISTS class_messages_user_idx ON class_messages (user_id, created_at DESC);
+CREATE TABLE IF NOT EXISTS class_message_reports (
+  message_id INTEGER NOT NULL REFERENCES class_messages(id) ON DELETE CASCADE,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (message_id, user_id)
+);
+CREATE TABLE IF NOT EXISTS class_chat_mutes (
+  class_id   INTEGER NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (class_id, user_id)
+);
+CREATE TABLE IF NOT EXISTS class_chat_reads (
+  class_id INTEGER NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
+  user_id  INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  last_id  INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (class_id, user_id)
+);
