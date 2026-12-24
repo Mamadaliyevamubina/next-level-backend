@@ -2,6 +2,7 @@ import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import { pool, query } from '../db.js';
 import { requireAuth, signToken, wrap } from '../auth.js';
+import { googleClientId, verifyGoogleToken } from '../google.js';
 import { clearLoginAttempts, countLoginAttempt, limitPerAddress, passwordMatches, passwordProblem } from '../security.js';
 import { EMAIL_RE, GRADES, PLACES_TAKEN_SQL, USERNAME_RE, checkClass, checkStudentChoices, choicesFromBody, inTransaction, loadProfile, setStudentSubjects } from '../users.js';
 
@@ -17,7 +18,7 @@ async function needsSetup() {
 }
 
 router.get('/setup', wrap(async (req, res) => {
-  res.json({ needsSetup: await needsSetup() });
+  res.json({ needsSetup: await needsSetup(), googleClientId: googleClientId() });
 }));
 
 // Creates the first super admin. Refused as soon as any admin or super admin exists.
@@ -162,11 +163,26 @@ router.post('/login', loginLimit, wrap(async (req, res) => {
     return res.status(401).json({ error: 'Wrong student ID, login name or password.' });
   }
   await clearLoginAttempts(key);
+  await finishLogin(user, req.body.as, res);
+}));
+
+// Log in with a Google account that was connected earlier (Account & settings). { credential, as? }
+router.post('/google', loginLimit, wrap(async (req, res) => {
+  const sub = await verifyGoogleToken(req.body.credential);
+  if (!sub) return res.status(401).json({ error: 'Google sign-in did not work. Try again, or use your password.' });
+  const { rows: [user] } = await query('SELECT id, status, role, token_version FROM users WHERE google_sub = $1', [sub]);
+  if (!user) {
+    return res.status(404).json({ error: 'This Google account is not connected yet. Log in with your password once, then connect Google in Account & settings.' });
+  }
+  await finishLogin(user, req.body.as, res);
+}));
+
+// The checks every way of logging in shares, once we know who it is.
+async function finishLogin(user, as, res) {
   if (user.status === 'rejected') {
     return res.status(403).json({ error: 'This account has been blocked. Speak to your teacher.' });
   }
-  // The sign-in page asks "student or teacher?". Said only after the password is right.
-  const as = req.body.as;
+  // The sign-in page asks "student or teacher?". Said only after the person has proved who they are.
   if (as === 'student' && user.role !== 'student') {
     return res.status(403).json({ error: 'This is a teacher account. Choose "Teacher" above.' });
   }
@@ -175,7 +191,7 @@ router.post('/login', loginLimit, wrap(async (req, res) => {
   }
   await query('UPDATE users SET last_seen_at = now() WHERE id = $1', [user.id]);
   res.json({ token: signToken(user), user: await loadProfile(user.id) });
-}));
+}
 
 router.get('/me', requireAuth, wrap(async (req, res) => {
   await query('UPDATE users SET last_seen_at = now() WHERE id = $1', [req.userId]);

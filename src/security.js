@@ -26,11 +26,13 @@ const DUMMY_HASH = bcrypt.hashSync('no account has this password', 10);
 export const passwordMatches = (password, hash) => bcrypt.compare(password, hash || DUMMY_HASH).then((ok) => ok && Boolean(hash));
 
 // Saves a new password, signs the account out everywhere (see token_version in auth.js) and lifts a login pause.
-// Returns the new token_version.
-export async function savePassword(userId, password) {
+// Returns the new token_version. A password reset by staff also disconnects Google, so that nobody who got into
+// the account keeps a way back in; keepGoogle is for people changing their own password.
+export async function savePassword(userId, password, { keepGoogle = false } = {}) {
   const { rows } = await query(
-    'UPDATE users SET password_hash = $2, token_version = token_version + 1 WHERE id = $1 RETURNING token_version',
-    [userId, await bcrypt.hash(password, 10)],
+    `UPDATE users SET password_hash = $2, token_version = token_version + 1,
+            google_sub = CASE WHEN $3 THEN google_sub END WHERE id = $1 RETURNING token_version`,
+    [userId, await bcrypt.hash(password, 10), keepGoogle],
   );
   await clearLoginAttempts(`user:${userId}`);
   return rows[0].token_version;
