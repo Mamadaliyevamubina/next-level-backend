@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { Router } from 'express';
 import { passwordProblem, savePassword } from '../security.js';
 import bcrypt from 'bcryptjs';
@@ -241,7 +242,11 @@ async function ownSubjects(req, list) {
 router.post('/students', wrap(async (req, res) => {
   const student = await newStudentLogin(req.body);
   if (student.error) return res.status(400).json({ error: student.error });
-  const login = await checkNewLogin({ ...req.body, username: student.username });
+  const login = await checkNewLogin({
+    ...req.body, username: student.username,
+    // A student logs in with their name and ID, so a password is optional.
+    password: req.body.password || crypto.randomBytes(24).toString('base64url'),
+  });
   if (login.error) return res.status(login.status).json({ error: login.error });
   const own = await ownSubjects(req, req.body.subjects);
   if (own.error) return res.status(403).json({ error: own.error });
@@ -253,8 +258,8 @@ router.post('/students', wrap(async (req, res) => {
   const hash = await bcrypt.hash(login.password, 10);
   const id = await inTransaction(pool, async (client) => {
     const { rows } = await client.query(
-      `INSERT INTO users (name, username, email, password_hash, role, status, approved_at, grade, class_name, created_by, student_id)
-       VALUES ($1, $2, $3, $4, 'student', 'approved', now(), $5, $6, $7, $8) RETURNING id`,
+      `INSERT INTO users (name, username, email, password_hash, role, status, approved_at, grade, class_name, created_by, student_id, id_login)
+       VALUES ($1, $2, $3, $4, 'student', 'approved', now(), $5, $6, $7, $8, true) RETURNING id`,
       [login.name, login.username, login.email, hash, choices.grade, cls.class_name, req.userId, student.student_id],
     );
     await setStudentSubjects(client, rows[0].id, choices.pairs);
