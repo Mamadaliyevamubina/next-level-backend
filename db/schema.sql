@@ -423,3 +423,7 @@ CREATE TABLE IF NOT EXISTS class_chat_reads (
 -- Students on the school's list log in with their name and school ID (DIS number), without a password. Only
 -- accounts made by staff have this; students who signed up themselves keep using their password.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS id_login BOOLEAN NOT NULL DEFAULT false;
+
+-- The 4-digit PIN a student on the school's list chooses at their first login, asked for with their name and ID
+-- from then on. Kept only as a hash. Empty: not chosen yet, or cleared by a teacher because it was forgotten.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS pin_hash TEXT;

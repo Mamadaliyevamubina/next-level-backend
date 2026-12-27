@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { Router } from 'express';
-import { passwordProblem, savePassword } from '../security.js';
+import { passwordProblem, savePassword, savePin } from '../security.js';
 import bcrypt from 'bcryptjs';
 import { pool, query } from '../db.js';
 import { isStaff, requireAuth, requireTeacher, wrap } from '../auth.js';
@@ -25,7 +25,7 @@ export const scope = (req, alias = 's') => (isStaff(req.role)
 async function findStudent(req, id) {
   const { sql, params } = scope(req);
   const { rows } = await query(
-    `SELECT s.id, s.username, s.student_id, s.name, s.email, s.status, s.grade, s.class_name, s.created_at, s.approved_at, s.last_seen_at,
+    `SELECT s.id, s.username, s.student_id, s.name, s.email, s.status, s.grade, s.class_name, s.created_at, s.approved_at, s.last_seen_at, s.id_login, s.pin_hash IS NOT NULL AS has_pin,
             coalesce(ss.subjects, '[]') AS subjects, ss.subject_name, ss.teacher_name
        FROM users s
        LEFT JOIN LATERAL (${STUDENT_SUBJECTS_SQL('s')}) ss ON true
@@ -39,7 +39,7 @@ async function findStudent(req, id) {
 router.get('/students', wrap(async (req, res) => {
   const { sql, params } = scope(req);
   const { rows } = await query(
-    `SELECT s.id, s.username, s.student_id, s.name, s.email, s.status, s.grade, s.class_name, s.created_at, s.last_seen_at,
+    `SELECT s.id, s.username, s.student_id, s.name, s.email, s.status, s.grade, s.class_name, s.created_at, s.last_seen_at, s.id_login, s.pin_hash IS NOT NULL AS has_pin,
             coalesce(ss.subjects, '[]') AS subjects, ss.subject_name, ss.teacher_name,
             coalesce(la.answered, 0) AS answered, coalesce(la.earned, 0) AS earned, coalesce(la.available, 0) AS available,
             coalesce(act.week, 0) AS week_attempts, act.last_attempt,
@@ -323,6 +323,15 @@ router.patch('/students/:id', wrap(async (req, res) => {
   });
   // A student taken off all of this teacher's subjects is no longer theirs to see.
   res.json({ student: await findStudent(req, student.id) });
+}));
+
+// Clears a forgotten PIN: the student is logged out and chooses a new one at the next login.
+router.delete('/students/:id/pin', wrap(async (req, res) => {
+  const student = await findStudent(req, Number(req.params.id));
+  if (!student) return res.status(404).json({ error: 'Student not found.' });
+  if (!student.id_login) return res.status(400).json({ error: 'This student logs in with a password, not a PIN.' });
+  await savePin(student.id, null);
+  res.json({ ok: true });
 }));
 
 // Set a new password for a student who forgot theirs: { password }

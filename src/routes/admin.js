@@ -102,7 +102,7 @@ router.get('/users', wrap(async (req, res) => {
   }
   const { rows } = await query(
     `SELECT u.id, u.username, u.student_id, u.name, u.email, u.role, u.status, u.grade, u.class_name, u.subject_id, u.teacher_id,
-            u.created_at, u.approved_at, u.last_seen_at, coalesce(ss.subjects, '[]') AS subjects,
+            u.created_at, u.approved_at, u.last_seen_at, u.id_login, u.pin_hash IS NOT NULL AS has_pin, coalesce(ss.subjects, '[]') AS subjects,
             ss.subject_name, ss.teacher_name, cb.name AS created_by_name,
             coalesce((SELECT json_agg(json_build_object('id', ts.subject_id, 'name', ss.name) ORDER BY ss.name)
                         FROM teacher_subjects ts JOIN subjects ss ON ss.id = ts.subject_id
