@@ -1,12 +1,13 @@
-// Creates the database (if missing), creates the tables, and loads every question from seed/:
-// A Level 9618 from alevel-paper1-4.json, IGCSE 0478 from igcse-paper1-2.json,
-// IGCSE Chemistry 0620 from chemistry-paper2/4/6.json.
+// Creates the database (if missing), creates the tables, and loads every question from seed/ (the list is in PAPERS below;
+// Business has its own script, seed-business.js).
 // Run with: npm run db:setup
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 import 'dotenv/config';
+import { upsertBank } from './lib/bank.js';
+import { run } from './lib/run.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const seedDir = path.resolve(here, '../seed');
@@ -19,8 +20,8 @@ const SUBJECTS = {
   9700: 'Biology (9700)',
 };
 
-// number: internal paper id. IGCSE Computer Science papers are 11 and 12 and IGCSE Chemistry papers are 21–26 (the paper's own number + 20) A Level Chemistry papers are 41–45 and A Level Biology papers are 51–55,
-// so they never clash with 9618 Papers 1-4.
+// number: internal paper id, different for every subject so that papers never clash. 9618: 1–4, 0478: 11–12,
+// 0620: 21–26, 9701: 41–45, 9700: 51–55 (and Business 9609: 61–63).
 const PAPERS = [
   { number: 1, subject: '9618', label: 'Paper 1', title: 'Theory Fundamentals', description: 'AS Level theory: data representation, hardware, networks, security, databases.', source: 'alevel-paper1.json' },
   { number: 2, subject: '9618', label: 'Paper 2', title: 'Fundamental Problem-solving and Programming Skills', description: 'AS Level pseudocode, algorithms and program design.', source: 'alevel-paper2.json' },
@@ -135,54 +136,10 @@ async function main() {
   }
   let total = 0;
   for (const [i, info] of PAPERS.entries()) {
-    const paper = info.number;
     const prefix = info.examPrefix || '';
     const { bank, chapters } = banks[i];
 
-    await client.query(
-      `INSERT INTO papers (number, title, description, subject_id, label) VALUES ($1, $2, $3, $4, $5)
-       ON CONFLICT (number) DO UPDATE SET title = EXCLUDED.title, description = EXCLUDED.description,
-         subject_id = EXCLUDED.subject_id, label = EXCLUDED.label`,
-      [paper, info.title, info.description, subjectIds[info.subject], info.label],
-    );
-    for (const [ch, name] of Object.entries(chapters)) {
-      await client.query(
-        `INSERT INTO chapters (paper, number, name) VALUES ($1, $2, $3)
-         ON CONFLICT (paper, number) DO UPDATE SET name = EXCLUDED.name`,
-        [paper, Number(ch), name],
-      );
-    }
-    for (const [code, p] of Object.entries(bank.papers)) {
-      await client.query(
-        `INSERT INTO exam_papers (code, paper, label, qp_url, ms_url) VALUES ($1, $2, $3, $4, $5)
-         ON CONFLICT (code) DO UPDATE SET label = EXCLUDED.label, qp_url = EXCLUDED.qp_url, ms_url = EXCLUDED.ms_url`,
-        [prefix + code, paper, p.code, p.qp?.startsWith('http') ? p.qp : '', p.ms?.startsWith('http') ? p.ms : ''],
-      );
-    }
-    for (const q of bank.items) {
-      const examCode = `${q.session}-${q.variant}`;
-      await client.query(
-        `INSERT INTO questions (id, paper, exam_code, session, variant, label, marks, chapter, subtopic, prompt,
-                                context_note, answer_type, criteria, max_note, rejects, final_answer, confidence,
-                                figures, answer_figures)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)
-         ON CONFLICT (id) DO UPDATE SET
-           paper = EXCLUDED.paper, exam_code = EXCLUDED.exam_code, session = EXCLUDED.session,
-           variant = EXCLUDED.variant, label = EXCLUDED.label, marks = EXCLUDED.marks,
-           chapter = EXCLUDED.chapter, subtopic = EXCLUDED.subtopic, prompt = EXCLUDED.prompt,
-           context_note = EXCLUDED.context_note, answer_type = EXCLUDED.answer_type,
-           criteria = EXCLUDED.criteria, max_note = EXCLUDED.max_note, rejects = EXCLUDED.rejects,
-           final_answer = EXCLUDED.final_answer, confidence = EXCLUDED.confidence,
-           figures = EXCLUDED.figures, answer_figures = EXCLUDED.answer_figures`,
-        [
-          q.id, paper, bank.papers[examCode] ? prefix + examCode : null, q.session, q.variant, q.q, q.marks,
-          q.chapter, q.subtopic || '', q.prompt, q.context_note || '', q.answer_type || 'text',
-          JSON.stringify(q.criteria || []), q.max_note || '', JSON.stringify(q.rejects || []),
-          q.final_answer || '', q.confidence || '',
-          JSON.stringify(q.figures || []), JSON.stringify(q.answer_figures || []),
-        ],
-      );
-    }
+    await upsertBank(client, { ...info, prefix, subjectId: subjectIds[info.subject] }, { ...bank, chapters });
     total += bank.items.length;
     console.log(`${info.subject} ${info.label}: ${bank.items.length} questions`);
   }
@@ -192,11 +149,4 @@ async function main() {
   console.log(`Done. ${total} questions loaded.`);
 }
 
-main().catch((err) => {
-  if (err.code === 'ECONNREFUSED' || err.errors?.some((e) => e.code === 'ECONNREFUSED')) {
-    console.error('Could not connect to PostgreSQL: it is not running, or DATABASE_URL in .env points to the wrong host/port.');
-  } else {
-    console.error(err.message || err.code || err);
-  }
-  process.exit(1);
-});
+run(main);

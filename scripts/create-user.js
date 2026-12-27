@@ -11,6 +11,7 @@ import { parseArgs } from 'node:util';
 import bcrypt from 'bcryptjs';
 import pg from 'pg';
 import 'dotenv/config';
+import { run } from './lib/run.js';
 
 const { values } = parseArgs({
   options: {
@@ -76,11 +77,4 @@ async function main() {
   }
 }
 
-main().catch((err) => {
-  if (err.code === 'ECONNREFUSED' || err.errors?.some((e) => e.code === 'ECONNREFUSED')) {
-    console.error('Could not connect to PostgreSQL: it is not running, or DATABASE_URL in .env points to the wrong host/port.');
-  } else {
-    console.error(err.message || err.code || err);
-  }
-  process.exit(1);
-});
+run(main);

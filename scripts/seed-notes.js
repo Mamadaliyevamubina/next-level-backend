@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 import 'dotenv/config';
-import { upsertCards, upsertNotes } from './notes-lib.js';
+import { upsertCards, upsertNotes } from './lib/notes.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const seedDir = path.resolve(here, '../seed');

@@ -60,30 +60,67 @@ check('old classes and answers are gone', await n('classes') === 3 && await n('a
 check('questions and notes stay', await n('questions') === questions && await n('notes') === notes);
 r = await call('GET', '/auth/me', undefined, teacher.token); check('old logins stop working', r.status === 401, r);
 
-const login = (name, student_id) => call('POST', '/auth/student', { name, student_id });
-r = await login("Yo'ldosheva Test", 'DIS990001');
-check('student: name and ID', r.status === 200 && r.data.user.class_name === '9X' && r.data.user.subjects.length === 2, r);
-const student = r.data.token;
-for (const [what, a, b] of [['other order, small letters, no apostrophe', ' test  yoldosheva ', 'dis990001'], ['curly apostrophe', 'Yo‘ldosheva Test', 'DIS 990001'], ['number without DIS', 'Yoʻldosheva Test', '990001']]) {
-  r = await login(a, b); check(`student: ${what}`, r.status === 200, r);
+const login = (name, student_id, more = {}) => call('POST', '/auth/student', { name, student_id, ...more });
+const yo = ["Yo'ldosheva Test", 'DIS990001'];
+r = await login(...yo); check('first login: asks for a new PIN, gives no token', r.status === 200 && r.data.next === 'new_pin' && !r.data.token && !r.data.user, r);
+for (const p of ['1234', '9876', '1111', '1212', '0001', '12', '12345', 'abcd', '', null, { a: 1 }]) {
+  r = await login(...yo, { new_pin: p }); check(`new PIN refused: ${JSON.stringify(p)}`, r.status === 400 && !r.data.token, r);
 }
-r = await login('Karimov Sample', 'DIS990001'); check("student: a classmate's ID with my name", r.status === 401, r);
+r = await login(...yo, { pin: '7391' }); check('no PIN yet: a guessed one does not log in', r.data.next === 'new_pin' && !r.data.token, r);
+const both = await Promise.all([login(...yo, { new_pin: '7391' }), login(...yo, { new_pin: '5820' })]);
+check('two people choosing at once: only one gets in', both.filter((x) => x.data.token).length === 1 && both.filter((x) => x.data.next === 'pin').length === 1, both[0]);
+const winner = both.find((x) => x.data.token); const pin = both[0] === winner ? '7391' : '5820';
+check('first login: right class and subjects', winner.data.user.class_name === '9X' && winner.data.user.subjects.length === 2, winner);
+check('the PIN and its hash are never sent', !JSON.stringify(winner.data).includes(pin) && !/pin_hash|\$2/.test(JSON.stringify(winner.data)));
+check('the PIN is stored only as a hash', (await db.query("SELECT pin_hash FROM users WHERE student_id = 'DIS990001'")).rows[0].pin_hash.startsWith('$2'));
+r = await login(...yo); check('next login: asks for the PIN', r.data.next === 'pin' && !r.data.token, r);
+r = await login(...yo, { new_pin: '4826' }); check('a new PIN cannot replace the old one at login', r.data.next === 'pin' && !r.data.token, r);
+r = await login(...yo, { pin }); check('login with the PIN', r.status === 200 && r.data.token, r);
+let student = r.data.token;
+for (const [what, a, b] of [['other order, small letters, no apostrophe', ' test  yoldosheva ', 'dis990001'], ['curly apostrophe', 'Yo‘ldosheva Test', 'DIS 990001'], ['number without DIS', 'Yoʻldosheva Test', '990001']]) {
+  r = await login(a, b, { pin }); check(`student: ${what}`, r.status === 200 && r.data.token, r);
+}
+r = await login('Karimov Sample', 'DIS990001', { pin }); check("a classmate's ID with my name, even with the PIN", r.status === 401, r);
 const wrongName = r.data.error;
-r = await login('Karimov', 'DIS990002'); check('student: half a name is not enough', r.status === 401, r);
-r = await login('Karimov Sample', 'DIS999999'); check('student: unknown ID gives the same message', r.status === 401 && r.data.error === wrongName, r);
-r = await login('', ''); check('student: empty', r.status === 400, r);
-r = await login({ a: 1 }, ['x']); check('student: odd values do not crash', r.status === 401, r);
-r = await login('CS Teacher', 'cs.t'); check('student: a teacher cannot log in this way', r.status === 401, r);
-const tries = []; for (let i = 0; i < 7; i++) tries.push((await login(`Guess ${i}`, 'DIS990003')).status);
-check('student: guessing names is paused after 5 tries', tries.join() === '401,401,401,401,401,429,429', { status: tries.join() });
+r = await login('Karimov', 'DIS990002'); check('half a name is not enough', r.status === 401, r);
+r = await login('Karimov Sample', 'DIS999999'); check('unknown ID gives the same message', r.status === 401 && r.data.error === wrongName, r);
+r = await login('', ''); check('empty', r.status === 400, r);
+r = await login({ a: 1 }, ['x'], { pin: ['1'] }); check('odd values do not crash', r.status === 401, r);
+r = await login('CS Teacher', 'cs.t'); check('a teacher cannot log in this way', r.status === 401, r);
+let tries = []; for (let i = 0; i < 7; i++) tries.push((await login(`Guess ${i}`, 'DIS990003')).status);
+check('guessing names is paused after 5 tries', tries.join() === '401,401,401,401,401,429,429', { status: tries.join() });
+// Asking with the right name in between must not give more tries at the PIN.
+tries = []; for (let i = 0; i < 7; i++) { await login(...yo); tries.push((await login(...yo, { pin: `00${40 + i}` })).status); }
+check('guessing PINs is paused after 5 tries', tries.join() === '401,401,401,401,401,429,429', { status: tries.join() });
+r = await login(...yo, { pin }); check('the right PIN also waits during the pause', r.status === 429 && !r.data.token, r);
 r = await call('GET', '/admin/roster', undefined, student); check('student: no way into the reset', r.status === 403, r);
 
 r = await call('POST', '/auth/login', { username: 'ph.t', password: passwords['ph.t'], as: 'teacher' }); check('teacher: the new password works', r.status === 200, r);
 const ph = r.data.token;
-r = await call('GET', '/teacher/students', undefined, ph); check('teacher: sees the students of both classes', r.status === 200 && r.data.students.length === 3, r);
+r = await call('POST', '/auth/login', { username: 'cs.t', password: passwords['cs.t'], as: 'teacher' }); const cs = r.data.token;
+r = await call('GET', '/teacher/students', undefined, ph);
+const pupil = r.data.students?.find((s) => s.student_id === 'DIS990001'); const other = r.data.students?.find((s) => s.student_id === 'DIS990003');
+check('teacher: sees both classes and who has a PIN, not the PIN', r.data.students.length === 3 && pupil.has_pin && !other.has_pin && !/pin_hash|\$2/.test(JSON.stringify(r.data)), r);
+r = await call('DELETE', `/teacher/students/${other.id}/pin`, undefined, cs); check("teacher: cannot reset another class's student", r.status === 404, r);
+r = await call('DELETE', `/teacher/students/${pupil.id}/pin`, undefined, student); check('student: cannot reset PINs', r.status === 403, r);
+r = await call('DELETE', `/teacher/students/${pupil.id}/pin`, undefined, ph); check('teacher: resets a PIN', r.status === 200, r);
+r = await call('GET', '/auth/me', undefined, student); check('reset: the old session ends', r.status === 401, r);
+r = await login(...yo, { new_pin: '4826' }); check('reset: the student chooses a new PIN at once', r.status === 200 && r.data.token, r);
+student = r.data.token;
+
+r = await call('POST', '/account/pin', { current: '0000', next: '7391' }, student); check('change PIN: needs the current one', r.status === 400, r);
+r = await call('POST', '/account/pin', { current: '4826', next: '1234' }, student); check('change PIN: refuses an easy one', r.status === 400, r);
+r = await call('POST', '/account/pin', { current: '4826', next: '7391' }, student); check('change PIN: works', r.status === 200 && r.data.token, r);
+const fresh = r.data.token;
+r = await call('GET', '/auth/me', undefined, student); check('change PIN: other sessions end', r.status === 401, r);
+r = await call('PATCH', '/account/profile', { name: 'Someone Else' }, fresh); check('student: cannot change the name they log in with', r.status === 200 && r.data.user.name === "Yo'ldosheva Test", r);
+r = await login(...yo, { pin: '7391' }); check('login with the changed PIN', r.status === 200 && r.data.token, r);
+
 r = await call('POST', '/teacher/students', { name: 'New Pupil', student_id: 'DIS990009', grade: 9, class_name: '9X', subjects: [(await db.query("SELECT id FROM subjects WHERE code = '0625'")).rows[0].id] }, ph);
 check('teacher: adds a student without a password', r.status === 201, r);
-r = await login('New Pupil', 'DIS990009'); check('student: added later, logs in', r.status === 200, r);
+r = await login('New Pupil', 'DIS990009', { new_pin: '6047' }); check('student added later: chooses a PIN and logs in', r.status === 200 && r.data.token, r);
+await db.query("UPDATE users SET status = 'rejected' WHERE student_id = 'DIS990009'");
+r = await login('New Pupil', 'DIS990009', { pin: '6047' }); check('blocked student: refused', r.status === 403, r);
 await db.end();
 console.log(fails ? `${fails} FAILED` : 'all passed');
 process.exit(fails ? 1 : 0);

@@ -50,7 +50,7 @@ export const ROLES = ['student', 'teacher', 'admin', 'super_admin'];
 export const isStaff = (role) => role === 'admin' || role === 'super_admin';
 
 // Allows the request only for the listed roles.
-export const requireRole = (roles, message = 'You do not have permission to do that.') => (req, res, next) => {
+const requireRole = (roles, message = 'You do not have permission to do that.') => (req, res, next) => {
   if (!roles.includes(req.role)) return res.status(403).json({ error: message });
   next();
 };

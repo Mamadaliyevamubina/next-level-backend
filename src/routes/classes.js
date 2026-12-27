@@ -1,7 +1,7 @@
 import { Router } from 'express';
-import { pool, query } from '../db.js';
+import { inTransaction, query } from '../db.js';
 import { isStaff, requireAuth, requireTeacher, wrap } from '../auth.js';
-import { PLACES_TAKEN_SQL, inTransaction, levelForGrade } from '../users.js';
+import { PLACES_TAKEN_SQL, levelForGrade } from '../users.js';
 
 // The classes list. Everyone logged in can read it (sign-up reads it from /api/auth/options).
 // Teachers add classes and manage the ones they look after; admins and super admins manage every class.
@@ -9,7 +9,7 @@ const router = Router();
 router.use(requireAuth);
 
 // A subject class counts the students who joined it; an older class counts students by class name.
-export const CLASSES_SQL = `
+const CLASSES_SQL = `
   SELECT c.id, c.name, c.grade, c.teacher_id, t.name AS teacher_name, c.subject_id, sub.name AS subject_name, c.capacity,
          CASE WHEN c.subject_id IS NULL
               THEN (SELECT count(*)::int FROM users s WHERE s.role = 'student' AND lower(s.class_name) = lower(c.name))
@@ -116,7 +116,7 @@ router.patch('/:id', requireTeacher, wrap(async (req, res) => {
   if (n && c.subjectId !== current.subject_id) return res.status(409).json({ error: 'Students have joined this class, so its subject cannot change.' });
   if (c.capacity !== null && n > c.capacity) return res.status(409).json({ error: `${n} students are already in this class.` });
   if (await nameTaken(c.name, c.subjectId, current.id)) return res.status(409).json({ error: `There is already a class called ${c.name}.` });
-  await inTransaction(pool, async (client) => {
+  await inTransaction(async (client) => {
     await client.query(
       'UPDATE classes SET name = $2, grade = $3, teacher_id = $4, subject_id = $5, capacity = $6 WHERE id = $1',
       [current.id, c.name, c.grade, teacher.id, c.subjectId, c.capacity],

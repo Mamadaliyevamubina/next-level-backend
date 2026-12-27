@@ -1,10 +1,10 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
-import { pool, query } from '../db.js';
+import { inTransaction, pool, query } from '../db.js';
 import { requireAuth, signToken, wrap } from '../auth.js';
 import { googleClientId, verifyGoogleToken } from '../google.js';
-import { clearLoginAttempts, countLoginAttempt, limitPerAddress, passwordMatches, passwordProblem } from '../security.js';
-import { EMAIL_RE, GRADES, PLACES_TAKEN_SQL, USERNAME_RE, checkClass, checkStudentChoices, choicesFromBody, inTransaction, loadProfile, nameKey, setStudentSubjects } from '../users.js';
+import { clearLoginAttempts, countLoginAttempt, limitPerAddress, passwordMatches, passwordProblem, pinProblem, savePin } from '../security.js';
+import { EMAIL_RE, GRADES, PLACES_TAKEN_SQL, USERNAME_RE, checkClass, checkStudentChoices, choicesFromBody, loadProfile, nameKey, setStudentSubjects } from '../users.js';
 
 const router = Router();
 
@@ -127,7 +127,7 @@ router.post('/register', registerLimit, wrap(async (req, res) => {
   }
 
   const hash = await bcrypt.hash(password, 10);
-  const id = await inTransaction(pool, async (client) => {
+  const id = await inTransaction(async (client) => {
     const { rows } = await client.query(
       `INSERT INTO users (name, username, email, password_hash, role, status, grade, class_name)
        VALUES ($1, $2, $3, $4, 'student', 'pending', $5, $6) RETURNING id`,
@@ -166,28 +166,52 @@ router.post('/login', loginLimit, wrap(async (req, res) => {
   await finishLogin(user, req.body.as, res);
 }));
 
-// Students on the school's list log in with their full name and school ID: { name, student_id }.
-// IDs run in order, so the name must match too, wrong tries are paused per ID, and the answer never says which
-// of the two was wrong.
+// Students on the school's list log in with their full name, their school ID and a PIN they chose:
+// { name, student_id } answers { next: 'new_pin' } (first login: choose one) or { next: 'pin' } (type it);
+// the same with new_pin or pin logs in. IDs run in order and classmates know each other's names, so the PIN is the
+// secret part. Wrong names and wrong PINs are counted apart, and each is paused after 5 tries: getting the name
+// right must not give more tries at the PIN.
 router.post('/student', loginLimit, wrap(async (req, res) => {
   const name = nameKey(String(req.body.name ?? '').slice(0, 200));
   const studentId = String(req.body.student_id ?? '').replace(/\s/g, '').toLowerCase().slice(0, 40);
   if (!name || !studentId) return res.status(400).json({ error: 'Write your full name and your DIS number.' });
+  const paused = async (key, help) => {
+    const wait = await countLoginAttempt(key);
+    if (!wait) return false;
+    const minutes = Math.ceil(wait / 60);
+    res.status(429).set('Retry-After', String(wait)).json({ error: `Too many wrong tries. Wait ${minutes} minute${minutes === 1 ? '' : 's'}, then try again${help}.` });
+    return true;
+  };
+
   const { rows: [user] } = await query(
-    `SELECT id, name, status, role, token_version FROM users
+    `SELECT id, name, student_id, status, role, token_version, pin_hash FROM users
       WHERE role = 'student' AND id_login AND lower(student_id) = ANY($1)`,
     [/^\d+$/.test(studentId) ? [studentId, `dis${studentId}`] : [studentId]],
   );
-  const key = user ? `user:${user.id}` : `name:${studentId}`;
-  const wait = await countLoginAttempt(key);
-  if (wait) {
-    const minutes = Math.ceil(wait / 60);
-    return res.status(429).set('Retry-After', String(wait)).json({ error: `Too many wrong tries. Wait ${minutes} minute${minutes === 1 ? '' : 's'}, then try again.` });
-  }
+  const nameTries = user ? `student-name:${user.id}` : `name:${studentId}`;
+  if (await paused(nameTries, '')) return;
   if (!user || nameKey(user.name) !== name) {
     return res.status(401).json({ error: 'That name and DIS number do not match. Write your surname and first name as on the school list, or ask your teacher.' });
   }
-  await clearLoginAttempts(key);
+  await clearLoginAttempts(nameTries);
+
+  if (!user.pin_hash) {
+    if (req.body.new_pin === undefined) return res.json({ next: 'new_pin' });
+    const pin = String(req.body.new_pin);
+    const weak = pinProblem(pin, user.student_id);
+    if (weak) return res.status(400).json({ error: weak, field: 'pin' });
+    if (user.status === 'rejected') return finishLogin(user, 'student', res);
+    // Two people choosing at the same moment: the first one counts, the other is asked for the PIN.
+    const version = await savePin(user.id, pin, { onlyIfEmpty: true });
+    if (version === null) return res.json({ next: 'pin' });
+    return finishLogin({ ...user, token_version: version }, 'student', res);
+  }
+  if (req.body.pin === undefined) return res.json({ next: 'pin' });
+  if (await paused(`user:${user.id}`, ', or ask your teacher to reset your PIN')) return;
+  if (!(await passwordMatches(String(req.body.pin), user.pin_hash))) {
+    return res.status(401).json({ error: 'Wrong PIN. If you forgot it, ask your teacher to reset it.', field: 'pin' });
+  }
+  await clearLoginAttempts(`user:${user.id}`);
   await finishLogin(user, 'student', res);
 }));
 

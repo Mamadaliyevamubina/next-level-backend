@@ -21,6 +21,29 @@ export function passwordProblem(password, { name = '', username = '' } = {}) {
   return null;
 }
 
+// A student's PIN: 4 digits, and not one a classmate would try first. Guessing is slowed down by countLoginAttempt.
+export function pinProblem(pin, studentId = '') {
+  if (!/^\d{4}$/.test(pin)) return 'The PIN must be 4 digits.';
+  const steps = [...pin].slice(1).map((d, i) => Number(d) - Number(pin[i]));
+  const pattern = steps.every((s) => s === steps[0] && Math.abs(s) <= 1) || pin.slice(0, 2) === pin.slice(2);
+  if (pattern) return 'That PIN is too easy to guess. Do not use 1234, 1111 or 1212.';
+  if (String(studentId).endsWith(pin)) return 'Do not use the end of your DIS number as your PIN.';
+  return null;
+}
+
+// Saves a PIN, or clears it with null so that the student chooses a new one at the next login. Every session of the
+// student ends. With onlyIfEmpty nothing is saved when there is a PIN already. Returns the new token_version, or null.
+export async function savePin(userId, pin, { onlyIfEmpty = false } = {}) {
+  const { rows } = await query(
+    `UPDATE users SET pin_hash = $2, token_version = token_version + 1
+      WHERE id = $1 AND (NOT $3 OR pin_hash IS NULL) RETURNING token_version`,
+    [userId, pin === null ? null : await bcrypt.hash(pin, 10), onlyIfEmpty],
+  );
+  if (!rows[0]) return null;
+  await clearLoginAttempts(`user:${userId}`);
+  return rows[0].token_version;
+}
+
 // Takes as long as checking a real password, so the answer time does not show whether an account exists.
 const DUMMY_HASH = bcrypt.hashSync('no account has this password', 10);
 export const passwordMatches = (password, hash) => bcrypt.compare(password, hash || DUMMY_HASH).then((ok) => ok && Boolean(hash));

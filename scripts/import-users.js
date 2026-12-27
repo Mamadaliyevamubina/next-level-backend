@@ -27,11 +27,9 @@ import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import pg from 'pg';
 import 'dotenv/config';
+import { EMAIL_RE, LEVEL_NAMES, USERNAME_RE, levelForGrade } from '../src/users.js';
+import { run } from './lib/run.js';
 
-const USERNAME_RE = /^[a-z0-9._-]{3,30}$/;
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const LEVEL_NAMES = { igcse: 'IGCSE', alevel: 'A Level' };
-const levelForGrade = (g) => (g === 9 || g === 10 ? 'igcse' : g === 11 || g === 12 ? 'alevel' : null);
 const splitList = (v) => (v || '').split(/[;|/]/).map((x) => x.trim()).filter(Boolean);
 
 // Small CSV reader: commas or semicolons, quoted fields, "" inside quotes, Windows line endings.
@@ -263,11 +261,4 @@ async function main() {
   }
 }
 
-main().catch((err) => {
-  if (err.code === 'ECONNREFUSED' || err.errors?.some((e) => e.code === 'ECONNREFUSED')) {
-    console.error('Could not connect to PostgreSQL: it is not running, or DATABASE_URL in .env points to the wrong host/port.');
-  } else {
-    console.error(err.message || err.code || err);
-  }
-  process.exit(1);
-});
+run(main);

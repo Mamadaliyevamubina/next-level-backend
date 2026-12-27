@@ -1,7 +1,5 @@
 # Business 9609, notes, flashcards and free AI marking in Next Level
 
-Everything here works on top of the two fix branches already committed on your Mac. Nothing touches the live site until you deploy it yourself. The blank page after approval is fixed by the frontend branch, but only once you push it: until then the live site still has the bug.
-
 What is loaded: subject `Business (9609)`, two papers, 19 chapters (one per syllabus topic, 1.1 Enterprise ... 5.5 Budgets).
 
 - Paper 1 (number 61): 275 Cambridge past-paper question parts, 2023 to 2026, with the mark-scheme text.
@@ -12,10 +10,9 @@ What is loaded: subject `Business (9609)`, two papers, 19 chapters (one per syll
 
 ## Put it on the live site (nothing existing is changed or deleted)
 
-1. Merge and push the backend and frontend changes, let Coolify redeploy the backend and GitHub Pages rebuild the frontend.
-2. In Coolify, open the backend service's terminal and run:  `npm run seed:business`
+1. In Coolify, open the backend service's terminal and run:  `npm run seed:business`
    It adds or updates the Business questions, the 20 topic notes and the 41 flashcards. It never touches users, attempts, assignments or other subjects, and it never overwrites a note a teacher has edited in the app.
-3. In the app, an admin gives Business to the teacher who teaches it (Admin > teachers > subjects), so students can pick that teacher when they sign up.
+2. In the app, an admin gives Business to the teacher who teaches it (Admin > teachers > subjects), so students can pick that teacher when they sign up.
 
 ## Rebuild the seed files
 

@@ -1,7 +1,8 @@
 import { Router } from 'express';
 import { query } from '../db.js';
 import { requireApproved, requireAuth, requireStudent, wrap } from '../auth.js';
-import { MARKING_COLUMNS, MarkingError, aiEnabled, markAnswer, underLimit } from '../ai.js';
+import { MARKING_COLUMNS, aiEnabled } from '../ai.js';
+import { checkWithAi, saveSelfMarked } from '../attempts.js';
 import { GRACE_MS, deadlineOf, fillBlankAnswers, queueSuggestions, settleExpired } from '../mock.js';
 
 // Students: the quizzes their teacher assigned to them. A student only ever sees their own assignments.
@@ -102,26 +103,13 @@ router.post('/:id/questions/:questionId/attempts', wrap(async (req, res) => {
     return res.status(409).json({ error: 'You have already handed this assignment in. Ask your teacher to reopen it.' });
   }
   const { rows } = await query(
-    `SELECT q.marks, q.criteria FROM assignment_questions aq JOIN questions q ON q.id = aq.question_id
+    `SELECT q.id, q.marks, q.criteria FROM assignment_questions aq JOIN questions q ON q.id = aq.question_id
       WHERE aq.assignment_id = $1 AND q.id = $2`,
     [assignment.id, req.params.questionId],
   );
   const question = rows[0];
   if (!question) return res.status(404).json({ error: 'That question is not part of this assignment.' });
-
-  const points = question.criteria.length;
-  const ticked = [...new Set((Array.isArray(req.body.ticked) ? req.body.ticked : [])
-    .map(Number).filter((i) => Number.isInteger(i) && i >= 0 && i < points))].sort((a, b) => a - b);
-  const requested = Number.isInteger(req.body.awarded) ? req.body.awarded : ticked.length;
-  const awarded = Math.max(0, Math.min(question.marks, requested));
-  const answer = String(req.body.answer || '').slice(0, 20000);
-
-  const saved = await query(
-    `INSERT INTO attempts (user_id, question_id, answer, ticked, awarded, marks, assignment_id)
-     VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id, answer, ticked, awarded, marks, marked_by, created_at`,
-    [req.userId, req.params.questionId, answer, ticked, awarded, question.marks, assignment.id],
-  );
-  res.status(201).json({ attempt: saved.rows[0] });
+  return saveSelfMarked(req, res, question, assignment.id);
 }));
 
 // Check an answer to one question of the assignment with the AI marker: { answer } → { correct, attempt }.
@@ -145,23 +133,7 @@ router.post('/:id/questions/:questionId/check', wrap(async (req, res) => {
   );
   const question = rows[0];
   if (!question) return res.status(404).json({ error: 'That question is not part of this assignment.' });
-  const answer = String(req.body.answer || '').slice(0, 20000);
-  if (!answer.trim()) return res.status(400).json({ error: 'Write your answer first.' });
-  if (!underLimit(req.userId)) return res.status(429).json({ error: 'You have checked a lot of answers in a short time. Wait a few minutes and try again.' });
-
-  let result;
-  try {
-    result = await markAnswer(question, answer);
-  } catch (err) {
-    if (err instanceof MarkingError) return res.status(err.status).json({ error: err.message });
-    throw err;
-  }
-  const saved = await query(
-    `INSERT INTO attempts (user_id, question_id, answer, ticked, awarded, marks, assignment_id, marked_by, ai_feedback, ai_hint)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id, answer, awarded, marks, marked_by, ai_hint, created_at`,
-    [req.userId, question.id, answer, result.ticked, result.mark, question.marks, assignment.id, result.marked_by, result.feedback, result.hint],
-  );
-  res.status(201).json({ correct: result.correct, attempt: saved.rows[0] });
+  return checkWithAi(req, res, question, assignment.id);
 }));
 
 // Hand the assignment in. After this the answers are locked until the teacher reopens it.

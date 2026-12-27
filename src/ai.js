@@ -113,7 +113,7 @@ const PROVIDERS = {
 const DEFAULT_ORDER = ['gemini', 'groq', 'openrouter', 'custom', 'anthropic'];
 
 // Providers that are set up (have a key, and for "custom" an address and model), in the order they are tried.
-export function configuredProviders() {
+function configuredProviders() {
   const wanted = env('AI_PROVIDERS') ? env('AI_PROVIDERS').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean) : DEFAULT_ORDER;
   return [...new Set(wanted)].filter((name) => {
     const p = PROVIDERS[name];
@@ -166,7 +166,7 @@ function letterAnswer(text) {
 }
 
 // Reads the model's reply: plain JSON, or JSON inside a code fence or after a sentence.
-export function parseReply(text) {
+function parseReply(text) {
   const raw = String(text || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
   try {
     return JSON.parse(raw);

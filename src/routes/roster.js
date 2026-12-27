@@ -1,10 +1,10 @@
 import crypto from 'node:crypto';
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
-import { pool, query } from '../db.js';
+import { inTransaction, query } from '../db.js';
 import { requireAuth, requireSuperAdmin, wrap } from '../auth.js';
 import { clearLoginAttempts, countLoginAttempt, passwordMatches } from '../security.js';
-import { STUDENT_ID_RE, USERNAME_RE, inTransaction, levelForGrade, setStudentSubjects } from '../users.js';
+import { STUDENT_ID_RE, USERNAME_RE, levelForGrade, setStudentSubjects } from '../users.js';
 
 // Start the school again from a list: deletes every account, class, answer and message, then creates the
 // teachers, classes and students in the list. Questions, notes and flashcards stay. The list is sent by the
@@ -15,12 +15,12 @@ import { STUDENT_ID_RE, USERNAME_RE, inTransaction, levelForGrade, setStudentSub
 const router = Router();
 router.use(requireAuth, requireSuperAdmin);
 
-export const CONFIRM_WORDS = 'DELETE EVERYTHING';
+const CONFIRM_WORDS = 'DELETE EVERYTHING';
 const text = (v) => (typeof v === 'string' ? v.trim() : '');
 const list = (v) => (Array.isArray(v) ? v : []);
 
 // Checks the whole list before anything is deleted. Returns { roster } or { error }.
-export function readRoster(raw) {
+function readRoster(raw) {
   const subjects = list(raw?.subjects).map((s) => ({ code: text(s?.code), name: text(s?.name) }));
   const teachers = list(raw?.teachers).map((t) => ({ username: text(t?.username).toLowerCase(), name: text(t?.name), subjects: list(t?.subjects).map(text) }));
   const classes = list(raw?.classes).map((c) => ({
@@ -106,7 +106,7 @@ router.post('/', wrap(async (req, res) => {
   const noPassword = await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 10); // nobody knows it: students use their ID
   const students = roster.classes.reduce((n, c) => n + c.students.length, 0);
 
-  await inTransaction(pool, async (client) => {
+  await inTransaction(async (client) => {
     await client.query('LOCK TABLE users, classes IN SHARE ROW EXCLUSIVE MODE');
     // Answers, bookmarks, assignments, messages and links to subjects go with the accounts and classes.
     await client.query('DELETE FROM classes');

@@ -1,12 +1,11 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
-import { pool, query } from '../db.js';
+import { inTransaction, query } from '../db.js';
 import { requireAuth, signToken, wrap } from '../auth.js';
-import { countLoginAttempt, clearLoginAttempts, passwordProblem, savePassword } from '../security.js';
+import { countLoginAttempt, clearLoginAttempts, passwordMatches, passwordProblem, pinProblem, savePassword, savePin } from '../security.js';
 import { verifyGoogleToken } from '../google.js';
 import {
-  EMAIL_RE, USERNAME_RE, addsNewTeacher, checkClass, checkStudentChoices, choicesFromBody, cleanSettings, currentPairs, inTransaction,
-  loadProfile, setStudentSubjects,
+  EMAIL_RE, USERNAME_RE, addsNewTeacher, checkClass, checkStudentChoices, choicesFromBody, cleanSettings, currentPairs, loadProfile, setStudentSubjects,
 } from '../users.js';
 
 const router = Router();
@@ -17,7 +16,8 @@ router.use(requireAuth);
 // Adding a subject with a teacher who has not approved the student yet sends the account back for approval.
 router.patch('/profile', wrap(async (req, res) => {
   const current = await loadProfile(req.userId);
-  const name = req.body.name === undefined ? current.name : String(req.body.name).trim();
+  // Students on the school list log in with their name, so only staff change it.
+  const name = req.body.name === undefined || current.id_login ? current.name : String(req.body.name).trim();
   const username = req.body.username === undefined ? current.username : String(req.body.username).trim().toLowerCase();
   const email = req.body.email === undefined ? current.email : (String(req.body.email).trim().toLowerCase() || null);
 
@@ -60,7 +60,7 @@ router.patch('/profile', wrap(async (req, res) => {
   const joined = pairs?.find((p) => p.class_id);
   if (joined) className = (await query('SELECT name FROM classes WHERE id = $1', [joined.class_id])).rows[0].name;
 
-  await inTransaction(pool, async (client) => {
+  await inTransaction(async (client) => {
     await client.query(
       `UPDATE users SET name = $2, username = $3, email = $4, class_name = $5, grade = $6,
               status = $7, approved_at = CASE WHEN $7 = 'pending' THEN NULL ELSE approved_at END
@@ -89,6 +89,21 @@ router.post('/password', wrap(async (req, res) => {
   if (weak) return res.status(400).json({ error: weak });
   // Every other device is signed out; this one goes on with the new token.
   const version = await savePassword(req.userId, next, { keepGoogle: true });
+  res.json({ ok: true, token: signToken({ id: req.userId, token_version: version }) });
+}));
+
+// A student changes their own PIN: { current, next }
+router.post('/pin', wrap(async (req, res) => {
+  const { rows: [me] } = await query('SELECT student_id, pin_hash FROM users WHERE id = $1 AND id_login', [req.userId]);
+  if (!me?.pin_hash) return res.status(400).json({ error: 'This account has no PIN.' });
+  const key = `user:${req.userId}`;
+  if (await countLoginAttempt(key)) return res.status(429).json({ error: 'Too many wrong tries. Wait a few minutes, then try again.' });
+  if (!(await passwordMatches(String(req.body.current ?? ''), me.pin_hash))) return res.status(400).json({ error: 'Your current PIN is not right.' });
+  await clearLoginAttempts(key);
+  const next = String(req.body.next ?? '');
+  const weak = pinProblem(next, me.student_id);
+  if (weak) return res.status(400).json({ error: weak });
+  const version = await savePin(req.userId, next);
   res.json({ ok: true, token: signToken({ id: req.userId, token_version: version }) });
 }));
 

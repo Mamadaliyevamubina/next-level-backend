@@ -1,17 +1,25 @@
 # Next Level backend · IGCSE 0478 and 0620, A Level 9618 and 9701
 
-Express + PostgreSQL API for the Dombit International School past-paper practice site (Cambridge IGCSE Computer Science 0478 and Chemistry 0620, and AS & A Level Computer Science 9618 and Chemistry 9701). The React frontend and the static pages live in the [Next-Level](https://github.com/Mamadaliyevamubina/Next-Level) repository.
+Express + PostgreSQL API for the Dombit International School past-paper practice site (Cambridge IGCSE Computer Science 0478 and Chemistry 0620, and AS & A Level Computer Science 9618 and Chemistry 9701). The React website lives in the [Next-Level](https://github.com/Mamadaliyevamubina/Next-Level) repository.
 
-Students sign up with a login name, choose their grade, class and one or more subjects (with the teacher for each), and wait until a teacher approves them. Grades 9–10 can only choose IGCSE subjects (syllabus codes starting with 0) and grades 11–12 only AS & A Level subjects (codes starting with 9).
+**Students on the school list** log in with their full name and DIS number, and a 4-digit PIN they choose at the first login. A teacher or admin can reset a forgotten PIN. A super admin loads the list on the Admin page.
+
+**Other students** sign up with a login name, choose their grade, class and one or more subjects (with the teacher for each), and wait until a teacher approves them. Grades 9–10 can only choose IGCSE subjects (syllabus codes starting with 0) and grades 11–12 only AS & A Level subjects (codes starting with 9).
 
 **AI marking:** on every question a student can press **Check my answer**. An AI marks the answer against the official mark scheme and the student is told only whether it is correct (full marks), then sees the mark scheme. The mark is saved for the teacher's progress pages (`attempts.marked_by = 'ai'`). One-letter multiple-choice answers are marked without AI (`marked_by = 'auto'`). The marker works with a free key from Google Gemini or Groq, any OpenAI-compatible service, OpenRouter, or the paid Anthropic API; set one or more keys in `.env` (see `.env.example`) and when one runs out of quota the next one marks the answer. Free plans are weaker at marking than Claude and have daily limits, so treat their marks as a first pass and let teachers correct them. Without any key students only see **Mark it myself**. Check the setup with `npm run ai:check`, and `/api/health` shows which providers are active. Set `FIGURES_URL` or `FIGURES_DIR` so the marker can see the question images (needs a model that reads images). Each student can check 40 answers per 10 minutes. Every account, answer, mark and bookmark is stored in a PostgreSQL database that you can open in pgAdmin.
 
 ```
-src/            Express API (routes in src/routes/)
-db/schema.sql   Tables and views; safe to run more than once
-scripts/        setup-db.js, create-user.js, export-alevel.js, seed-business.js, seed-notes.js, ai-check.js
-seed/           Question banks loaded by db:setup
+src/index.js      Starts the server and connects the routes
+src/routes/       One file per part of the API (auth, teacher, admin, practice, chat …)
+src/              Shared code: database, login checks, AI marking, saving answers, statistics
+db/schema.sql     Tables and views. Runs by itself at every start, and is safe to run again
+scripts/          Commands you run yourself (see package.json); shared code in scripts/lib/
+seed/             Question banks loaded by db:setup, and the Business notes and flashcards
+test/             Checks against a local test database
+tools/            Scripts that built the Business seed files, and a pretend AI for testing
 ```
+
+**Publishing:** merging into `main` updates the live server by itself (Coolify). Never put student names, DIS numbers or passwords in this repository: it is public.
 
 ## Full app
 
@@ -33,7 +41,7 @@ On this computer both are on the Desktop: `~/Desktop/9618-practice` (the Next-Le
 
 Nobody can change their own role or status through the admin API, so a super admin can never lock themselves out.
 
-**Sign-in protection** (`src/security.js`): after 5 wrong tries an account pauses for 1 minute, then 2, 4, 8 and at most 15 (a teacher or admin setting a new password lifts it). Passwords need 8+ characters, not only numbers, and not the student's name or a common password. Changing or resetting a password logs the account out on every device. Sign-ups and log-ins are also limited per network address.
+**Sign-in protection** (`src/security.js`): PINs and passwords are kept only as hashes, and easy PINs are refused. After 5 wrong tries an account pauses for 1 minute, then 2, 4, 8 and at most 15 (a teacher or admin setting a new password lifts it). Passwords need 8+ characters, not only numbers, and not the student's name or a common password. Changing or resetting a password logs the account out on every device. Sign-ups and log-ins are also limited per network address.
 
 **Accounts:** students sign up themselves (pending until approved), teachers are created by an admin or super admin (or with the script), admins are appointed by a super admin. Each student has an Account page with profile, class details, appearance (light/dark, accent colour, text size, readable font, compact layout, reduced motion), study preferences (daily goal, main paper, streak) and security (change password, delete account).
 
@@ -65,13 +73,9 @@ Nobody can change their own role or status through the admin API, so a super adm
 
 Every IGCSE and A Level Chemistry question comes from an official Cambridge (CAIE) question paper and its published mark scheme, Feb/March 2023 to May/June 2026. A Level Chemistry topics follow the 9701 syllabus (1–22 AS Level, 23–37 A Level). `db:setup` checks this before loading: it stops if a seed file contains a paper that is not a Cambridge paper of that syllabus.
 
-Every file has the shape `{ items, papers, skipped, chapters }`. The A Level files were exported from the banks embedded in `paper1.html`–`paper4.html` in the Next-Level repo. If those pages change, export them again and rerun `db:setup`:
+Every file has the shape `{ items, papers, skipped, chapters }`.
 
-```bash
-node scripts/export-alevel.js ../Next-Level      # folder that holds paper1.html–paper4.html
-```
-
-The IGCSE files are copies of `data/igcse-paper1.json`, `data/igcse-paper2.json` and `data/chemistry-paper1…6.json` and `data/chemistry-alevel-paper1…5.json` from the Next-Level repo (built there with `tools/igcse/`); copy them again when they change.
+The files are copies of `data/*.json` in the Next-Level repo, where they are built (`tools/igcse/`). Copy them again when they change, then rerun `npm run db:setup`.
 
 ### Examiner reports
 
@@ -97,8 +101,6 @@ You need [Node.js](https://nodejs.org) 20+ and PostgreSQL (the installer from po
    | `JWT_SECRET` | Any long random text. It signs login tokens, so keep it secret |
    | `PORT` | Port the API listens on (default `4000`) |
    | `CORS_ORIGINS` | Comma-separated list of browser origins allowed to call the API (default `http://localhost:5173`) |
-
-   If you already used the old `server/` folder in Next-Level, copy its `.env` here and add `CORS_ORIGINS`. Your existing `next_level` database keeps working as it is.
 
 3. **Install and create the database.**
    ```bash
@@ -213,6 +215,7 @@ All routes except `/api/catalog`, `/api/auth/register`, `/api/auth/login`, `/api
 | GET | `/api/auth/options` | Subjects and teachers for the sign-up form |
 | POST | `/api/auth/register` | Student sign-up `{ name, username, email?, password, subject_id, teacher_id, class_name }` |
 | POST | `/api/auth/login` | Log in with login name (or email) and password, returns a token |
+| POST | `/api/auth/student` | Student login `{ name, student_id, pin? or new_pin? }`; answers `{ next: 'pin' }` or `{ next: 'new_pin' }` when it needs one |
 | GET | `/api/auth/me` | Current user, with subject, teacher and settings |
 | PATCH | `/api/account/profile` | Change name, login name, email, class, subject or teacher (a new teacher means re-approval) |
 | PATCH | `/api/account/settings` | Appearance and study settings |
@@ -232,6 +235,9 @@ All routes except `/api/catalog`, `/api/auth/register`, `/api/auth/login`, `/api
 | GET | `/api/assignments/:id` | Student: the questions (with mark scheme for self-marking) and my latest answer to each |
 | POST | `/api/assignments/:id/questions/:questionId/attempts` | Student: save a marked answer `{ answer, ticked, awarded }` |
 | POST | `/api/assignments/:id/submit` | Student: hand it in (answers lock until the teacher reopens it) |
+| POST | `/api/account/pin` | Student: change own PIN `{ current, next }` |
+| DELETE | `/api/teacher/students/:id/pin` | Teacher: reset a forgotten PIN |
+| GET, POST | `/api/admin/roster` | Super admin: replace every account with the school list |
 | GET | `/api/admin/overview` | Admin: accounts by role and status, weekly activity, assignment counts |
 | GET | `/api/admin/users` | Admin: every account; filters `role`, `status`, `search`. Each row has `can_manage` |
 | POST | `/api/admin/users` | Admin: create `{ role, name, username, email?, password, subjects? (teacher), subject_id, teacher_id, class_name (student) }` |
@@ -253,3 +259,13 @@ All routes except `/api/catalog`, `/api/auth/register`, `/api/auth/login`, `/api
 | GET | `/api/bookmarks` | Saved questions |
 | GET | `/api/stats` | Totals, weakest topics, recent answers, streak |
 | DELETE | `/api/progress?paper=N` | Clear your answers for one paper (or all, without `paper`) |
+
+## Tests
+
+Start the server against an empty local database (never the live one), then run the checks in `test/`. The first one expects a database with only the teacher `t.test`; each file says what it needs at the top.
+
+```bash
+node test/e2e-api.mjs
+node test/e2e-chat.mjs
+node test/e2e-roster.mjs
+```
