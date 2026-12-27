@@ -27,7 +27,7 @@ What is loaded: subject `Business (9609)`, two papers, 19 chapters (one per syll
 - The mark-scheme text is raw text pulled from the Cambridge PDFs (lowercase, one run of words). For 186 of the 275 questions the text stops early (the bank kept only 1,800 characters). Those are marked confidence "low" and the page says so. The AI marker is told how to cope; students marking themselves should check the printed scheme.
 - Business marks analysis and evaluation by levels, so students set their mark with the - and + buttons instead of ticking single points.
 - Topic labels and difficulty came from automatic classification in the original bank and may need a teacher's check.
-- The paper PDF links (qp_url, ms_url) are empty because the bank has none.
+- Papers 2, 3 and 4 are links only on the Past papers page (`data/past-paper-lists.json` in the frontend). Oct/Nov 2026 is not published yet.
 
 ## Turn on free AI marking (you do this part, I never handle keys)
 

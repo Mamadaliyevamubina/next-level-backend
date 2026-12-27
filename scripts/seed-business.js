@@ -70,7 +70,7 @@ try {
     for (const [code, p] of Object.entries(bank.papers)) {
       await client.query(
         `INSERT INTO exam_papers (code, paper, label, qp_url, ms_url) VALUES ($1, $2, $3, $4, $5)
-         ON CONFLICT (code) DO UPDATE SET label = EXCLUDED.label`,
+         ON CONFLICT (code) DO UPDATE SET label = EXCLUDED.label, qp_url = EXCLUDED.qp_url, ms_url = EXCLUDED.ms_url`,
         [`bu-${code}`, info.number, p.code, p.qp || '', p.ms || ''],
       );
     }

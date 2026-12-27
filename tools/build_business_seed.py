@@ -116,9 +116,13 @@ def calc_item(q):
 
 p1 = [q for q in qs if q.get('official') and q['paper_type'] == 'Paper 1']
 items1 = [official_item(q) for q in p1]
+# The same public past-paper site the other subjects link to.
+def pdf_url(it, kind):
+    return f"https://pastpapers.papacambridge.com/directories/CAIE/CAIE-pastpapers/upload/9609_{it['session']}_{kind}_{it['variant']}.pdf"
+
 papers1 = {}
 for it in items1:
-    papers1[f"{it['session']}-{it['variant']}"] = {'code': it['paper_code'].rsplit(' ', 0)[0], 'qp': '', 'ms': ''}
+    papers1[f"{it['session']}-{it['variant']}"] = {'code': it['paper_code'].rsplit(' ', 0)[0], 'qp': pdf_url(it, 'qp'), 'ms': pdf_url(it, 'ms')}
 (out / 'business-paper1.json').write_text(json.dumps(
     {'title': 'Business 9609 Paper 1', 'chapters': CHAPTERS, 'papers': papers1, 'items': items1, 'skipped': []}, ensure_ascii=False))
 
