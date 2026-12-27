@@ -419,3 +419,7 @@ CREATE TABLE IF NOT EXISTS class_chat_reads (
   last_id  INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (class_id, user_id)
 );
+
+-- Students on the school's list log in with their name and school ID (DIS number), without a password. Only
+-- accounts made by staff have this; students who signed up themselves keep using their password.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS id_login BOOLEAN NOT NULL DEFAULT false;

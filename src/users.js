@@ -241,6 +241,11 @@ export async function checkNewLogin(body) {
   return { name, username, email, password };
 }
 
+// "Yo'ldasheva Shodiya" and "shodiya yoldasheva" are the same name: capitals, apostrophes (there are many
+// kinds in Uzbek names), accents and the order of the words do not matter. Every word must be there.
+export const nameKey = (name) => String(name ?? '').normalize('NFD').toLowerCase()
+  .replace(/[\p{M}'’‘`´ʻʼ′]/gu, '').split(/[^\p{L}\p{N}]+/u).filter(Boolean).sort().join(' ');
+
 // Student IDs: 4–20 letters, digits or dashes, e.g. 482917 or NL-2026-014.
 export const STUDENT_ID_RE = /^[A-Za-z0-9-]{4,20}$/;
 

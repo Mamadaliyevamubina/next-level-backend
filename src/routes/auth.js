@@ -4,7 +4,7 @@ import { pool, query } from '../db.js';
 import { requireAuth, signToken, wrap } from '../auth.js';
 import { googleClientId, verifyGoogleToken } from '../google.js';
 import { clearLoginAttempts, countLoginAttempt, limitPerAddress, passwordMatches, passwordProblem } from '../security.js';
-import { EMAIL_RE, GRADES, PLACES_TAKEN_SQL, USERNAME_RE, checkClass, checkStudentChoices, choicesFromBody, inTransaction, loadProfile, setStudentSubjects } from '../users.js';
+import { EMAIL_RE, GRADES, PLACES_TAKEN_SQL, USERNAME_RE, checkClass, checkStudentChoices, choicesFromBody, inTransaction, loadProfile, nameKey, setStudentSubjects } from '../users.js';
 
 const router = Router();
 
@@ -164,6 +164,31 @@ router.post('/login', loginLimit, wrap(async (req, res) => {
   }
   await clearLoginAttempts(key);
   await finishLogin(user, req.body.as, res);
+}));
+
+// Students on the school's list log in with their full name and school ID: { name, student_id }.
+// IDs run in order, so the name must match too, wrong tries are paused per ID, and the answer never says which
+// of the two was wrong.
+router.post('/student', loginLimit, wrap(async (req, res) => {
+  const name = nameKey(String(req.body.name ?? '').slice(0, 200));
+  const studentId = String(req.body.student_id ?? '').replace(/\s/g, '').toLowerCase().slice(0, 40);
+  if (!name || !studentId) return res.status(400).json({ error: 'Write your full name and your DIS number.' });
+  const { rows: [user] } = await query(
+    `SELECT id, name, status, role, token_version FROM users
+      WHERE role = 'student' AND id_login AND lower(student_id) = ANY($1)`,
+    [/^\d+$/.test(studentId) ? [studentId, `dis${studentId}`] : [studentId]],
+  );
+  const key = user ? `user:${user.id}` : `name:${studentId}`;
+  const wait = await countLoginAttempt(key);
+  if (wait) {
+    const minutes = Math.ceil(wait / 60);
+    return res.status(429).set('Retry-After', String(wait)).json({ error: `Too many wrong tries. Wait ${minutes} minute${minutes === 1 ? '' : 's'}, then try again.` });
+  }
+  if (!user || nameKey(user.name) !== name) {
+    return res.status(401).json({ error: 'That name and DIS number do not match. Write your surname and first name as on the school list, or ask your teacher.' });
+  }
+  await clearLoginAttempts(key);
+  await finishLogin(user, 'student', res);
 }));
 
 // Log in with a Google account that was connected earlier (Account & settings). { credential, as? }
