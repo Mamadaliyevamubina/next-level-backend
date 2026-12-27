@@ -1,12 +1,11 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
-import { pool, query } from '../db.js';
+import { inTransaction, query } from '../db.js';
 import { requireAuth, signToken, wrap } from '../auth.js';
 import { countLoginAttempt, clearLoginAttempts, passwordMatches, passwordProblem, pinProblem, savePassword, savePin } from '../security.js';
 import { verifyGoogleToken } from '../google.js';
 import {
-  EMAIL_RE, USERNAME_RE, addsNewTeacher, checkClass, checkStudentChoices, choicesFromBody, cleanSettings, currentPairs, inTransaction,
-  loadProfile, setStudentSubjects,
+  EMAIL_RE, USERNAME_RE, addsNewTeacher, checkClass, checkStudentChoices, choicesFromBody, cleanSettings, currentPairs, loadProfile, setStudentSubjects,
 } from '../users.js';
 
 const router = Router();
@@ -61,7 +60,7 @@ router.patch('/profile', wrap(async (req, res) => {
   const joined = pairs?.find((p) => p.class_id);
   if (joined) className = (await query('SELECT name FROM classes WHERE id = $1', [joined.class_id])).rows[0].name;
 
-  await inTransaction(pool, async (client) => {
+  await inTransaction(async (client) => {
     await client.query(
       `UPDATE users SET name = $2, username = $3, email = $4, class_name = $5, grade = $6,
               status = $7, approved_at = CASE WHEN $7 = 'pending' THEN NULL ELSE approved_at END

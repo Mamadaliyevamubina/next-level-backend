@@ -1,7 +1,7 @@
 import { query } from './db.js';
 
 // "2(a)(i)" → ["2(a)(i)", "2(a)", "2"]: the part itself, then the parts it belongs to.
-export function labelChain(label) {
+function labelChain(label) {
   const parts = String(label).match(/^\d+|\([^)]*\)/g) || [String(label)];
   return parts.map((_, i) => parts.slice(0, parts.length - i).join(''));
 }

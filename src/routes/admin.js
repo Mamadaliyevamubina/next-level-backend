@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { Router } from 'express';
 import { passwordProblem, savePassword } from '../security.js';
 import bcrypt from 'bcryptjs';
-import { pool, query } from '../db.js';
+import { inTransaction, query } from '../db.js';
 import { ROLES, requireAdmin, requireAuth, requireSuperAdmin, wrap } from '../auth.js';
 import {
   EMAIL_RE, STUDENT_SUBJECTS_SQL, checkClass, checkStudentId, ensureStudentId, newStudentLogin, setStudentId, USERNAME_RE, checkStudentChoices, choicesFromBody, currentPairs, loadProfile, setStudentSubjects,
@@ -59,21 +59,6 @@ async function setTeacherSubjects(client, userId, ids) {
       'INSERT INTO teacher_subjects (teacher_id, subject_id) SELECT $1, unnest($2::int[])',
       [userId, ids],
     );
-  }
-}
-
-async function inTransaction(fn) {
-  const client = await pool.connect();
-  try {
-    await client.query('BEGIN');
-    const result = await fn(client);
-    await client.query('COMMIT');
-    return result;
-  } catch (err) {
-    await client.query('ROLLBACK');
-    throw err;
-  } finally {
-    client.release();
   }
 }
 

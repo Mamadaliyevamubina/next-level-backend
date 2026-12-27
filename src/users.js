@@ -35,7 +35,7 @@ const SETTING_RULES = {
   dailyGoal: 'goal',
 };
 
-export const DEFAULT_SETTINGS = {
+const DEFAULT_SETTINGS = {
   theme: 'system',
   accent: 'purple',
   fontSize: 'medium',
@@ -185,21 +185,6 @@ export function addsNewTeacher(before, after) {
   return after.some((p) => !had.has(key(p)));
 }
 
-export async function inTransaction(pool, fn) {
-  const client = await pool.connect();
-  try {
-    await client.query('BEGIN');
-    const result = await fn(client);
-    await client.query('COMMIT');
-    return result;
-  } catch (err) {
-    await client.query('ROLLBACK').catch(() => {});
-    throw err;
-  } finally {
-    client.release();
-  }
-}
-
 // A student's class, checked against the classes list: { class_name } with the list's own spelling, or { error }.
 // While the list is empty any class name is accepted, so sign-up works before staff have added classes.
 export async function checkClass(value, grade) {
@@ -267,7 +252,7 @@ export async function checkStudentId(value, exceptUserId) {
 }
 
 // A new random 6-digit student ID that no account uses yet.
-export async function newStudentId(db = { query }) {
+async function newStudentId(db = { query }) {
   for (;;) {
     const id = String(100000 + Math.floor(Math.random() * 900000));
     if (await idFree(db, id)) return id;

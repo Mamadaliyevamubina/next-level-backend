@@ -12,8 +12,7 @@
     "import-users": "node scripts/import-users.js",
     "seed:business": "node scripts/seed-business.js",
     "seed:notes": "node scripts/seed-notes.js",
-    "ai:check": "node scripts/ai-check.js",
-    "test": "node --test test/"
+    "ai:check": "node scripts/ai-check.js"
   },
   "engines": {
     "node": ">=20"

@@ -12,7 +12,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 import 'dotenv/config';
-import { upsertCards, upsertNotes } from './notes-lib.js';
+import { upsertBank } from './lib/bank.js';
+import { upsertCards, upsertNotes } from './lib/notes.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const seedDir = path.resolve(here, '../seed');
@@ -54,49 +55,7 @@ try {
   const subjectId = rows[0].id;
   for (const [i, info] of PAPERS.entries()) {
     const bank = banks[i];
-    await client.query(
-      `INSERT INTO papers (number, title, description, subject_id, label) VALUES ($1, $2, $3, $4, $5)
-       ON CONFLICT (number) DO UPDATE SET title = EXCLUDED.title, description = EXCLUDED.description,
-         subject_id = EXCLUDED.subject_id, label = EXCLUDED.label`,
-      [info.number, info.title, info.description, subjectId, info.label],
-    );
-    for (const [ch, name] of Object.entries(bank.chapters)) {
-      await client.query(
-        `INSERT INTO chapters (paper, number, name) VALUES ($1, $2, $3)
-         ON CONFLICT (paper, number) DO UPDATE SET name = EXCLUDED.name`,
-        [info.number, Number(ch), name],
-      );
-    }
-    for (const [code, p] of Object.entries(bank.papers)) {
-      await client.query(
-        `INSERT INTO exam_papers (code, paper, label, qp_url, ms_url) VALUES ($1, $2, $3, $4, $5)
-         ON CONFLICT (code) DO UPDATE SET label = EXCLUDED.label, qp_url = EXCLUDED.qp_url, ms_url = EXCLUDED.ms_url`,
-        [`bu-${code}`, info.number, p.code, p.qp || '', p.ms || ''],
-      );
-    }
-    for (const q of bank.items) {
-      const examCode = `${q.session}-${q.variant}`;
-      await client.query(
-        `INSERT INTO questions (id, paper, exam_code, session, variant, label, marks, chapter, subtopic, prompt,
-                                context_note, answer_type, criteria, max_note, rejects, final_answer, confidence,
-                                figures, answer_figures)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)
-         ON CONFLICT (id) DO UPDATE SET
-           paper = EXCLUDED.paper, exam_code = EXCLUDED.exam_code, session = EXCLUDED.session,
-           variant = EXCLUDED.variant, label = EXCLUDED.label, marks = EXCLUDED.marks,
-           chapter = EXCLUDED.chapter, subtopic = EXCLUDED.subtopic, prompt = EXCLUDED.prompt,
-           context_note = EXCLUDED.context_note, answer_type = EXCLUDED.answer_type,
-           criteria = EXCLUDED.criteria, max_note = EXCLUDED.max_note, rejects = EXCLUDED.rejects,
-           final_answer = EXCLUDED.final_answer, confidence = EXCLUDED.confidence,
-           figures = EXCLUDED.figures, answer_figures = EXCLUDED.answer_figures`,
-        [
-          q.id, info.number, bank.papers[examCode] ? `bu-${examCode}` : null, q.session, q.variant, q.q, q.marks,
-          q.chapter, q.subtopic || '', q.prompt, q.context_note || '', q.answer_type || 'text',
-          JSON.stringify(q.criteria), q.max_note || '', JSON.stringify(q.rejects || []),
-          q.final_answer || '', q.confidence || '', JSON.stringify(q.figures || []), JSON.stringify(q.answer_figures || []),
-        ],
-      );
-    }
+    await upsertBank(client, { ...info, subjectId, prefix: 'bu-' }, bank);
     console.log(`${info.label}: ${bank.items.length} questions`);
   }
   const notesFile = path.join(seedDir, 'business-notes.json');

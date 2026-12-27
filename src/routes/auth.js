@@ -1,10 +1,10 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
-import { pool, query } from '../db.js';
+import { inTransaction, pool, query } from '../db.js';
 import { requireAuth, signToken, wrap } from '../auth.js';
 import { googleClientId, verifyGoogleToken } from '../google.js';
 import { clearLoginAttempts, countLoginAttempt, limitPerAddress, passwordMatches, passwordProblem, pinProblem, savePin } from '../security.js';
-import { EMAIL_RE, GRADES, PLACES_TAKEN_SQL, USERNAME_RE, checkClass, checkStudentChoices, choicesFromBody, inTransaction, loadProfile, nameKey, setStudentSubjects } from '../users.js';
+import { EMAIL_RE, GRADES, PLACES_TAKEN_SQL, USERNAME_RE, checkClass, checkStudentChoices, choicesFromBody, loadProfile, nameKey, setStudentSubjects } from '../users.js';
 
 const router = Router();
 
@@ -127,7 +127,7 @@ router.post('/register', registerLimit, wrap(async (req, res) => {
   }
 
   const hash = await bcrypt.hash(password, 10);
-  const id = await inTransaction(pool, async (client) => {
+  const id = await inTransaction(async (client) => {
     const { rows } = await client.query(
       `INSERT INTO users (name, username, email, password_hash, role, status, grade, class_name)
        VALUES ($1, $2, $3, $4, 'student', 'pending', $5, $6) RETURNING id`,

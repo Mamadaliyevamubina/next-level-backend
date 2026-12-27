@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { pool, query } from '../db.js';
+import { inTransaction, query } from '../db.js';
 import { isStaff, requireAuth, requireTeacher, wrap } from '../auth.js';
 import { visiblePapers } from '../scope.js';
 import { scope } from './teacher.js';
@@ -90,21 +90,6 @@ async function addStudents(client, assignmentId, ids) {
      SELECT $1, unnest($2::int[]) ON CONFLICT DO NOTHING`,
     [assignmentId, ids],
   );
-}
-
-async function inTransaction(fn) {
-  const client = await pool.connect();
-  try {
-    await client.query('BEGIN');
-    const result = await fn(client);
-    await client.query('COMMIT');
-    return result;
-  } catch (err) {
-    await client.query('ROLLBACK');
-    throw err;
-  } finally {
-    client.release();
-  }
 }
 
 // Every assignment with how many students have started and handed it in.

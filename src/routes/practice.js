@@ -4,7 +4,8 @@ import { requireApproved, requireAuth, wrap } from '../auth.js';
 import * as stats from '../stats.js';
 import { visiblePapers } from '../scope.js';
 import { examinerReport } from '../examiner.js';
-import { MARKING_COLUMNS, MarkingError, aiEnabled, markAnswer, underLimit } from '../ai.js';
+import { MARKING_COLUMNS, aiEnabled } from '../ai.js';
+import { checkWithAi, saveSelfMarked } from '../attempts.js';
 
 const router = Router();
 router.use(requireAuth, requireApproved);
@@ -180,23 +181,10 @@ router.get('/questions/:id', wrap(async (req, res) => {
 // mark would count in the competition).
 router.post('/questions/:id/attempts', wrap(async (req, res) => {
   if (schemeHidden(req)) return res.status(403).json({ error: 'Use "Check my answer": the AI marks it and your teacher sees the feedback.' });
-  const { rows } = await query('SELECT marks, criteria FROM questions WHERE id = $1 AND paper = ANY($2)', [req.params.id, req.papers]);
+  const { rows } = await query('SELECT id, marks, criteria FROM questions WHERE id = $1 AND paper = ANY($2)', [req.params.id, req.papers]);
   const question = rows[0];
   if (!question) return res.status(404).json({ error: 'Question not found.' });
-
-  const points = question.criteria.length;
-  const ticked = [...new Set((Array.isArray(req.body.ticked) ? req.body.ticked : [])
-    .map(Number).filter((i) => Number.isInteger(i) && i >= 0 && i < points))].sort((a, b) => a - b);
-  const requested = Number.isInteger(req.body.awarded) ? req.body.awarded : ticked.length;
-  const awarded = Math.max(0, Math.min(question.marks, requested));
-  const answer = String(req.body.answer || '').slice(0, 20000);
-
-  const saved = await query(
-    `INSERT INTO attempts (user_id, question_id, answer, ticked, awarded, marks)
-     VALUES ($1, $2, $3, $4, $5, $6) RETURNING id, answer, ticked, awarded, marks, marked_by, created_at`,
-    [req.userId, req.params.id, answer, ticked, awarded, question.marks],
-  );
-  res.status(201).json({ attempt: saved.rows[0] });
+  return saveSelfMarked(req, res, question);
 }));
 
 // Check an answer with the AI marker: { answer } → { correct, attempt }.
@@ -213,25 +201,7 @@ router.post('/questions/:id/check', wrap(async (req, res) => {
   );
   const question = rows[0];
   if (!question) return res.status(404).json({ error: 'Question not found.' });
-  const answer = String(req.body.answer || '').slice(0, 20000);
-  if (!answer.trim()) return res.status(400).json({ error: 'Write your answer first.' });
-  if (!underLimit(req.userId)) return res.status(429).json({ error: 'You have checked a lot of answers in a short time. Wait a few minutes and try again.' });
-
-  let result;
-  try {
-    result = await markAnswer(question, answer);
-  } catch (err) {
-    if (err instanceof MarkingError) return res.status(err.status).json({ error: err.message });
-    throw err;
-  }
-  // The teacher's feedback is saved with the attempt; the student gets the mark and the hint only,
-  // not the mark-scheme points they missed, so the answer is not given away.
-  const saved = await query(
-    `INSERT INTO attempts (user_id, question_id, answer, ticked, awarded, marks, marked_by, ai_feedback, ai_hint)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id, answer, awarded, marks, marked_by, ai_hint, created_at`,
-    [req.userId, question.id, answer, result.ticked, result.mark, question.marks, result.marked_by, result.feedback, result.hint],
-  );
-  res.status(201).json({ correct: result.correct, attempt: saved.rows[0] });
+  return checkWithAi(req, res, question);
 }));
 
 router.put('/questions/:id/bookmark', wrap(async (req, res) => {
