@@ -28,7 +28,13 @@ router.get('/', wrap(async (req, res) => {
       GROUP BY c.subject_id, s.name, c.chapter ORDER BY c.subject_id, c.chapter`,
     [req.userId, req.papers],
   );
-  const titles = await query('SELECT subject_id, chapter, title FROM notes WHERE subject_id = ANY($1)', [[...new Set(rows.map((r) => r.subject_id))]]);
+  // A topic is called by its note's title, or by its chapter name in the subject's papers.
+  const titles = await query(
+    `SELECT p.subject_id, c.number AS chapter, min(c.name) AS title FROM chapters c JOIN papers p ON p.number = c.paper
+      WHERE p.subject_id = ANY($1) GROUP BY 1, 2
+     UNION ALL SELECT subject_id, chapter, title FROM notes WHERE subject_id = ANY($1)`,
+    [[...new Set(rows.map((r) => r.subject_id))]],
+  );
   const title = new Map(titles.rows.map((t) => [`${t.subject_id}:${t.chapter}`, t.title]));
   res.json({ decks: rows.map((r) => ({ ...r, title: title.get(`${r.subject_id}:${r.chapter}`) || `Topic ${r.chapter}` })) });
 }));

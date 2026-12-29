@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { inTransaction, query } from '../db.js';
 import { isStaff, requireAuth, requireTeacher, wrap } from '../auth.js';
-import { PLACES_TAKEN_SQL, levelForGrade } from '../users.js';
+import { PLACES_TAKEN_SQL, fitsGrade } from '../users.js';
 
 // The classes list. Everyone logged in can read it (sign-up reads it from /api/auth/options).
 // Teachers add classes and manage the ones they look after; admins and super admins manage every class.
@@ -46,12 +46,12 @@ function readClass(body, current = {}) {
 async function subjectProblem(c, teacherId) {
   if (!c.subjectId) return null;
   const { rows: [subject] } = await query(
-    `SELECT s.level, EXISTS (SELECT 1 FROM teacher_subjects ts WHERE ts.subject_id = s.id AND ts.teacher_id = $2) AS taught
+    `SELECT s.level, s.all_grades, EXISTS (SELECT 1 FROM teacher_subjects ts WHERE ts.subject_id = s.id AND ts.teacher_id = $2) AS taught
        FROM subjects s WHERE s.id = $1`,
     [c.subjectId, teacherId],
   );
   if (!subject) return 'That subject does not exist.';
-  if (c.grade && subject.level !== levelForGrade(c.grade)) return 'That subject is not taught in this grade.';
+  if (c.grade && !fitsGrade(subject, c.grade)) return 'That subject is not taught in this grade.';
   if (teacherId && !subject.taught) return 'The teacher of this class does not teach that subject.';
   return null;
 }

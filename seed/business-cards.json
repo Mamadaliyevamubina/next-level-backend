@@ -3,208 +3,1268 @@
  "cards": [
   {
    "chapter": 1,
-   "front": "Which of the following is NOT a factor of production?\n\nA. Land\nB. Labour\nC. Finance\nD. Enterprise",
-   "back": "**C. Finance**\n\nThe four factors of production are land, labour, capital and enterprise. Finance is a source of funding, not a factor of production."
+   "front": "Added value",
+   "back": "The difference between the selling price of a product and the cost of the materials bought to make it.",
+   "term": true
   },
   {
    "chapter": 1,
-   "front": "A pizza business sells each pizza for $12 and uses ingredients costing $4 per pizza. Ignoring other costs, what is the added value per pizza?\n\nA. $4\nB. $8\nC. $12\nD. $16",
-   "back": "**B. $8**\n\nAdded value = selling price − cost of bought-in materials = $12 − $4 = $8."
+   "front": "Opportunity cost",
+   "back": "The next best alternative given up when a choice is made.",
+   "term": true
+  },
+  {
+   "chapter": 1,
+   "front": "Entrepreneur",
+   "back": "A person who organises resources, starts a business and takes the financial risk.",
+   "term": true
+  },
+  {
+   "chapter": 1,
+   "front": "Intrapreneur",
+   "back": "An employee who develops new ideas inside an existing business.",
+   "term": true
+  },
+  {
+   "chapter": 1,
+   "front": "Business plan",
+   "back": "A written document that describes a business, its objectives, its market and its financial forecasts.",
+   "term": true
+  },
+  {
+   "chapter": 1,
+   "front": "Multinational",
+   "back": "A business with operations in more than one country.",
+   "term": true
+  },
+  {
+   "chapter": 1,
+   "front": "A carpenter buys wood for $40 and sells a table for $130. What is the added value?",
+   "back": "$90."
+  },
+  {
+   "chapter": 1,
+   "front": "Give one reason why a bank asks for a business plan.",
+   "back": "To judge whether the business can repay the loan, using its forecasts."
   },
   {
    "chapter": 2,
-   "front": "Which business is most clearly operating in the secondary sector?\n\nA. A wheat farm\nB. An oil refinery\nC. A private school\nD. A supermarket",
-   "back": "**B. An oil refinery**\n\nThe secondary sector processes raw materials into manufactured or processed products. An oil refinery processes crude oil."
+   "front": "Primary sector",
+   "back": "Businesses that extract or grow natural resources.",
+   "term": true
   },
   {
    "chapter": 2,
-   "front": "Which is a likely advantage to a sole trader of becoming a partnership?\n\nA. The owner keeps complete control\nB. The business gains access to a wider range of skills\nC. The business automatically gains limited liability\nD. There can be no disagreement over decisions",
-   "back": "**B. The business gains access to a wider range of skills**\n\nA partnership can combine the skills and experience of several owners and may also provide additional capital."
+   "front": "Secondary sector",
+   "back": "Businesses that make goods from raw materials.",
+   "term": true
+  },
+  {
+   "chapter": 2,
+   "front": "Tertiary sector",
+   "back": "Businesses that provide services.",
+   "term": true
+  },
+  {
+   "chapter": 2,
+   "front": "Quaternary sector",
+   "back": "Businesses that provide knowledge and information services.",
+   "term": true
+  },
+  {
+   "chapter": 2,
+   "front": "Sole trader",
+   "back": "A business owned and controlled by one person.",
+   "term": true
+  },
+  {
+   "chapter": 2,
+   "front": "Partnership",
+   "back": "A business owned by two or more people who share decisions, profit and usually risk.",
+   "term": true
+  },
+  {
+   "chapter": 2,
+   "front": "Limited liability",
+   "back": "Owners can lose only the money they invested in the business.",
+   "term": true
+  },
+  {
+   "chapter": 2,
+   "front": "Unlimited liability",
+   "back": "Owners are personally responsible for all the debts of the business.",
+   "term": true
+  },
+  {
+   "chapter": 2,
+   "front": "Private limited company",
+   "back": "An incorporated business whose shares cannot be sold to the general public.",
+   "term": true
+  },
+  {
+   "chapter": 2,
+   "front": "Public limited company",
+   "back": "An incorporated business that can sell its shares to the public on a stock exchange.",
+   "term": true
+  },
+  {
+   "chapter": 2,
+   "front": "Franchise",
+   "back": "The right to use the name, logo and methods of an existing business in return for payment.",
+   "term": true
+  },
+  {
+   "chapter": 2,
+   "front": "Cooperative",
+   "back": "A business owned and run by its members, who share the benefits.",
+   "term": true
+  },
+  {
+   "chapter": 2,
+   "front": "Social enterprise",
+   "back": "A business with social aims that uses most of its profit to reach them.",
+   "term": true
+  },
+  {
+   "chapter": 2,
+   "front": "Who can buy shares in a private limited company?",
+   "back": "Only people the existing owners agree to, often family and friends."
+  },
+  {
+   "chapter": 2,
+   "front": "Why might a sole trader become a private limited company?",
+   "back": "To gain limited liability and raise more capital."
   },
   {
    "chapter": 3,
-   "front": "Which measure is particularly useful for comparing the size of public-sector service organisations?\n\nA. Number of employees\nB. Profit after tax\nC. Dividend per share\nD. Gross profit margin",
-   "back": "**A. Number of employees**\n\nPublic-sector organisations may not have profit as their main objective, so employee numbers can be a useful size measure for service organisations."
+   "front": "Market capitalisation",
+   "back": "The number of issued shares multiplied by the current share price.",
+   "term": true
   },
   {
    "chapter": 3,
-   "front": "Which is an example of organic growth?\n\nA. A manufacturer takes over a competitor\nB. A restaurant opens three new branches using its own resources\nC. Two airlines merge\nD. A retailer acquires its main supplier",
-   "back": "**B. A restaurant opens three new branches using its own resources**\n\nOrganic growth occurs when a business expands its existing operations rather than growing through merger or takeover."
+   "front": "Capital employed",
+   "back": "The total long-term finance used in a business.",
+   "term": true
+  },
+  {
+   "chapter": 3,
+   "front": "Internal growth",
+   "back": "Growth through the business's own expansion, such as opening new branches; also called organic growth.",
+   "term": true
+  },
+  {
+   "chapter": 3,
+   "front": "External growth",
+   "back": "Growth by merger or takeover.",
+   "term": true
+  },
+  {
+   "chapter": 3,
+   "front": "Merger",
+   "back": "When two businesses agree to join and form one.",
+   "term": true
+  },
+  {
+   "chapter": 3,
+   "front": "Takeover",
+   "back": "When one business buys control of another.",
+   "term": true
+  },
+  {
+   "chapter": 3,
+   "front": "Horizontal integration",
+   "back": "Joining with a business in the same industry at the same stage.",
+   "term": true
+  },
+  {
+   "chapter": 3,
+   "front": "Vertical integration",
+   "back": "Joining with a business in the same industry at a different stage.",
+   "term": true
+  },
+  {
+   "chapter": 3,
+   "front": "Conglomerate diversification",
+   "back": "Joining with a business in a different industry.",
+   "term": true
+  },
+  {
+   "chapter": 3,
+   "front": "Strategic alliance",
+   "back": "An agreement between businesses to work together while remaining separate.",
+   "term": true
+  },
+  {
+   "chapter": 3,
+   "front": "A coffee shop chain buys a coffee farm. What kind of integration is this?",
+   "back": "Backward vertical."
+  },
+  {
+   "chapter": 3,
+   "front": "A company has 2m shares priced at $3. What is its market capitalisation?",
+   "back": "$6m."
   },
   {
    "chapter": 4,
-   "front": "A business sets the objective 'increase monthly sales by 8% within the next six months'. Which SMART characteristic is most clearly demonstrated by '8%'?\n\nA. Specific\nB. Measurable\nC. Achievable\nD. Time-limited",
-   "back": "**B. Measurable**\n\nThe numerical target of 8% makes progress measurable. The six-month period demonstrates the time-limited characteristic."
+   "front": "Mission statement",
+   "back": "A short statement of the purpose and values of a business.",
+   "term": true
   },
   {
    "chapter": 4,
-   "front": "Which objective could reasonably apply to both a private-sector business and a public-sector organisation?\n\nA. Maximise dividends\nB. Provide a high-quality service to customers or users\nC. Maximise profit\nD. Increase shareholders' wealth",
-   "back": "**B. Provide a high-quality service to customers or users**\n\nService quality can be an objective in both sectors, whereas dividends and shareholder wealth are private-sector objectives."
+   "front": "Objective",
+   "back": "A clear target that a business wants to reach.",
+   "term": true
+  },
+  {
+   "chapter": 4,
+   "front": "Strategy",
+   "back": "A long-term plan to reach an objective.",
+   "term": true
+  },
+  {
+   "chapter": 4,
+   "front": "Tactic",
+   "back": "A short-term action that supports a strategy.",
+   "term": true
+  },
+  {
+   "chapter": 4,
+   "front": "SMART",
+   "back": "Specific, measurable, achievable, realistic and time-limited.",
+   "term": true
+  },
+  {
+   "chapter": 4,
+   "front": "Corporate social responsibility",
+   "back": "When a business accepts responsibility for its effects on society and the environment.",
+   "term": true
+  },
+  {
+   "chapter": 4,
+   "front": "Triple bottom line",
+   "back": "Judging a business by three aims: economic, social and environmental.",
+   "term": true
+  },
+  {
+   "chapter": 4,
+   "front": "Ethics",
+   "back": "Moral principles that guide decisions.",
+   "term": true
+  },
+  {
+   "chapter": 4,
+   "front": "Is \"To be the best café in town\" a SMART objective?",
+   "back": "No. It cannot be measured and has no time limit."
+  },
+  {
+   "chapter": 4,
+   "front": "Which decision is strategic: a new shop abroad or next week's staff rota?",
+   "back": "A new shop abroad."
   },
   {
    "chapter": 5,
-   "front": "Which group is an external stakeholder of a manufacturing business?\n\nA. Production employees\nB. Managers\nC. Customers\nD. Shareholders who work in the business",
-   "back": "**C. Customers**\n\nCustomers are external stakeholders because they are outside the organisation but have an interest in its activities."
+   "front": "Stakeholder",
+   "back": "A person or group with an interest in the activities of a business.",
+   "term": true
   },
   {
    "chapter": 5,
-   "front": "Which outcome is most likely to be an important objective for shareholders of a profit-seeking company?\n\nA. Higher dividends\nB. Lower employee wages\nC. More government regulation\nD. Higher supplier costs",
-   "back": "**A. Higher dividends**\n\nShareholders commonly seek financial returns through dividends and increases in the value of their investment."
+   "front": "Shareholder",
+   "back": "A person or organisation that owns shares in a company.",
+   "term": true
+  },
+  {
+   "chapter": 5,
+   "front": "Internal stakeholders",
+   "back": "Stakeholders inside the business, such as employees, managers and owners.",
+   "term": true
+  },
+  {
+   "chapter": 5,
+   "front": "External stakeholders",
+   "back": "Stakeholders outside the business, such as customers, suppliers and the community.",
+   "term": true
+  },
+  {
+   "chapter": 5,
+   "front": "Is a supplier an internal or an external stakeholder?",
+   "back": "External."
+  },
+  {
+   "chapter": 5,
+   "front": "How can a rise in wages lead to conflict?",
+   "back": "Employees gain, but owners may receive less profit and customers may pay higher prices."
   },
   {
    "chapter": 6,
-   "front": "Which activity is most directly part of human resource management?\n\nA. Forecasting sales revenue\nB. Selecting and training employees\nC. Setting the selling price\nD. Managing inventory levels",
-   "back": "**B. Selecting and training employees**\n\nHRM includes recruitment, selection, training, development, welfare and workforce planning."
+   "front": "Human resource management",
+   "back": "Managing people so that a business can reach its objectives.",
+   "term": true
   },
   {
    "chapter": 6,
-   "front": "A business provides induction training to new employees. What is the most direct purpose of this training?\n\nA. To introduce employees to their roles and the organisation\nB. To increase the business's market share\nC. To reduce the selling price\nD. To calculate labour productivity",
-   "back": "**A. To introduce employees to their roles and the organisation**\n\nInduction helps new employees understand their roles, procedures, expectations and the organisation."
+   "front": "Workforce planning",
+   "back": "Working out the number of workers and the skills a business will need.",
+   "term": true
+  },
+  {
+   "chapter": 6,
+   "front": "Labour turnover",
+   "back": "The number of employees leaving in a year as a percentage of the average number employed.",
+   "term": true
+  },
+  {
+   "chapter": 6,
+   "front": "Recruitment",
+   "back": "Attracting suitable people to apply for a job.",
+   "term": true
+  },
+  {
+   "chapter": 6,
+   "front": "Selection",
+   "back": "Choosing the best person from the applicants.",
+   "term": true
+  },
+  {
+   "chapter": 6,
+   "front": "Job description",
+   "back": "A document listing the tasks and responsibilities of a job.",
+   "term": true
+  },
+  {
+   "chapter": 6,
+   "front": "Person specification",
+   "back": "A document listing the qualifications, skills and qualities needed for a job.",
+   "term": true
+  },
+  {
+   "chapter": 6,
+   "front": "Redundancy",
+   "back": "When an employee loses a job because the job is no longer needed.",
+   "term": true
+  },
+  {
+   "chapter": 6,
+   "front": "Dismissal",
+   "back": "When an employee loses a job because of poor work or bad behaviour.",
+   "term": true
+  },
+  {
+   "chapter": 6,
+   "front": "Induction training",
+   "back": "Training that introduces a new employee to the business.",
+   "term": true
+  },
+  {
+   "chapter": 6,
+   "front": "On-the-job training",
+   "back": "Training while doing the job at the workplace.",
+   "term": true
+  },
+  {
+   "chapter": 6,
+   "front": "Off-the-job training",
+   "back": "Training away from the normal place of work.",
+   "term": true
+  },
+  {
+   "chapter": 6,
+   "front": "Trade union",
+   "back": "An organisation of workers that protects their interests.",
+   "term": true
+  },
+  {
+   "chapter": 6,
+   "front": "A shop closes and its staff lose their jobs. Is this redundancy or dismissal?",
+   "back": "Redundancy: the jobs no longer exist."
+  },
+  {
+   "chapter": 6,
+   "front": "30 people leave a business with an average of 200 workers. What is labour turnover?",
+   "back": "15%."
+  },
+  {
+   "chapter": 6,
+   "front": "Which document says \"must speak two languages\"?",
+   "back": "The person specification."
   },
   {
    "chapter": 7,
-   "front": "Which is a non-financial method of motivating employees?\n\nA. Performance-related pay\nB. Bonus payment\nC. Recognition for achievement\nD. Commission on sales",
-   "back": "**C. Recognition for achievement**\n\nRecognition is a non-financial motivator; the other options directly provide financial rewards."
+   "front": "Motivation",
+   "back": "The desire to work well and complete a task.",
+   "term": true
   },
   {
    "chapter": 7,
-   "front": "According to Maslow's hierarchy of needs, which need follows physiological needs?\n\nA. Self-actualisation\nB. Safety\nC. Esteem\nD. Social",
-   "back": "**B. Safety**\n\nMaslow's sequence is physiological, safety, social, esteem and self-actualisation."
+   "front": "Hygiene factors",
+   "back": "Herzberg's term for things that cause dissatisfaction when poor, such as pay and conditions.",
+   "term": true
+  },
+  {
+   "chapter": 7,
+   "front": "Motivators",
+   "back": "Herzberg's term for things that truly motivate, such as achievement and responsibility.",
+   "term": true
+  },
+  {
+   "chapter": 7,
+   "front": "Piece rate",
+   "back": "Pay for each unit produced.",
+   "term": true
+  },
+  {
+   "chapter": 7,
+   "front": "Time rate",
+   "back": "Pay for each hour worked.",
+   "term": true
+  },
+  {
+   "chapter": 7,
+   "front": "Commission",
+   "back": "Pay based on the value of sales made.",
+   "term": true
+  },
+  {
+   "chapter": 7,
+   "front": "Performance-related pay",
+   "back": "Extra pay for reaching agreed targets.",
+   "term": true
+  },
+  {
+   "chapter": 7,
+   "front": "Job enrichment",
+   "back": "Giving more challenging tasks and responsibility.",
+   "term": true
+  },
+  {
+   "chapter": 7,
+   "front": "Job enlargement",
+   "back": "Giving more tasks at the same level.",
+   "term": true
+  },
+  {
+   "chapter": 7,
+   "front": "Job rotation",
+   "back": "Moving employees between tasks at the same level.",
+   "term": true
+  },
+  {
+   "chapter": 7,
+   "front": "Empowerment",
+   "back": "Giving employees the authority to make decisions about their work.",
+   "term": true
+  },
+  {
+   "chapter": 7,
+   "front": "According to Maslow, which need does a permanent contract satisfy?",
+   "back": "Safety (security)."
+  },
+  {
+   "chapter": 7,
+   "front": "Which payment method suits sales staff in a car showroom?",
+   "back": "Commission, because it links pay to sales."
   },
   {
    "chapter": 8,
-   "front": "Which management activity involves deciding what the business intends to achieve and how resources will be used?\n\nA. Planning\nB. Recruitment\nC. Market segmentation\nD. Inventory counting",
-   "back": "**A. Planning**\n\nPlanning involves setting objectives and deciding how resources and activities should be organised to achieve them."
+   "front": "Management",
+   "back": "Planning, organising, directing and controlling people and resources to reach objectives.",
+   "term": true
   },
   {
    "chapter": 8,
-   "front": "Which situation is most likely to require a manager to adapt their management approach?\n\nA. All employees have identical skills and motivation\nB. The workforce and business circumstances change\nC. The business never changes its objectives\nD. Customers have no influence on the business",
-   "back": "**B. The workforce and business circumstances change**\n\nManagement effectiveness depends on circumstances, including workforce characteristics, organisational objectives and changes in the business environment."
+   "front": "Autocratic style",
+   "back": "The manager makes decisions alone and expects them to be followed.",
+   "term": true
+  },
+  {
+   "chapter": 8,
+   "front": "Democratic style",
+   "back": "The manager involves employees in decisions.",
+   "term": true
+  },
+  {
+   "chapter": 8,
+   "front": "Paternalistic style",
+   "back": "The manager decides alone but in what they think are the best interests of employees.",
+   "term": true
+  },
+  {
+   "chapter": 8,
+   "front": "Laissez-faire style",
+   "back": "The manager gives employees great freedom to make decisions.",
+   "term": true
+  },
+  {
+   "chapter": 8,
+   "front": "Theory X",
+   "back": "McGregor's description of managers who believe workers dislike work and must be controlled.",
+   "term": true
+  },
+  {
+   "chapter": 8,
+   "front": "Theory Y",
+   "back": "McGregor's description of managers who believe workers enjoy work and seek responsibility.",
+   "term": true
+  },
+  {
+   "chapter": 8,
+   "front": "Which style suits an emergency? Why?",
+   "back": "Autocratic, because there is no time to consult."
+  },
+  {
+   "chapter": 8,
+   "front": "A manager lets a team of designers choose how to work. Which style is this?",
+   "back": "Laissez-faire."
   },
   {
    "chapter": 9,
-   "front": "Which statement best describes niche marketing?\n\nA. Selling one standard product to the whole market\nB. Targeting a relatively small, clearly defined segment\nC. Selling only to other businesses\nD. Avoiding market segmentation",
-   "back": "**B. Targeting a relatively small, clearly defined segment**\n\nNiche marketing focuses on a relatively small and specific market segment with particular needs or preferences."
+   "front": "Marketing",
+   "back": "Identifying, anticipating and satisfying customers' needs profitably.",
+   "term": true
   },
   {
    "chapter": 9,
-   "front": "A business divides customers into groups based on age, income and location. What marketing activity is this?\n\nA. Market segmentation\nB. Market penetration\nC. Mass production\nD. Vertical integration",
-   "back": "**A. Market segmentation**\n\nMarket segmentation divides a market into groups with shared characteristics, such as demographic or geographic characteristics."
+   "front": "Market share",
+   "back": "A business's sales as a percentage of total market sales.",
+   "term": true
+  },
+  {
+   "chapter": 9,
+   "front": "Market growth",
+   "back": "The percentage change in the total size of a market over a period.",
+   "term": true
+  },
+  {
+   "chapter": 9,
+   "front": "Mass marketing",
+   "back": "Selling the same product to a whole market.",
+   "term": true
+  },
+  {
+   "chapter": 9,
+   "front": "Niche marketing",
+   "back": "Selling to a small, specialised part of a market.",
+   "term": true
+  },
+  {
+   "chapter": 9,
+   "front": "Market segment",
+   "back": "A group of customers with similar needs or characteristics.",
+   "term": true
+  },
+  {
+   "chapter": 9,
+   "front": "Market segmentation",
+   "back": "Dividing a market into groups with similar characteristics.",
+   "term": true
+  },
+  {
+   "chapter": 9,
+   "front": "Customer relationship marketing",
+   "back": "Building long-term loyalty by keeping existing customers satisfied.",
+   "term": true
+  },
+  {
+   "chapter": 9,
+   "front": "B2B",
+   "back": "Business to business: selling to other businesses.",
+   "term": true
+  },
+  {
+   "chapter": 9,
+   "front": "B2C",
+   "back": "Business to consumer: selling to the final customer.",
+   "term": true
+  },
+  {
+   "chapter": 9,
+   "front": "A business sells $500 000 in a $4m market. What is its share?",
+   "back": "12.5%."
+  },
+  {
+   "chapter": 9,
+   "front": "A shop sells only left-handed tools. What kind of marketing is this?",
+   "back": "Niche marketing."
   },
   {
    "chapter": 10,
-   "front": "Which is an example of primary market research?\n\nA. Using a government statistics database\nB. Analysing a competitor's published annual report\nC. Conducting a survey of potential customers\nD. Reading an industry report published last year",
-   "back": "**C. Conducting a survey of potential customers**\n\nPrimary research involves collecting new data directly for the specific research purpose, such as through surveys or interviews."
+   "front": "Market research",
+   "back": "Collecting and analysing information about customers, competitors and the market.",
+   "term": true
   },
   {
    "chapter": 10,
-   "front": "A business wants quick information about an industry before deciding whether to enter it. Which source is most likely to provide secondary data?\n\nA. A newly designed customer questionnaire\nB. Interviews with ten potential customers\nC. A published industry market report\nD. A focus group organised by the business",
-   "back": "**C. A published industry market report**\n\nA published industry report is secondary data because it has already been collected by another organisation."
+   "front": "Primary research",
+   "back": "Collecting new information for a specific purpose.",
+   "term": true
+  },
+  {
+   "chapter": 10,
+   "front": "Secondary research",
+   "back": "Using information that already exists.",
+   "term": true
+  },
+  {
+   "chapter": 10,
+   "front": "Quantitative data",
+   "back": "Information in numbers.",
+   "term": true
+  },
+  {
+   "chapter": 10,
+   "front": "Qualitative data",
+   "back": "Information about opinions, feelings and reasons.",
+   "term": true
+  },
+  {
+   "chapter": 10,
+   "front": "Sample",
+   "back": "A group of people chosen to represent the whole market.",
+   "term": true
+  },
+  {
+   "chapter": 10,
+   "front": "Random sampling",
+   "back": "Every person has an equal chance of being chosen.",
+   "term": true
+  },
+  {
+   "chapter": 10,
+   "front": "Stratified sampling",
+   "back": "The sample is split into groups in the same proportions as the market.",
+   "term": true
+  },
+  {
+   "chapter": 10,
+   "front": "Quota sampling",
+   "back": "Interviewers find a fixed number of people from each group.",
+   "term": true
+  },
+  {
+   "chapter": 10,
+   "front": "Focus group",
+   "back": "A small group of people who discuss a product.",
+   "term": true
+  },
+  {
+   "chapter": 10,
+   "front": "A café asks its own customers to fill in a form. What kind of research is this?",
+   "back": "Primary."
+  },
+  {
+   "chapter": 10,
+   "front": "Why may a sample of 10 people be misleading?",
+   "back": "It is too small to represent the whole market."
   },
   {
    "chapter": 11,
-   "front": "Which of the following is NOT one of the traditional four elements of the marketing mix?\n\nA. Product\nB. Price\nC. People\nD. Place",
-   "back": "**C. People**\n\nThe traditional 4Ps are product, price, promotion and place. People is not one of the four in this syllabus framework."
+   "front": "Marketing mix",
+   "back": "The four decisions of product, price, promotion and place.",
+   "term": true
   },
   {
    "chapter": 11,
-   "front": "A business reduces its price from $50 to $45 to make its product more competitive. Which element of the marketing mix has changed?\n\nA. Product\nB. Price\nC. Promotion\nD. Place",
-   "back": "**B. Price**\n\nThe selling price is part of the price element of the marketing mix."
+   "front": "Unique selling point",
+   "back": "A feature that makes a product different from its rivals.",
+   "term": true
+  },
+  {
+   "chapter": 11,
+   "front": "Product differentiation",
+   "back": "Making a product stand out from rival products.",
+   "term": true
+  },
+  {
+   "chapter": 11,
+   "front": "Product life cycle",
+   "back": "The stages a product passes through from launch to withdrawal.",
+   "term": true
+  },
+  {
+   "chapter": 11,
+   "front": "Extension strategy",
+   "back": "An action to make the maturity stage last longer.",
+   "term": true
+  },
+  {
+   "chapter": 11,
+   "front": "Product portfolio analysis",
+   "back": "Looking at all the products of a business to decide where to invest.",
+   "term": true
+  },
+  {
+   "chapter": 11,
+   "front": "Boston Matrix",
+   "back": "A tool that sorts products by market share and market growth.",
+   "term": true
+  },
+  {
+   "chapter": 11,
+   "front": "Price skimming",
+   "back": "Setting a high price at launch.",
+   "term": true
+  },
+  {
+   "chapter": 11,
+   "front": "Penetration pricing",
+   "back": "Setting a low price at launch to win market share.",
+   "term": true
+  },
+  {
+   "chapter": 11,
+   "front": "Psychological pricing",
+   "back": "Setting prices that seem attractive, such as $9.99.",
+   "term": true
+  },
+  {
+   "chapter": 11,
+   "front": "Dynamic pricing",
+   "back": "Changing the price as demand changes.",
+   "term": true
+  },
+  {
+   "chapter": 11,
+   "front": "Cost-plus pricing",
+   "back": "Adding a percentage to the cost of a product.",
+   "term": true
+  },
+  {
+   "chapter": 11,
+   "front": "Above-the-line promotion",
+   "back": "Promotion through paid mass media, such as television.",
+   "term": true
+  },
+  {
+   "chapter": 11,
+   "front": "Below-the-line promotion",
+   "back": "Promotion that does not use paid mass media, such as sales offers.",
+   "term": true
+  },
+  {
+   "chapter": 11,
+   "front": "Channel of distribution",
+   "back": "The route a product takes from producer to consumer.",
+   "term": true
+  },
+  {
+   "chapter": 11,
+   "front": "A new games console is launched at a very high price. Which method is this?",
+   "back": "Price skimming."
+  },
+  {
+   "chapter": 11,
+   "front": "A product has a high share of a slow-growing market. What is it called?",
+   "back": "A cash cow."
+  },
+  {
+   "chapter": 11,
+   "front": "Name one extension strategy for a soft drink.",
+   "back": "A new flavour, new packaging or a new market."
   },
   {
    "chapter": 12,
-   "front": "Which production method is most suitable for a highly customised product made for one specific customer?\n\nA. Flow production\nB. Job production\nC. Mass production\nD. Continuous production",
-   "back": "**B. Job production**\n\nJob production produces individual items, often to a customer's specific requirements."
+   "front": "Transformation process",
+   "back": "Turning inputs into finished goods or services.",
+   "term": true
   },
   {
    "chapter": 12,
-   "front": "Which situation is most likely to favour capital-intensive production?\n\nA. Production relies heavily on specialised machinery and automation\nB. Every product is handmade by one craft worker\nC. Output changes completely for every customer\nD. The business has no access to machinery",
-   "back": "**A. Production relies heavily on specialised machinery and automation**\n\nCapital-intensive production uses a relatively high proportion of machinery and technology compared with labour."
+   "front": "Labour productivity",
+   "back": "Output per worker in a given time.",
+   "term": true
+  },
+  {
+   "chapter": 12,
+   "front": "Efficiency",
+   "back": "Producing with the least waste of resources.",
+   "term": true
+  },
+  {
+   "chapter": 12,
+   "front": "Effectiveness",
+   "back": "Meeting objectives and customers' needs.",
+   "term": true
+  },
+  {
+   "chapter": 12,
+   "front": "Sustainability",
+   "back": "Producing today without harming the ability of future generations to meet their needs.",
+   "term": true
+  },
+  {
+   "chapter": 12,
+   "front": "Labour intensive",
+   "back": "Using a high proportion of labour compared with capital.",
+   "term": true
+  },
+  {
+   "chapter": 12,
+   "front": "Capital intensive",
+   "back": "Using a high proportion of machinery compared with labour.",
+   "term": true
+  },
+  {
+   "chapter": 12,
+   "front": "Job production",
+   "back": "Making one product at a time to a customer's order.",
+   "term": true
+  },
+  {
+   "chapter": 12,
+   "front": "Batch production",
+   "back": "Making groups of identical products, one group after another.",
+   "term": true
+  },
+  {
+   "chapter": 12,
+   "front": "Flow production",
+   "back": "Making large quantities in a continuous process.",
+   "term": true
+  },
+  {
+   "chapter": 12,
+   "front": "Mass customisation",
+   "back": "Using flexible technology to make personalised products in large numbers.",
+   "term": true
+  },
+  {
+   "chapter": 12,
+   "front": "A business makes 9000 units with 30 workers. What is productivity?",
+   "back": "300 units per worker."
+  },
+  {
+   "chapter": 12,
+   "front": "Which method suits birthday cakes made to order?",
+   "back": "Job production."
   },
   {
    "chapter": 13,
-   "front": "Why might a business hold buffer inventory?\n\nA. To eliminate all storage costs\nB. To protect production from unexpected increases in demand or supply delays\nC. To guarantee that every product will be sold\nD. To increase its fixed costs",
-   "back": "**B. To protect production from unexpected increases in demand or supply delays**\n\nBuffer inventory provides a reserve that can be used when demand is unexpectedly high or deliveries are delayed."
+   "front": "Inventory",
+   "back": "Raw materials, work in progress and finished goods held by a business.",
+   "term": true
   },
   {
    "chapter": 13,
-   "front": "Which is a potential disadvantage of Just in Time inventory management?\n\nA. Lower storage costs\nB. Less capital tied up in inventory\nC. Greater risk of production disruption if deliveries are delayed\nD. Less risk of obsolete stock",
-   "back": "**C. Greater risk of production disruption if deliveries are delayed**\n\nJIT reduces inventory holding, but a delayed delivery can quickly interrupt production because little buffer stock is available."
+   "front": "Buffer inventory",
+   "back": "The minimum level held in case of unexpected demand or late delivery.",
+   "term": true
+  },
+  {
+   "chapter": 13,
+   "front": "Reorder level",
+   "back": "The level of inventory at which a new order is placed.",
+   "term": true
+  },
+  {
+   "chapter": 13,
+   "front": "Lead time",
+   "back": "The time between placing an order and receiving it.",
+   "term": true
+  },
+  {
+   "chapter": 13,
+   "front": "Just in case",
+   "back": "Holding high inventory to be ready for unexpected events.",
+   "term": true
+  },
+  {
+   "chapter": 13,
+   "front": "Just in time",
+   "back": "Receiving inventory exactly when it is needed, so little is held.",
+   "term": true
+  },
+  {
+   "chapter": 13,
+   "front": "Supply chain management",
+   "back": "Managing all stages from raw materials to the final customer.",
+   "term": true
+  },
+  {
+   "chapter": 13,
+   "front": "Name the three types of inventory.",
+   "back": "Raw materials, work in progress and finished goods."
+  },
+  {
+   "chapter": 13,
+   "front": "Daily use is 20 units, lead time 4 days, buffer 50. What is the reorder level?",
+   "back": "130 units."
   },
   {
    "chapter": 14,
-   "front": "A factory has maximum capacity of 40,000 units and currently produces 30,000 units. What is its capacity utilisation?\n\nA. 25%\nB. 70%\nC. 75%\nD. 133%",
-   "back": "**C. 75%**\n\nCapacity utilisation = actual output ÷ maximum output × 100 = 30,000 ÷ 40,000 × 100 = 75%."
+   "front": "Capacity",
+   "back": "The maximum output a business can produce with its present resources.",
+   "term": true
   },
   {
    "chapter": 14,
-   "front": "Which is a possible reason for a business to outsource an activity?\n\nA. To gain specialist expertise without performing the activity internally\nB. To guarantee complete control over the supplier\nC. To eliminate all business risk\nD. To ensure that quality can never change",
-   "back": "**A. To gain specialist expertise without performing the activity internally**\n\nOutsourcing can provide access to specialist expertise and may reduce costs, although it can also create control and dependency risks."
+   "front": "Capacity utilisation",
+   "back": "Current output as a percentage of maximum output.",
+   "term": true
+  },
+  {
+   "chapter": 14,
+   "front": "Excess capacity",
+   "back": "When a business produces less than it could.",
+   "term": true
+  },
+  {
+   "chapter": 14,
+   "front": "Outsourcing",
+   "back": "Paying another business to do a task that could be done inside.",
+   "term": true
+  },
+  {
+   "chapter": 14,
+   "front": "Economies of scale",
+   "back": "A fall in average cost as the scale of production increases.",
+   "term": true
+  },
+  {
+   "chapter": 14,
+   "front": "Diseconomies of scale",
+   "back": "A rise in average cost as a business becomes too large.",
+   "term": true
+  },
+  {
+   "chapter": 14,
+   "front": "Maximum output is 500 a week and actual output is 450. What is utilisation?",
+   "back": "90%."
+  },
+  {
+   "chapter": 14,
+   "front": "Why does unit cost fall when utilisation rises?",
+   "back": "Fixed costs are shared between more units."
   },
   {
    "chapter": 15,
-   "front": "Which item is normally included when calculating working capital?\n\nA. Non-current assets\nB. Current assets and current liabilities\nC. Shareholders' dividends only\nD. Long-term investment projects only",
-   "back": "**B. Current assets and current liabilities**\n\nWorking capital is calculated as current assets minus current liabilities."
+   "front": "Start-up capital",
+   "back": "The money needed to begin a business.",
+   "term": true
   },
   {
    "chapter": 15,
-   "front": "Why does a business need sufficient working capital?\n\nA. To pay short-term financial obligations and support day-to-day operations\nB. To guarantee long-term profit\nC. To eliminate all fixed costs\nD. To increase the number of shareholders",
-   "back": "**A. To pay short-term financial obligations and support day-to-day operations**\n\nWorking capital supports day-to-day operations and the payment of short-term obligations."
+   "front": "Working capital",
+   "back": "The money available for day-to-day costs: current assets minus current liabilities.",
+   "term": true
+  },
+  {
+   "chapter": 15,
+   "front": "Capital expenditure",
+   "back": "Spending on non-current assets that last more than a year, such as machines.",
+   "term": true
+  },
+  {
+   "chapter": 15,
+   "front": "Revenue expenditure",
+   "back": "Spending on day-to-day costs, such as wages and rent.",
+   "term": true
+  },
+  {
+   "chapter": 15,
+   "front": "Profit",
+   "back": "Revenue minus total costs.",
+   "term": true
+  },
+  {
+   "chapter": 15,
+   "front": "Liquidity",
+   "back": "The ability of a business to pay its short-term debts.",
+   "term": true
+  },
+  {
+   "chapter": 15,
+   "front": "Bankruptcy",
+   "back": "When a person or unincorporated business legally cannot pay its debts.",
+   "term": true
+  },
+  {
+   "chapter": 15,
+   "front": "Liquidation",
+   "back": "When a company closes and its assets are sold to pay what it owes.",
+   "term": true
+  },
+  {
+   "chapter": 15,
+   "front": "Is a new computer system capital or revenue expenditure?",
+   "back": "Capital expenditure."
+  },
+  {
+   "chapter": 15,
+   "front": "How can a profitable business run out of cash?",
+   "back": "Customers pay late, or it buys too much stock or equipment."
   },
   {
    "chapter": 16,
-   "front": "Which is an internal source of finance?\n\nA. Bank loan\nB. Trade credit\nC. Retained profit\nD. Share issue",
-   "back": "**C. Retained profit**\n\nRetained profit is generated within the business. Bank loans, trade credit and share issues are external sources."
+   "front": "Retained earnings",
+   "back": "Profit kept in the business after tax and dividends.",
+   "term": true
   },
   {
    "chapter": 16,
-   "front": "Which factor is most relevant when choosing between different sources of finance?\n\nA. The colour of the business logo\nB. The amount and purpose of finance required\nC. The number of competitors in the market alone\nD. The business's preferred advertising slogan",
-   "back": "**B. The amount and purpose of finance required**\n\nThe amount, purpose, cost, risk, control, security and speed of finance are relevant to the financing decision."
+   "front": "Internal finance",
+   "back": "Money raised from inside the business.",
+   "term": true
+  },
+  {
+   "chapter": 16,
+   "front": "External finance",
+   "back": "Money raised from outside the business.",
+   "term": true
+  },
+  {
+   "chapter": 16,
+   "front": "Overdraft",
+   "back": "An agreement that lets a business take more from its bank account than it holds.",
+   "term": true
+  },
+  {
+   "chapter": 16,
+   "front": "Debt factoring",
+   "back": "Selling trade receivables to a finance company for cash now.",
+   "term": true
+  },
+  {
+   "chapter": 16,
+   "front": "Leasing",
+   "back": "Paying to use an asset without owning it.",
+   "term": true
+  },
+  {
+   "chapter": 16,
+   "front": "Hire purchase",
+   "back": "Buying an asset by paying for it in parts.",
+   "term": true
+  },
+  {
+   "chapter": 16,
+   "front": "Share capital",
+   "back": "Money raised by selling shares.",
+   "term": true
+  },
+  {
+   "chapter": 16,
+   "front": "Debenture",
+   "back": "A long-term loan certificate issued by a company that pays fixed interest.",
+   "term": true
+  },
+  {
+   "chapter": 16,
+   "front": "Venture capital",
+   "back": "Money invested in small or growing businesses with high risk, usually for a share of ownership.",
+   "term": true
+  },
+  {
+   "chapter": 16,
+   "front": "Microfinance",
+   "back": "Small loans to people who cannot borrow from normal banks.",
+   "term": true
+  },
+  {
+   "chapter": 16,
+   "front": "Crowdfunding",
+   "back": "Raising small amounts from many people, usually online.",
+   "term": true
+  },
+  {
+   "chapter": 16,
+   "front": "Which source suits a short cash shortage before a large customer pays?",
+   "back": "An overdraft or debt factoring."
+  },
+  {
+   "chapter": 16,
+   "front": "Give one reason an owner may refuse to sell shares.",
+   "back": "Loss of control (or sharing of profit)."
   },
   {
    "chapter": 17,
-   "front": "A cash-flow forecast predicts a negative closing balance next month. What does this indicate?\n\nA. The business is guaranteed to make a loss\nB. The business may face a cash shortage and need corrective action\nC. The business has no costs\nD. The business has achieved its profit objective",
-   "back": "**B. The business may face a cash shortage and need corrective action**\n\nA negative forecast closing balance indicates a potential liquidity problem, even though it does not by itself prove that the business will make a loss."
+   "front": "Cash flow forecast",
+   "back": "An estimate of the money that will flow into and out of a business over a future period.",
+   "term": true
   },
   {
    "chapter": 17,
-   "front": "A business has opening cash of $10,000, inflows of $24,000 and outflows of $19,000. What is the closing balance?\n\nA. $5,000\nB. $15,000\nC. $25,000\nD. $53,000",
-   "back": "**B. $15,000**\n\nClosing balance = opening balance + inflows − outflows = $10,000 + $24,000 − $19,000 = $15,000."
+   "front": "Cash inflow",
+   "back": "Money received by a business.",
+   "term": true
+  },
+  {
+   "chapter": 17,
+   "front": "Cash outflow",
+   "back": "Money paid by a business.",
+   "term": true
+  },
+  {
+   "chapter": 17,
+   "front": "Net cash flow",
+   "back": "Cash inflows minus cash outflows in a period.",
+   "term": true
+  },
+  {
+   "chapter": 17,
+   "front": "Opening balance",
+   "back": "Cash held at the start of a period.",
+   "term": true
+  },
+  {
+   "chapter": 17,
+   "front": "Closing balance",
+   "back": "Cash held at the end of a period.",
+   "term": true
+  },
+  {
+   "chapter": 17,
+   "front": "Opening balance $5000, inflows $12 000, outflows $15 000. What is the closing balance?",
+   "back": "$2000."
+  },
+  {
+   "chapter": 17,
+   "front": "Is a bank loan a cash inflow?",
+   "back": "Yes, it brings in cash, but it is not revenue or profit."
   },
   {
    "chapter": 18,
-   "front": "Which cost is most likely to remain unchanged when output increases in the short run?\n\nA. Direct materials\nB. Sales commission\nC. Factory rent\nD. Packaging per unit",
-   "back": "**C. Factory rent**\n\nFactory rent is commonly treated as a fixed cost, whereas materials, commission and packaging usually vary with output."
+   "front": "Fixed costs",
+   "back": "Costs that do not change with output in the short run, such as rent.",
+   "term": true
   },
   {
    "chapter": 18,
-   "front": "A business has fixed costs of $20,000 and contribution per unit of $10. What is its break-even output?\n\nA. 1,000 units\nB. 2,000 units\nC. 10,000 units\nD. 200,000 units",
-   "back": "**B. 2,000 units**\n\nBreak-even output = fixed costs ÷ contribution per unit = $20,000 ÷ $10 = 2,000 units."
+   "front": "Variable costs",
+   "back": "Costs that change directly with output, such as raw materials.",
+   "term": true
+  },
+  {
+   "chapter": 18,
+   "front": "Direct costs",
+   "back": "Costs that can be clearly linked to one product.",
+   "term": true
+  },
+  {
+   "chapter": 18,
+   "front": "Indirect costs",
+   "back": "Costs that cannot be linked to one product, also called overheads.",
+   "term": true
+  },
+  {
+   "chapter": 18,
+   "front": "Total cost",
+   "back": "Fixed costs plus variable costs.",
+   "term": true
+  },
+  {
+   "chapter": 18,
+   "front": "Average cost",
+   "back": "Total cost divided by output.",
+   "term": true
+  },
+  {
+   "chapter": 18,
+   "front": "Contribution per unit",
+   "back": "Selling price minus variable cost per unit.",
+   "term": true
+  },
+  {
+   "chapter": 18,
+   "front": "Break-even output",
+   "back": "The output at which total revenue equals total cost.",
+   "term": true
+  },
+  {
+   "chapter": 18,
+   "front": "Margin of safety",
+   "back": "The amount by which current output is above break-even output.",
+   "term": true
+  },
+  {
+   "chapter": 18,
+   "front": "Full costing",
+   "back": "A method that shares all direct and indirect costs between products.",
+   "term": true
+  },
+  {
+   "chapter": 18,
+   "front": "Contribution costing",
+   "back": "A method that uses only the direct or variable costs of each product.",
+   "term": true
+  },
+  {
+   "chapter": 18,
+   "front": "Price $20, variable cost $12, fixed costs $16 000. What is the break-even output?",
+   "back": "2000 units."
+  },
+  {
+   "chapter": 18,
+   "front": "Fixed costs rise. What happens to the break-even output?",
+   "back": "It rises."
+  },
+  {
+   "chapter": 18,
+   "front": "Should a business always drop a product that makes a loss under full costing?",
+   "back": "No. If its contribution is positive, it helps to pay fixed costs."
   },
   {
    "chapter": 19,
-   "front": "What is the main purpose of a business budget?\n\nA. To provide a quantitative plan that can support planning and control\nB. To guarantee that actual results equal forecasts\nC. To replace all management decisions\nD. To eliminate the need for financial information",
-   "back": "**A. To provide a quantitative plan that can support planning and control**\n\nBudgets support planning, coordination, control and performance monitoring; they do not guarantee that actual results will match forecasts."
+   "front": "Budget",
+   "back": "A detailed financial plan for a future period.",
+   "term": true
   },
   {
    "chapter": 19,
-   "front": "A business budgets $80,000 of sales revenue but achieves $72,000. What is the sales revenue variance?\n\nA. $8,000 adverse\nB. $8,000 favourable\nC. $152,000 adverse\nD. $90,000 favourable",
-   "back": "**A. $8,000 adverse**\n\nVariance = actual − budgeted = $72,000 − $80,000 = −$8,000, so it is an adverse variance for revenue."
+   "front": "Incremental budgeting",
+   "back": "Setting a budget by changing last year's figure.",
+   "term": true
   },
   {
-   "chapter": 17,
-   "front": "A business expects opening cash of $12,000, cash inflows of $28,000 and cash outflows of $35,000 for the month. Calculate the closing balance.",
-   "back": "Closing balance = opening balance + inflows − outflows = 12,000 + 28,000 − 35,000 = 5,000."
+   "chapter": 19,
+   "front": "Zero budgeting",
+   "back": "Starting every budget at zero, so that all spending must be justified.",
+   "term": true
   },
   {
-   "chapter": 18,
-   "front": "Fixed costs are $30,000 and contribution per unit is $15. Calculate break-even output.",
-   "back": "Break-even output = fixed costs ÷ contribution per unit = 30,000 ÷ 15 = 2,000 units."
+   "chapter": 19,
+   "front": "Flexible budgeting",
+   "back": "A budget that changes with the level of output.",
+   "term": true
   },
   {
-   "chapter": 14,
-   "front": "A factory can produce 20,000 units at maximum capacity and currently produces 15,000. Calculate capacity utilisation.",
-   "back": "Capacity utilisation = actual output ÷ maximum output × 100 = 15,000 ÷ 20,000 × 100 = 75%."
+   "chapter": 19,
+   "front": "Variance",
+   "back": "The difference between a budgeted figure and the actual figure.",
+   "term": true
+  },
+  {
+   "chapter": 19,
+   "front": "Favourable variance",
+   "back": "A difference that makes profit higher than planned.",
+   "term": true
+  },
+  {
+   "chapter": 19,
+   "front": "Adverse variance",
+   "back": "A difference that makes profit lower than planned.",
+   "term": true
+  },
+  {
+   "chapter": 19,
+   "front": "Budgeted wages are $8000 and actual wages $7400. What is the variance?",
+   "back": "$600 favourable."
+  },
+  {
+   "chapter": 19,
+   "front": "Why might zero budgeting be avoided in a small firm?",
+   "back": "It takes a lot of management time."
+  },
+  {
+   "chapter": 0,
+   "front": "How many marks per minute should you aim for in Paper 2?",
+   "back": "About two marks every three minutes: 60 marks in 90 minutes."
+  },
+  {
+   "chapter": 0,
+   "front": "What turns knowledge into application?",
+   "back": "Linking the point to facts of the business in the case."
   }
  ]
 }

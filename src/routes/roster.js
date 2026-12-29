@@ -4,7 +4,7 @@ import bcrypt from 'bcryptjs';
 import { inTransaction, query } from '../db.js';
 import { requireAuth, requireSuperAdmin, wrap } from '../auth.js';
 import { clearLoginAttempts, countLoginAttempt, passwordMatches } from '../security.js';
-import { STUDENT_ID_RE, USERNAME_RE, levelForGrade, setStudentSubjects } from '../users.js';
+import { STUDENT_ID_RE, USERNAME_RE, fitsGrade, levelForGrade, setStudentSubjects } from '../users.js';
 
 // Start the school again from a list: deletes every account, class, answer and message, then creates the
 // teachers, classes and students in the list. Questions, notes and flashcards stay. The list is sent by the
@@ -20,7 +20,8 @@ const text = (v) => (typeof v === 'string' ? v.trim() : '');
 const list = (v) => (Array.isArray(v) ? v : []);
 
 // Checks the whole list before anything is deleted. Returns { roster } or { error }.
-function readRoster(raw) {
+async function readRoster(raw) {
+  const open = new Set((await query('SELECT code FROM subjects WHERE all_grades')).rows.map((s) => s.code));
   const subjects = list(raw?.subjects).map((s) => ({ code: text(s?.code), name: text(s?.name) }));
   const teachers = list(raw?.teachers).map((t) => ({ username: text(t?.username).toLowerCase(), name: text(t?.name), subjects: list(t?.subjects).map(text) }));
   const classes = list(raw?.classes).map((c) => ({
@@ -44,7 +45,7 @@ function readRoster(raw) {
     if (c.students.length > 100) return { error: `Class ${c.name} has more than 100 students.` };
     for (const { code, username } of c.teachers) {
       if (!teachers.some((t) => t.username === username && t.subjects.includes(code))) return { error: `Class ${c.name}: no teacher ${username} for ${code}.` };
-      if ((code.startsWith('0') ? 'igcse' : 'alevel') !== level) return { error: `Class ${c.name}: ${code} is not a Grade ${c.grade} subject.` };
+      if (!fitsGrade({ level: code.startsWith('0') ? 'igcse' : 'alevel', all_grades: open.has(code) }, c.grade)) return { error: `Class ${c.name}: ${code} is not a Grade ${c.grade} subject.` };
     }
     for (const s of c.students) {
       if (!s.name || !STUDENT_ID_RE.test(s.student_id)) return { error: `Class ${c.name}: ${s.name || s.student_id || 'a student'} needs a name and an ID.` };
@@ -87,7 +88,7 @@ router.get('/copy', wrap(async (req, res) => {
 // { roster, confirm: 'DELETE EVERYTHING', password }. All or nothing: a problem part-way leaves the old data as it was.
 router.post('/', wrap(async (req, res) => {
   if (req.body.confirm !== CONFIRM_WORDS) return res.status(400).json({ error: `Type ${CONFIRM_WORDS} to confirm.` });
-  const { roster, error } = readRoster(req.body.roster);
+  const { roster, error } = await readRoster(req.body.roster);
   if (error) return res.status(400).json({ error });
 
   const { rows: [me] } = await query('SELECT username, password_hash FROM users WHERE id = $1', [req.userId]);
@@ -150,6 +151,67 @@ router.post('/', wrap(async (req, res) => {
     students, classes: roster.classes.length,
     teachers: logins.map((t) => ({ name: t.name, username: t.username, password: t.password, classes: roster.classes.filter((c) => c.teachers.some((x) => x.username === t.username)).map((c) => c.name) })),
   });
+}));
+
+// Give whole classes a teacher for one more subject, e.g. Business for 9A and 9B: every student of those classes
+// takes the subject from now on. Nothing is deleted.
+// { subject_id, classes: ['9A', '9B'], teacher_id } or, for a new teacher, { subject_id, classes, name, username }.
+router.post('/teacher', wrap(async (req, res) => {
+  const bad = (error, status = 400) => res.status(status).json({ error });
+  const names = [...new Set(list(req.body.classes).map(text).filter(Boolean))];
+  if (!names.length) return bad('Choose at least one class.');
+  const { rows: [subject] } = await query('SELECT id, name, level, all_grades FROM subjects WHERE id = $1', [Number(req.body.subject_id) || 0]);
+  if (!subject) return bad('Choose a subject.');
+
+  let teacher = null;
+  const name = text(req.body.name);
+  const username = text(req.body.username).toLowerCase();
+  if (req.body.teacher_id) {
+    const { rows } = await query(`SELECT id, name, username FROM users WHERE id = $1 AND role IN ('teacher', 'admin', 'super_admin') AND status = 'approved'`, [Number(req.body.teacher_id) || 0]);
+    if (!rows[0]) return bad('That teacher does not exist.');
+    [teacher] = rows;
+  } else {
+    if (!name) return bad("Enter the teacher's name.");
+    if (!USERNAME_RE.test(username)) return bad('Login name must be 3–30 characters: letters, numbers, dots, dashes or underscores.');
+    if ((await query('SELECT 1 FROM users WHERE lower(username) = $1 OR lower(student_id) = $1', [username])).rowCount) return bad('That login name is already taken.', 409);
+  }
+
+  const { rows: found } = await query(
+    `SELECT min(name) AS name, max(grade) AS grade, bool_or(subject_id = $2) AS has_subject
+       FROM classes WHERE lower(name) = ANY($1) GROUP BY lower(name) ORDER BY 1`, [names.map((n) => n.toLowerCase()), subject.id]);
+  if (found.length !== names.length) return bad('One of those classes does not exist.', 404);
+  for (const c of found) {
+    if (c.has_subject) return bad(`${c.name} already has a teacher for ${subject.name}. Change it on the class instead.`, 409);
+    if (c.grade && !fitsGrade(subject, c.grade)) return bad(`${subject.name} is not a Grade ${c.grade} subject.`);
+  }
+
+  const password = teacher ? null : newPassword();
+  const hash = password && await bcrypt.hash(password, 10);
+  let students = 0;
+  await inTransaction(async (client) => {
+    if (!teacher) {
+      const { rows } = await client.query(
+        `INSERT INTO users (name, username, password_hash, role, status, approved_at, created_by)
+         VALUES ($1, $2, $3, 'teacher', 'approved', now(), $4) RETURNING id, name, username`, [name, username, hash, req.userId]);
+      [teacher] = rows;
+    }
+    await client.query('INSERT INTO teacher_subjects (teacher_id, subject_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [teacher.id, subject.id]);
+    for (const c of found) {
+      const { rows: pupils } = await client.query(`SELECT id FROM users WHERE role = 'student' AND status <> 'rejected' AND lower(class_name) = lower($1)`, [c.name]);
+      const { rows: [row] } = await client.query(
+        'INSERT INTO classes (name, grade, teacher_id, subject_id, capacity) VALUES ($1, $2, $3, $4, $5) RETURNING id',
+        [c.name, c.grade, teacher.id, subject.id, Math.min(100, Math.max(30, pupils.length))]);
+      // The new subject goes last in each student's list, after the ones they already take.
+      await client.query(
+        `INSERT INTO student_subjects (student_id, subject_id, teacher_id, class_id, position)
+         SELECT u, $2, $3, $4, coalesce((SELECT max(position) + 1 FROM student_subjects WHERE student_id = u), 0) FROM unnest($1::int[]) u
+         ON CONFLICT (student_id, subject_id) DO UPDATE SET teacher_id = EXCLUDED.teacher_id, class_id = EXCLUDED.class_id`,
+        [pupils.map((p) => p.id), subject.id, teacher.id, row.id]);
+      students += pupils.length;
+    }
+  });
+  // password is shown this once and is null for a teacher who already had an account.
+  res.status(201).json({ teacher: { name: teacher.name, username: teacher.username, password }, subject: subject.name, classes: found.map((c) => c.name), students });
 }));
 
 export default router;

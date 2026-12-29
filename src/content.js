@@ -1,0 +1,93 @@
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { upsertBank } from '../scripts/lib/bank.js';
+import { upsertCards, upsertNotes } from '../scripts/lib/notes.js';
+import { upsertReports } from '../scripts/lib/reports.js';
+
+// Business, Economics, and every subject's notes and flashcards. The server loads them itself when it starts, but
+// only the files that changed since the last start (content_files remembers each file's fingerprint), so publishing
+// new questions or notes needs no command on the server. "npm run seed:content" does the same by hand.
+// It only adds or refreshes rows: it never deletes, never touches students' work, and leaves notes that a teacher
+// edited on the site as they are. The other subjects' questions are loaded by scripts/setup-db.js.
+const seedDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '../seed');
+
+// allGrades: this AS Level subject is also taught in grades 9 and 10.
+const SUBJECTS = {
+  9609: { name: 'Business (9609)', allGrades: true },
+  9708: { name: 'Economics (9708)', allGrades: true },
+};
+const PAPERS = [
+  { number: 61, subject: '9609', prefix: 'bu-', label: 'Business Paper 1', title: 'Business Concepts 1', description: 'AS Level Business: short answers and essays from Cambridge papers, 2021 to 2026.', source: 'business-paper1.json' },
+  { number: 62, subject: '9609', prefix: 'bu-', label: 'Business Paper 2', title: 'Business Concepts 2', description: 'AS Level Business: data response questions, each with its case study.', source: 'business-paper2.json' },
+  { number: 63, subject: '9609', prefix: 'bu-', label: 'Business Topic practice', title: 'Topic practice', description: 'Quick school-made questions on each topic: multiple choice and calculations.', source: 'business-practice.json' },
+  { number: 71, subject: '9708', prefix: 'ec-', label: 'Economics Paper 1', title: 'Multiple Choice', description: 'AS Level Economics: 30 multiple-choice questions per paper, marked at once.', source: 'economics-paper1.json' },
+  { number: 72, subject: '9708', prefix: 'ec-', label: 'Economics Paper 2', title: 'Data Response and Essays', description: 'AS Level Economics: data response questions and essays from Cambridge papers.', source: 'economics-paper2.json' },
+];
+// Examiner reports for these two subjects.
+const REPORTS = 'as-examiner-reports.json';
+// Change this when the loading itself changes, so that every file is loaded once more.
+const VERSION = 1;
+
+function checkBank(info, bank) {
+  const ids = new Set();
+  for (const q of bank.items) {
+    if (ids.has(q.id)) throw new Error(`${info.source}: ${q.id} is there twice`);
+    ids.add(q.id);
+    if (!bank.chapters[q.chapter]) throw new Error(`${info.source}: ${q.id} has unknown chapter ${q.chapter}`);
+    if (!q.prompt || !q.criteria?.length) throw new Error(`${info.source}: ${q.id} has no question or mark scheme`);
+  }
+}
+
+// Loads what changed, all or nothing. Returns the names of the files it loaded.
+export async function loadContent(pool) {
+  const files = [
+    ...PAPERS.map((p) => p.source),
+    REPORTS, // after the papers they are about
+    ...fs.readdirSync(seedDir).filter((f) => /-(notes|cards)\.json$/.test(f)).sort((a, b) => b.localeCompare(a)), // notes first
+  ];
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query("SELECT pg_advisory_xact_lock(hashtext('next-level-content'))"); // two servers starting together take turns
+    const known = new Map((await client.query('SELECT name, hash FROM content_files')).rows.map((r) => [r.name, r.hash]));
+    const subjectIds = {};
+    for (const [code, s] of Object.entries(SUBJECTS)) {
+      const { rows } = await client.query(
+        `INSERT INTO subjects (code, name, all_grades) VALUES ($1, $2, $3)
+         ON CONFLICT (code) DO UPDATE SET all_grades = EXCLUDED.all_grades RETURNING id`, [code, s.name, s.allGrades]);
+      subjectIds[code] = rows[0].id;
+    }
+    const loaded = [];
+    for (const name of files) {
+      const text = fs.readFileSync(path.join(seedDir, name), 'utf8');
+      const hash = crypto.createHash('sha256').update(`${VERSION}\n${text}`).digest('hex');
+      if (known.get(name) === hash) continue;
+      const data = JSON.parse(text);
+      const info = PAPERS.find((p) => p.source === name);
+      if (info) {
+        checkBank(info, data);
+        await upsertBank(client, { ...info, subjectId: subjectIds[info.subject] }, data);
+      } else if (name === REPORTS) {
+        await upsertReports(client, data);
+      } else {
+        // Chemistry cards wait until the Chemistry questions have been loaded.
+        if (!(await client.query('SELECT 1 FROM subjects WHERE code = $1', [data.subject_code])).rowCount) continue;
+        if (data.notes) await upsertNotes(client, data.subject_code, data.notes);
+        else await upsertCards(client, data.subject_code, data.cards);
+      }
+      await client.query(
+        `INSERT INTO content_files (name, hash) VALUES ($1, $2)
+         ON CONFLICT (name) DO UPDATE SET hash = EXCLUDED.hash, loaded_at = now()`, [name, hash]);
+      loaded.push(name);
+    }
+    await client.query('COMMIT');
+    return loaded;
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw err;
+  } finally {
+    client.release();
+  }
+}

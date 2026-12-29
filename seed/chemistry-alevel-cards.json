@@ -1,0 +1,1400 @@
+{
+ "subject_code": "9701",
+ "cards": [
+  {
+   "chapter": 1,
+   "front": "Nucleon number",
+   "back": "The total number of protons and neutrons in a nucleus.",
+   "term": true
+  },
+  {
+   "chapter": 1,
+   "front": "Isotopes",
+   "back": "Atoms of the same element with the same number of protons but different numbers of neutrons.",
+   "term": true
+  },
+  {
+   "chapter": 1,
+   "front": "Atomic orbital",
+   "back": "A region around the nucleus that can hold up to two electrons with opposite spins.",
+   "term": true
+  },
+  {
+   "chapter": 1,
+   "front": "Free radical",
+   "back": "A species with one or more unpaired electrons.",
+   "term": true
+  },
+  {
+   "chapter": 1,
+   "front": "First ionisation energy",
+   "back": "The energy needed to remove one electron from each atom in one mole of gaseous atoms, forming one mole of gaseous 1+ ions.",
+   "term": true
+  },
+  {
+   "chapter": 1,
+   "front": "Shielding",
+   "back": "The reduction of the attraction between the nucleus and outer electrons caused by inner electrons.",
+   "term": true
+  },
+  {
+   "chapter": 1,
+   "front": "Which four factors decide an ionisation energy?",
+   "back": "Nuclear charge, atomic radius, shielding, and spin-pair repulsion."
+  },
+  {
+   "chapter": 1,
+   "front": "Why is the first ionisation energy of aluminium lower than that of magnesium?",
+   "back": "The electron removed from Al is in a 3p sub-shell, which is higher in energy and further from the nucleus than 3s."
+  },
+  {
+   "chapter": 1,
+   "front": "Why is the first ionisation energy of oxygen lower than that of nitrogen?",
+   "back": "In oxygen one 2p orbital holds a pair of electrons, and their repulsion makes one easier to remove."
+  },
+  {
+   "chapter": 1,
+   "front": "Give the electronic configurations of Cr and Cu.",
+   "back": "Cr: [Ar] 3d⁵ 4s¹. Cu: [Ar] 3d¹⁰ 4s¹."
+  },
+  {
+   "chapter": 1,
+   "front": "Which electrons are lost first when a transition element forms an ion?",
+   "back": "The 4s electrons."
+  },
+  {
+   "chapter": 2,
+   "front": "Unified atomic mass unit",
+   "back": "One twelfth of the mass of a carbon-12 atom.",
+   "term": true
+  },
+  {
+   "chapter": 2,
+   "front": "Relative isotopic mass",
+   "back": "The mass of an atom of an isotope compared with 1/12 of the mass of an atom of carbon-12.",
+   "term": true
+  },
+  {
+   "chapter": 2,
+   "front": "Relative atomic mass",
+   "back": "The weighted average mass of the atoms of an element compared with 1/12 of the mass of an atom of carbon-12.",
+   "term": true
+  },
+  {
+   "chapter": 2,
+   "front": "Relative formula mass",
+   "back": "The sum of the relative atomic masses of all the atoms in a formula, compared with 1/12 of the mass of a carbon-12 atom.",
+   "term": true
+  },
+  {
+   "chapter": 2,
+   "front": "Mole",
+   "back": "The amount of substance containing 6.02 × 10²³ particles (the Avogadro constant).",
+   "term": true
+  },
+  {
+   "chapter": 2,
+   "front": "Empirical formula",
+   "back": "The simplest whole number ratio of the atoms of each element in a compound.",
+   "term": true
+  },
+  {
+   "chapter": 2,
+   "front": "Molecular formula",
+   "back": "The actual number of atoms of each element in a molecule.",
+   "term": true
+  },
+  {
+   "chapter": 2,
+   "front": "Limiting reagent",
+   "back": "The reactant that is completely used up and decides the amount of product.",
+   "term": true
+  },
+  {
+   "chapter": 2,
+   "front": "Water of crystallisation",
+   "back": "The fixed number of water molecules present in a hydrated crystal.",
+   "term": true
+  },
+  {
+   "chapter": 2,
+   "front": "What volume does one mole of gas occupy at room conditions?",
+   "back": "24.0 dm³."
+  },
+  {
+   "chapter": 2,
+   "front": "25.0 cm³ of 0.100 mol dm⁻³ NaOH: how many moles?",
+   "back": "0.100 × 25.0 ÷ 1000 = 2.50 × 10⁻³ mol."
+  },
+  {
+   "chapter": 2,
+   "front": "How should a final answer be rounded?",
+   "back": "To the smallest number of significant figures in the data used, and only at the end."
+  },
+  {
+   "chapter": 3,
+   "front": "Electronegativity",
+   "back": "The power of an atom to attract the shared electrons in a covalent bond to itself.",
+   "term": true
+  },
+  {
+   "chapter": 3,
+   "front": "Ionic bonding",
+   "back": "The electrostatic attraction between oppositely charged ions.",
+   "term": true
+  },
+  {
+   "chapter": 3,
+   "front": "Metallic bonding",
+   "back": "The electrostatic attraction between positive metal ions and delocalised electrons.",
+   "term": true
+  },
+  {
+   "chapter": 3,
+   "front": "Covalent bonding",
+   "back": "The electrostatic attraction between the nuclei of two atoms and a shared pair of electrons.",
+   "term": true
+  },
+  {
+   "chapter": 3,
+   "front": "Coordinate (dative covalent) bond",
+   "back": "A covalent bond in which both electrons come from the same atom.",
+   "term": true
+  },
+  {
+   "chapter": 3,
+   "front": "Sigma (σ) bond",
+   "back": "A bond formed by direct, end-on overlap of orbitals between the bonding atoms.",
+   "term": true
+  },
+  {
+   "chapter": 3,
+   "front": "Pi (π) bond",
+   "back": "A bond formed by sideways overlap of adjacent p orbitals above and below a σ bond.",
+   "term": true
+  },
+  {
+   "chapter": 3,
+   "front": "Bond energy",
+   "back": "The energy needed to break one mole of a particular covalent bond in the gaseous state.",
+   "term": true
+  },
+  {
+   "chapter": 3,
+   "front": "Bond length",
+   "back": "The distance between the nuclei of two covalently bonded atoms.",
+   "term": true
+  },
+  {
+   "chapter": 3,
+   "front": "Hydrogen bond",
+   "back": "A strong permanent dipole attraction between a hydrogen atom bonded to N, O or F and a lone pair on N, O or F.",
+   "term": true
+  },
+  {
+   "chapter": 3,
+   "front": "Instantaneous dipole–induced dipole forces",
+   "back": "Attractions caused by temporary dipoles from the movement of electrons; also called London dispersion forces.",
+   "term": true
+  },
+  {
+   "chapter": 3,
+   "front": "Polar molecule",
+   "back": "A molecule with an overall dipole because its bond dipoles do not cancel.",
+   "term": true
+  },
+  {
+   "chapter": 3,
+   "front": "Give the shape and bond angle of CH₄, NH₃ and H₂O.",
+   "back": "Tetrahedral 109.5°, pyramidal 107°, non-linear 104.5°."
+  },
+  {
+   "chapter": 3,
+   "front": "Give the shape and bond angle of BF₃, CO₂ and SF₆.",
+   "back": "Trigonal planar 120°, linear 180°, octahedral 90°."
+  },
+  {
+   "chapter": 3,
+   "front": "Why is ice less dense than water?",
+   "back": "Hydrogen bonds hold the molecules in an open lattice, further apart than in the liquid."
+  },
+  {
+   "chapter": 3,
+   "front": "Why does a lone pair make a bond angle smaller?",
+   "back": "Lone pairs repel more strongly than bonding pairs."
+  },
+  {
+   "chapter": 3,
+   "front": "Give the hybridisation of carbon in ethane, ethene and ethyne.",
+   "back": "sp³, sp² and sp."
+  },
+  {
+   "chapter": 4,
+   "front": "Ideal gas",
+   "back": "A gas whose particles have no volume and no forces between them, and whose collisions are elastic.",
+   "term": true
+  },
+  {
+   "chapter": 4,
+   "front": "Ideal gas equation",
+   "back": "pV = nRT, with p in Pa, V in m³ and T in K",
+   "term": true
+  },
+  {
+   "chapter": 4,
+   "front": "When does a real gas behave least like an ideal gas?",
+   "back": "At high pressure and low temperature."
+  },
+  {
+   "chapter": 4,
+   "front": "How do you change cm³ into m³?",
+   "back": "Divide by 1 000 000 (multiply by 10⁻⁶)."
+  },
+  {
+   "chapter": 4,
+   "front": "Name four types of lattice with an example of each.",
+   "back": "Giant ionic (NaCl), simple molecular (iodine, ice), giant molecular (diamond, graphite, SiO₂) and giant metallic (copper)."
+  },
+  {
+   "chapter": 5,
+   "front": "Standard conditions",
+   "back": "298 K and 101 kPa, with substances in their standard states.",
+   "term": true
+  },
+  {
+   "chapter": 5,
+   "front": "Standard enthalpy change of formation",
+   "back": "The enthalpy change when one mole of a compound is formed from its elements in their standard states.",
+   "term": true
+  },
+  {
+   "chapter": 5,
+   "front": "Standard enthalpy change of combustion",
+   "back": "The enthalpy change when one mole of a substance is burned completely in excess oxygen.",
+   "term": true
+  },
+  {
+   "chapter": 5,
+   "front": "Standard enthalpy change of neutralisation",
+   "back": "The enthalpy change when one mole of water is formed by the reaction of an acid with an alkali.",
+   "term": true
+  },
+  {
+   "chapter": 5,
+   "front": "Standard enthalpy change of reaction",
+   "back": "The enthalpy change when the amounts shown in the equation react under standard conditions.",
+   "term": true
+  },
+  {
+   "chapter": 5,
+   "front": "Activation energy",
+   "back": "The minimum energy that colliding particles need for a collision to be effective.",
+   "term": true
+  },
+  {
+   "chapter": 5,
+   "front": "Hess's law",
+   "back": "The total enthalpy change of a reaction does not depend on the route, if the start and end conditions are the same.",
+   "term": true
+  },
+  {
+   "chapter": 5,
+   "front": "How do you find ΔH from formation data?",
+   "back": "ΔH = sum of ΔHf (products) − sum of ΔHf (reactants)."
+  },
+  {
+   "chapter": 5,
+   "front": "How do you find ΔH from combustion data?",
+   "back": "ΔH = sum of ΔHc (reactants) − sum of ΔHc (products)."
+  },
+  {
+   "chapter": 5,
+   "front": "How do you find the heat change in solution?",
+   "back": "q = mcΔT, with m the mass of the solution and c = 4.18 J g⁻¹ K⁻¹; then ΔH = −q ÷ n."
+  },
+  {
+   "chapter": 5,
+   "front": "Why do average bond energies give approximate answers?",
+   "back": "They are averages over many molecules, and they apply only to gases."
+  },
+  {
+   "chapter": 6,
+   "front": "Oxidation",
+   "back": "Loss of electrons or an increase in oxidation number.",
+   "term": true
+  },
+  {
+   "chapter": 6,
+   "front": "Reduction",
+   "back": "Gain of electrons or a decrease in oxidation number.",
+   "term": true
+  },
+  {
+   "chapter": 6,
+   "front": "Oxidising agent",
+   "back": "A species that gains electrons and is reduced.",
+   "term": true
+  },
+  {
+   "chapter": 6,
+   "front": "Reducing agent",
+   "back": "A species that loses electrons and is oxidised.",
+   "term": true
+  },
+  {
+   "chapter": 6,
+   "front": "Disproportionation",
+   "back": "A reaction in which the same element is both oxidised and reduced.",
+   "term": true
+  },
+  {
+   "chapter": 6,
+   "front": "Oxidation number",
+   "back": "A number that shows how many electrons an atom has lost or gained compared with the element.",
+   "term": true
+  },
+  {
+   "chapter": 6,
+   "front": "What is the oxidation number of oxygen in H₂O₂?",
+   "back": "−1."
+  },
+  {
+   "chapter": 6,
+   "front": "What is the oxidation number of manganese in MnO₄⁻?",
+   "back": "+7."
+  },
+  {
+   "chapter": 6,
+   "front": "Chlorine reacts with cold dilute NaOH. Why is this disproportionation?",
+   "back": "Chlorine goes from 0 to −1 in NaCl and to +1 in NaClO."
+  },
+  {
+   "chapter": 7,
+   "front": "Dynamic equilibrium",
+   "back": "When the forward and reverse reactions happen at the same rate, so concentrations stay constant in a closed system.",
+   "term": true
+  },
+  {
+   "chapter": 7,
+   "front": "Le Chatelier's principle",
+   "back": "If a change is made to a system at equilibrium, the position of equilibrium moves to reduce that change.",
+   "term": true
+  },
+  {
+   "chapter": 7,
+   "front": "Partial pressure",
+   "back": "The pressure a gas in a mixture would have if it alone filled the container; mole fraction × total pressure.",
+   "term": true
+  },
+  {
+   "chapter": 7,
+   "front": "Brønsted–Lowry acid",
+   "back": "A proton donor.",
+   "term": true
+  },
+  {
+   "chapter": 7,
+   "front": "Brønsted–Lowry base",
+   "back": "A proton acceptor.",
+   "term": true
+  },
+  {
+   "chapter": 7,
+   "front": "Strong acid",
+   "back": "An acid that dissociates completely in aqueous solution.",
+   "term": true
+  },
+  {
+   "chapter": 7,
+   "front": "Weak acid",
+   "back": "An acid that dissociates partially in aqueous solution.",
+   "term": true
+  },
+  {
+   "chapter": 7,
+   "front": "Which change alters the value of Kc or Kp?",
+   "back": "Only a change in temperature."
+  },
+  {
+   "chapter": 7,
+   "front": "What does a catalyst do to an equilibrium?",
+   "back": "It speeds up both reactions equally. The position does not change."
+  },
+  {
+   "chapter": 7,
+   "front": "The forward reaction is exothermic. What does heating do to Kc?",
+   "back": "Kc decreases, because equilibrium moves to the left."
+  },
+  {
+   "chapter": 7,
+   "front": "Which conditions are used in the Haber process?",
+   "back": "About 450 °C, 200 atm and an iron catalyst."
+  },
+  {
+   "chapter": 8,
+   "front": "Rate of reaction",
+   "back": "The change in concentration of a reactant or product per unit time.",
+   "term": true
+  },
+  {
+   "chapter": 8,
+   "front": "Effective collision",
+   "back": "A collision with enough energy and the right orientation to cause a reaction.",
+   "term": true
+  },
+  {
+   "chapter": 8,
+   "front": "Boltzmann distribution",
+   "back": "A graph of the number of molecules against their energy at a given temperature.",
+   "term": true
+  },
+  {
+   "chapter": 8,
+   "front": "Catalyst",
+   "back": "A substance that increases the rate by giving a different mechanism with a lower activation energy, and is not used up.",
+   "term": true
+  },
+  {
+   "chapter": 8,
+   "front": "Homogeneous catalyst",
+   "back": "A catalyst in the same phase as the reactants.",
+   "term": true
+  },
+  {
+   "chapter": 8,
+   "front": "Heterogeneous catalyst",
+   "back": "A catalyst in a different phase from the reactants.",
+   "term": true
+  },
+  {
+   "chapter": 8,
+   "front": "How does the Boltzmann curve change at a higher temperature?",
+   "back": "The peak is lower and moves right; more molecules have at least the activation energy; the area stays the same."
+  },
+  {
+   "chapter": 8,
+   "front": "How is a catalyst shown on a Boltzmann curve?",
+   "back": "The line for the activation energy moves left. The curve does not change."
+  },
+  {
+   "chapter": 9,
+   "front": "Periodicity",
+   "back": "The repeating pattern of properties across each period.",
+   "term": true
+  },
+  {
+   "chapter": 9,
+   "front": "Amphoteric",
+   "back": "Able to react with both acids and bases.",
+   "term": true
+  },
+  {
+   "chapter": 9,
+   "front": "How does atomic radius change across Period 3?",
+   "back": "It decreases: nuclear charge rises while shielding stays about the same."
+  },
+  {
+   "chapter": 9,
+   "front": "Which Period 3 oxides are basic, amphoteric and acidic?",
+   "back": "Na₂O and MgO are basic, Al₂O₃ is amphoteric, SiO₂, P₄O₁₀, SO₂ and SO₃ are acidic."
+  },
+  {
+   "chapter": 9,
+   "front": "Which Period 3 chlorides form a neutral solution and which a strongly acidic one?",
+   "back": "NaCl is neutral (pH 7). SiCl₄ and PCl₅ hydrolyse to give pH about 1–2."
+  },
+  {
+   "chapter": 9,
+   "front": "Why does silicon have the highest melting point in Period 3?",
+   "back": "It is giant molecular, so many strong covalent bonds must be broken."
+  },
+  {
+   "chapter": 10,
+   "front": "Thermal decomposition",
+   "back": "Breaking down a compound by heating.",
+   "term": true
+  },
+  {
+   "chapter": 10,
+   "front": "How does the thermal stability of Group 2 carbonates and nitrates change down the group?",
+   "back": "It increases: the larger cation polarises the anion less."
+  },
+  {
+   "chapter": 10,
+   "front": "How does the solubility of Group 2 hydroxides change down the group?",
+   "back": "It increases."
+  },
+  {
+   "chapter": 10,
+   "front": "How does the solubility of Group 2 sulfates change down the group?",
+   "back": "It decreases."
+  },
+  {
+   "chapter": 10,
+   "front": "What forms when a Group 2 nitrate is heated?",
+   "back": "The metal oxide, nitrogen dioxide (brown gas) and oxygen."
+  },
+  {
+   "chapter": 11,
+   "front": "Volatility",
+   "back": "How easily a liquid turns into a gas.",
+   "term": true
+  },
+  {
+   "chapter": 11,
+   "front": "Why does volatility decrease down Group 17?",
+   "back": "The molecules have more electrons, so the instantaneous dipole–induced dipole forces are stronger."
+  },
+  {
+   "chapter": 11,
+   "front": "What colours are chlorine, bromine and iodine?",
+   "back": "Chlorine is a pale green gas, bromine a red-brown liquid and iodine a grey-black solid."
+  },
+  {
+   "chapter": 11,
+   "front": "Which halide ion is the strongest reducing agent?",
+   "back": "Iodide: its outer electron is lost most easily."
+  },
+  {
+   "chapter": 11,
+   "front": "What is seen when concentrated sulfuric acid is added to solid sodium iodide?",
+   "back": "Purple iodine vapour, a yellow solid (sulfur) and a smell of bad eggs (H₂S)."
+  },
+  {
+   "chapter": 11,
+   "front": "Why is chlorine added to drinking water?",
+   "back": "HOCl and ClO⁻ ions form, which kill bacteria."
+  },
+  {
+   "chapter": 11,
+   "front": "How does thermal stability of the hydrogen halides change down the group?",
+   "back": "It decreases, because the H–X bond gets weaker."
+  },
+  {
+   "chapter": 12,
+   "front": "Photochemical smog",
+   "back": "Haze formed when nitrogen oxides react with unburned hydrocarbons in sunlight, producing PAN.",
+   "term": true
+  },
+  {
+   "chapter": 12,
+   "front": "Why is nitrogen so unreactive?",
+   "back": "Its triple bond is very strong and the molecule is non-polar."
+  },
+  {
+   "chapter": 12,
+   "front": "How do nitrogen oxides help to form acid rain?",
+   "back": "NO₂ oxidises SO₂ to SO₃, and NO is turned back into NO₂ by oxygen, so it acts as a catalyst."
+  },
+  {
+   "chapter": 12,
+   "front": "How do you release ammonia from an ammonium salt?",
+   "back": "Warm it with a strong base such as NaOH(aq)."
+  },
+  {
+   "chapter": 12,
+   "front": "How are nitrogen oxides removed from car exhausts?",
+   "back": "A catalytic converter reduces them to nitrogen: 2NO + 2CO → N₂ + 2CO₂."
+  },
+  {
+   "chapter": 13,
+   "front": "Homologous series",
+   "back": "Compounds with the same functional group and general formula, each differing from the next by CH₂.",
+   "term": true
+  },
+  {
+   "chapter": 13,
+   "front": "Functional group",
+   "back": "The atom or group of atoms that gives a compound its typical reactions.",
+   "term": true
+  },
+  {
+   "chapter": 13,
+   "front": "Homolytic fission",
+   "back": "Breaking a covalent bond so that each atom takes one electron, forming free radicals.",
+   "term": true
+  },
+  {
+   "chapter": 13,
+   "front": "Heterolytic fission",
+   "back": "Breaking a covalent bond so that one atom takes both electrons, forming ions.",
+   "term": true
+  },
+  {
+   "chapter": 13,
+   "front": "Nucleophile",
+   "back": "A species that donates a pair of electrons.",
+   "term": true
+  },
+  {
+   "chapter": 13,
+   "front": "Electrophile",
+   "back": "A species that accepts a pair of electrons.",
+   "term": true
+  },
+  {
+   "chapter": 13,
+   "front": "Structural isomers",
+   "back": "Compounds with the same molecular formula but different structural formulae.",
+   "term": true
+  },
+  {
+   "chapter": 13,
+   "front": "Stereoisomers",
+   "back": "Compounds with the same structural formula but a different arrangement of atoms in space.",
+   "term": true
+  },
+  {
+   "chapter": 13,
+   "front": "Chiral centre",
+   "back": "A carbon atom bonded to four different atoms or groups.",
+   "term": true
+  },
+  {
+   "chapter": 13,
+   "front": "Enantiomers",
+   "back": "A pair of optical isomers that are mirror images and cannot be placed on each other.",
+   "term": true
+  },
+  {
+   "chapter": 13,
+   "front": "Addition reaction",
+   "back": "A reaction in which two molecules join to form one product.",
+   "term": true
+  },
+  {
+   "chapter": 13,
+   "front": "Elimination reaction",
+   "back": "A reaction in which a small molecule is removed from a larger one.",
+   "term": true
+  },
+  {
+   "chapter": 13,
+   "front": "Hydrolysis",
+   "back": "Breaking a compound with water, often helped by an acid or alkali.",
+   "term": true
+  },
+  {
+   "chapter": 13,
+   "front": "Condensation reaction",
+   "back": "Joining two molecules with the loss of a small molecule such as water.",
+   "term": true
+  },
+  {
+   "chapter": 13,
+   "front": "Which two things are needed for geometrical (cis/trans) isomerism?",
+   "back": "A C=C bond that cannot rotate, and two different groups on each of its carbon atoms."
+  },
+  {
+   "chapter": 13,
+   "front": "What does a curly arrow show?",
+   "back": "The movement of a pair of electrons."
+  },
+  {
+   "chapter": 14,
+   "front": "Free-radical substitution",
+   "back": "The reaction of an alkane with a halogen in ultraviolet light, by initiation, propagation and termination.",
+   "term": true
+  },
+  {
+   "chapter": 14,
+   "front": "Electrophilic addition",
+   "back": "The reaction in which an electrophile adds across a C=C bond.",
+   "term": true
+  },
+  {
+   "chapter": 14,
+   "front": "Markovnikov's rule",
+   "back": "When HX adds to an alkene, hydrogen joins the carbon that already has more hydrogen atoms, because the more stable carbocation forms.",
+   "term": true
+  },
+  {
+   "chapter": 14,
+   "front": "Carbocation",
+   "back": "An ion with a positively charged carbon atom.",
+   "term": true
+  },
+  {
+   "chapter": 14,
+   "front": "Cracking",
+   "back": "Breaking long alkanes into shorter alkanes and alkenes with heat and a catalyst such as Al₂O₃.",
+   "term": true
+  },
+  {
+   "chapter": 14,
+   "front": "Put carbocations in order of stability.",
+   "back": "Tertiary > secondary > primary, because alkyl groups push electrons towards the positive carbon."
+  },
+  {
+   "chapter": 14,
+   "front": "What forms when an alkene reacts with cold, dilute, acidified KMnO₄?",
+   "back": "A diol."
+  },
+  {
+   "chapter": 14,
+   "front": "What forms when an alkene reacts with hot, concentrated, acidified KMnO₄?",
+   "back": "The C=C bond breaks, giving ketones, carboxylic acids or CO₂."
+  },
+  {
+   "chapter": 14,
+   "front": "Why are alkanes unreactive?",
+   "back": "Their C–C and C–H bonds are strong and almost non-polar."
+  },
+  {
+   "chapter": 15,
+   "front": "Nucleophilic substitution",
+   "back": "A reaction in which a nucleophile replaces an atom or group, such as the halogen in a halogenoalkane.",
+   "term": true
+  },
+  {
+   "chapter": 15,
+   "front": "SN1 mechanism",
+   "back": "A two-step substitution through a carbocation, typical of tertiary halogenoalkanes.",
+   "term": true
+  },
+  {
+   "chapter": 15,
+   "front": "SN2 mechanism",
+   "back": "A one-step substitution in which the nucleophile attacks as the halogen leaves, typical of primary halogenoalkanes.",
+   "term": true
+  },
+  {
+   "chapter": 15,
+   "front": "What forms when a halogenoalkane is heated with NaOH in water, and in ethanol?",
+   "back": "In water an alcohol (substitution); in ethanol an alkene (elimination)."
+  },
+  {
+   "chapter": 15,
+   "front": "Which halogenoalkane reacts fastest with aqueous silver nitrate in ethanol?",
+   "back": "The iodoalkane: the C–I bond is weakest. A yellow precipitate forms."
+  },
+  {
+   "chapter": 15,
+   "front": "What does KCN in ethanol do to a halogenoalkane?",
+   "back": "It forms a nitrile, adding one carbon to the chain."
+  },
+  {
+   "chapter": 16,
+   "front": "Primary alcohol",
+   "back": "An alcohol whose C–OH carbon is bonded to one other carbon atom (or none).",
+   "term": true
+  },
+  {
+   "chapter": 16,
+   "front": "Secondary alcohol",
+   "back": "An alcohol whose C–OH carbon is bonded to two other carbon atoms.",
+   "term": true
+  },
+  {
+   "chapter": 16,
+   "front": "Tertiary alcohol",
+   "back": "An alcohol whose C–OH carbon is bonded to three other carbon atoms.",
+   "term": true
+  },
+  {
+   "chapter": 16,
+   "front": "How do you oxidise a primary alcohol to an aldehyde, and to an acid?",
+   "back": "Acidified K₂Cr₂O₇: distil at once for the aldehyde; heat under reflux with excess for the acid."
+  },
+  {
+   "chapter": 16,
+   "front": "What happens when a tertiary alcohol is warmed with acidified K₂Cr₂O₇?",
+   "back": "No reaction: it stays orange."
+  },
+  {
+   "chapter": 16,
+   "front": "Which alcohols give the iodoform test?",
+   "back": "Those with a CH₃CH(OH)– group, such as ethanol and propan-2-ol."
+  },
+  {
+   "chapter": 16,
+   "front": "How do you dehydrate an alcohol to an alkene?",
+   "back": "Pass the vapour over heated Al₂O₃, or heat with concentrated acid."
+  },
+  {
+   "chapter": 17,
+   "front": "Aldehyde",
+   "back": "A compound with a –CHO group at the end of the chain.",
+   "term": true
+  },
+  {
+   "chapter": 17,
+   "front": "Ketone",
+   "back": "A compound with a C=O group bonded to two carbon atoms.",
+   "term": true
+  },
+  {
+   "chapter": 17,
+   "front": "Nucleophilic addition",
+   "back": "The reaction in which a nucleophile such as CN⁻ adds to the C=O group of an aldehyde or ketone.",
+   "term": true
+  },
+  {
+   "chapter": 17,
+   "front": "Which reagent reduces aldehydes and ketones?",
+   "back": "NaBH₄ or LiAlH₄. Aldehydes give primary alcohols, ketones give secondary alcohols."
+  },
+  {
+   "chapter": 17,
+   "front": "Which test shows any carbonyl compound?",
+   "back": "2,4-DNPH gives an orange precipitate."
+  },
+  {
+   "chapter": 17,
+   "front": "Which tests tell an aldehyde from a ketone?",
+   "back": "Tollens' reagent (silver mirror) and Fehling's reagent (red precipitate) react only with aldehydes."
+  },
+  {
+   "chapter": 17,
+   "front": "Which carbonyl compounds give the iodoform test?",
+   "back": "Those with a CH₃CO– group, such as ethanal and propanone."
+  },
+  {
+   "chapter": 18,
+   "front": "Ester",
+   "back": "A compound with a –COO– group, made from an acid and an alcohol.",
+   "term": true
+  },
+  {
+   "chapter": 18,
+   "front": "How is a carboxylic acid made from a nitrile?",
+   "back": "Heat with dilute acid, or with dilute alkali and then acidify."
+  },
+  {
+   "chapter": 18,
+   "front": "What reduces a carboxylic acid to a primary alcohol?",
+   "back": "LiAlH₄ in dry ether."
+  },
+  {
+   "chapter": 18,
+   "front": "What are the products of alkaline hydrolysis of an ester?",
+   "back": "The salt of the carboxylic acid and an alcohol."
+  },
+  {
+   "chapter": 19,
+   "front": "Amine",
+   "back": "A compound in which one or more hydrogen atoms of ammonia are replaced by carbon groups.",
+   "term": true
+  },
+  {
+   "chapter": 19,
+   "front": "Nitrile",
+   "back": "A compound with a –CN group.",
+   "term": true
+  },
+  {
+   "chapter": 19,
+   "front": "How do you make a primary amine from a halogenoalkane?",
+   "back": "Heat it with excess ammonia in ethanol under pressure."
+  },
+  {
+   "chapter": 19,
+   "front": "How is a hydroxynitrile made?",
+   "back": "React an aldehyde or ketone with HCN, with KCN as catalyst."
+  },
+  {
+   "chapter": 20,
+   "front": "Addition polymerisation",
+   "back": "Joining many alkene molecules into a long chain with no other product.",
+   "term": true
+  },
+  {
+   "chapter": 20,
+   "front": "Repeat unit",
+   "back": "The smallest part of a polymer that repeats along the chain.",
+   "term": true
+  },
+  {
+   "chapter": 20,
+   "front": "Why are poly(alkenes) hard to dispose of?",
+   "back": "They are non-biodegradable, and burning them can release harmful gases such as HCl from PVC."
+  },
+  {
+   "chapter": 21,
+   "front": "Synthetic route",
+   "back": "A series of steps that turns a starting material into a target molecule.",
+   "term": true
+  },
+  {
+   "chapter": 21,
+   "front": "How do you add one carbon atom to a chain?",
+   "back": "Use CN⁻: with a halogenoalkane it forms a nitrile, with a carbonyl compound a hydroxynitrile."
+  },
+  {
+   "chapter": 22,
+   "front": "Infrared spectroscopy",
+   "back": "A method that finds functional groups from the frequencies of infrared radiation that bonds absorb.",
+   "term": true
+  },
+  {
+   "chapter": 22,
+   "front": "Mass spectrometry",
+   "back": "A method that finds relative masses by separating ions by their m/e values.",
+   "term": true
+  },
+  {
+   "chapter": 22,
+   "front": "Molecular ion peak",
+   "back": "The peak for the whole molecule that has lost one electron; it gives the relative molecular mass.",
+   "term": true
+  },
+  {
+   "chapter": 22,
+   "front": "Fragment",
+   "back": "A smaller ion formed when the molecular ion breaks up.",
+   "term": true
+  },
+  {
+   "chapter": 22,
+   "front": "What does an M+2 peak the same height as M show?",
+   "back": "One bromine atom. If M+2 is one third of M, there is one chlorine atom."
+  },
+  {
+   "chapter": 22,
+   "front": "How is the number of carbon atoms found from the M+1 peak?",
+   "back": "n = 100 × height of M+1 ÷ (1.1 × height of M)."
+  },
+  {
+   "chapter": 22,
+   "front": "Which infrared absorption shows a C=O group?",
+   "back": "A strong, sharp peak at about 1640–1750 cm⁻¹."
+  },
+  {
+   "chapter": 23,
+   "front": "Lattice energy",
+   "back": "The enthalpy change when one mole of an ionic compound is formed from its gaseous ions.",
+   "term": true
+  },
+  {
+   "chapter": 23,
+   "front": "Enthalpy change of atomisation",
+   "back": "The enthalpy change when one mole of gaseous atoms is formed from the element in its standard state.",
+   "term": true
+  },
+  {
+   "chapter": 23,
+   "front": "First electron affinity",
+   "back": "The enthalpy change when one mole of electrons is added to one mole of gaseous atoms to form one mole of gaseous 1− ions.",
+   "term": true
+  },
+  {
+   "chapter": 23,
+   "front": "Enthalpy change of hydration",
+   "back": "The enthalpy change when one mole of gaseous ions dissolves in water to form an infinitely dilute solution.",
+   "term": true
+  },
+  {
+   "chapter": 23,
+   "front": "Enthalpy change of solution",
+   "back": "The enthalpy change when one mole of a solute dissolves in water to form an infinitely dilute solution.",
+   "term": true
+  },
+  {
+   "chapter": 23,
+   "front": "Entropy",
+   "back": "The number of possible arrangements of the particles and their energy in a system.",
+   "term": true
+  },
+  {
+   "chapter": 23,
+   "front": "Gibbs equation",
+   "back": "ΔG = ΔH − TΔS; a reaction is feasible when ΔG is zero or negative.",
+   "term": true
+  },
+  {
+   "chapter": 23,
+   "front": "Which factors make a lattice energy more exothermic?",
+   "back": "Higher ionic charge and smaller ionic radius."
+  },
+  {
+   "chapter": 23,
+   "front": "Which units must match in the Gibbs equation?",
+   "back": "ΔH in kJ mol⁻¹ and ΔS in kJ K⁻¹ mol⁻¹: divide ΔS by 1000."
+  },
+  {
+   "chapter": 23,
+   "front": "Why does entropy rise when a solid turns into a gas?",
+   "back": "The particles can be arranged in many more ways."
+  },
+  {
+   "chapter": 24,
+   "front": "Standard electrode potential",
+   "back": "The voltage of a half-cell compared with the standard hydrogen electrode under standard conditions.",
+   "term": true
+  },
+  {
+   "chapter": 24,
+   "front": "Standard cell potential",
+   "back": "The difference between the standard electrode potentials of two half-cells.",
+   "term": true
+  },
+  {
+   "chapter": 24,
+   "front": "Faraday constant",
+   "back": "The charge on one mole of electrons, 9.65 × 10⁴ C mol⁻¹.",
+   "term": true
+  },
+  {
+   "chapter": 24,
+   "front": "Nernst equation",
+   "back": "E = E° + (0.059 ÷ z) log([oxidised species] ÷ [reduced species]) at 298 K.",
+   "term": true
+  },
+  {
+   "chapter": 24,
+   "front": "How do you calculate a standard cell potential?",
+   "back": "E°cell = E° (reduction half-cell) − E° (oxidation half-cell)."
+  },
+  {
+   "chapter": 24,
+   "front": "How is ΔG° linked to E°cell?",
+   "back": "ΔG° = −nE°cellF. A positive E°cell means the reaction is feasible."
+  },
+  {
+   "chapter": 24,
+   "front": "How do you find the charge passed in electrolysis?",
+   "back": "Q = It, with time in seconds."
+  },
+  {
+   "chapter": 25,
+   "front": "PH",
+   "back": "−log₁₀[H⁺(aq)].",
+   "term": true
+  },
+  {
+   "chapter": 25,
+   "front": "Ka",
+   "back": "The acid dissociation constant, [H⁺][A⁻] ÷ [HA].",
+   "term": true
+  },
+  {
+   "chapter": 25,
+   "front": "Kw",
+   "back": "The ionic product of water, [H⁺][OH⁻], equal to 1.00 × 10⁻¹⁴ mol² dm⁻⁶ at 298 K.",
+   "term": true
+  },
+  {
+   "chapter": 25,
+   "front": "Buffer solution",
+   "back": "A solution that resists changes in pH when small amounts of acid or alkali are added.",
+   "term": true
+  },
+  {
+   "chapter": 25,
+   "front": "Solubility product (Ksp)",
+   "back": "The product of the concentrations of the ions in a saturated solution, each raised to its power in the equation.",
+   "term": true
+  },
+  {
+   "chapter": 25,
+   "front": "Common ion effect",
+   "back": "The fall in solubility of a salt when a soluble compound with one of the same ions is added.",
+   "term": true
+  },
+  {
+   "chapter": 25,
+   "front": "Partition coefficient (Kpc)",
+   "back": "The ratio of the concentrations of a solute in two immiscible solvents at equilibrium.",
+   "term": true
+  },
+  {
+   "chapter": 25,
+   "front": "Conjugate acid–base pair",
+   "back": "An acid and a base that differ by one proton.",
+   "term": true
+  },
+  {
+   "chapter": 25,
+   "front": "How do you find [H⁺] for a weak acid?",
+   "back": "[H⁺] = √(Ka × [HA])."
+  },
+  {
+   "chapter": 25,
+   "front": "How does an ethanoic acid buffer deal with added H⁺?",
+   "back": "CH₃COO⁻ ions react with it: CH₃COO⁻ + H⁺ → CH₃COOH."
+  },
+  {
+   "chapter": 25,
+   "front": "Name the buffer in blood.",
+   "back": "HCO₃⁻ with CO₂ (H₂CO₃)."
+  },
+  {
+   "chapter": 26,
+   "front": "Rate equation",
+   "back": "Rate = k[A]ᵐ[B]ⁿ, found only from experiments.",
+   "term": true
+  },
+  {
+   "chapter": 26,
+   "front": "Order of reaction",
+   "back": "The power to which the concentration of a reactant is raised in the rate equation.",
+   "term": true
+  },
+  {
+   "chapter": 26,
+   "front": "Half-life",
+   "back": "The time for the concentration of a reactant to fall to half its value.",
+   "term": true
+  },
+  {
+   "chapter": 26,
+   "front": "Rate-determining step",
+   "back": "The slowest step of a reaction mechanism.",
+   "term": true
+  },
+  {
+   "chapter": 26,
+   "front": "Intermediate",
+   "back": "A species that is formed in one step and used up in a later step.",
+   "term": true
+  },
+  {
+   "chapter": 26,
+   "front": "How does half-life show a first order reaction?",
+   "back": "The half-life is constant. Then k = 0.693 ÷ t½."
+  },
+  {
+   "chapter": 26,
+   "front": "Doubling a concentration makes the rate four times faster. What is the order?",
+   "back": "Second order."
+  },
+  {
+   "chapter": 26,
+   "front": "What does a higher temperature do to the rate constant?",
+   "back": "It increases it."
+  },
+  {
+   "chapter": 28,
+   "front": "Transition element",
+   "back": "A d-block element that forms one or more stable ions with incomplete d orbitals.",
+   "term": true
+  },
+  {
+   "chapter": 28,
+   "front": "Ligand",
+   "back": "A species with a lone pair that forms a dative covalent bond to a central metal atom or ion.",
+   "term": true
+  },
+  {
+   "chapter": 28,
+   "front": "Complex",
+   "back": "A central metal atom or ion surrounded by one or more ligands.",
+   "term": true
+  },
+  {
+   "chapter": 28,
+   "front": "Coordination number",
+   "back": "The number of coordinate bonds from ligands to the central metal atom or ion.",
+   "term": true
+  },
+  {
+   "chapter": 28,
+   "front": "Degenerate orbitals",
+   "back": "Orbitals that have the same energy.",
+   "term": true
+  },
+  {
+   "chapter": 28,
+   "front": "Bidentate ligand",
+   "back": "A ligand that forms two coordinate bonds, such as 1,2-diaminoethane or ethanedioate.",
+   "term": true
+  },
+  {
+   "chapter": 28,
+   "front": "Stability constant (Kstab)",
+   "back": "The equilibrium constant for the formation of a complex ion in a solvent from its parts.",
+   "term": true
+  },
+  {
+   "chapter": 28,
+   "front": "Why are transition element complexes coloured?",
+   "back": "Ligands split the d orbitals into two sets; an electron absorbs visible light to move up, and the complementary colour is seen."
+  },
+  {
+   "chapter": 28,
+   "front": "Why is zinc not a transition element?",
+   "back": "Its only ion, Zn²⁺, has a full d sub-shell (3d¹⁰)."
+  },
+  {
+   "chapter": 28,
+   "front": "What is seen when excess ammonia is added to aqueous copper(II) ions?",
+   "back": "A pale blue precipitate, then a deep blue solution."
+  },
+  {
+   "chapter": 28,
+   "front": "What colour is [CuCl₄]²⁻?",
+   "back": "Yellow. Concentrated HCl turns blue copper(II) solution yellow-green."
+  },
+  {
+   "chapter": 29,
+   "front": "Arene",
+   "back": "A hydrocarbon that contains a benzene ring.",
+   "term": true
+  },
+  {
+   "chapter": 29,
+   "front": "Racemic mixture",
+   "back": "A mixture of equal amounts of the two enantiomers, with no effect on plane-polarised light.",
+   "term": true
+  },
+  {
+   "chapter": 29,
+   "front": "Why may a drug be made as one enantiomer only?",
+   "back": "Enantiomers can act differently in the body: the other may be inactive or harmful."
+  },
+  {
+   "chapter": 30,
+   "front": "Electrophilic substitution",
+   "back": "The reaction in which an electrophile replaces a hydrogen atom on a benzene ring.",
+   "term": true
+  },
+  {
+   "chapter": 30,
+   "front": "Delocalised electrons",
+   "back": "Electrons that are spread over several atoms, as in the π system of benzene.",
+   "term": true
+  },
+  {
+   "chapter": 30,
+   "front": "How is benzene nitrated?",
+   "back": "Concentrated HNO₃ and concentrated H₂SO₄ at 25–60 °C; the electrophile is NO₂⁺."
+  },
+  {
+   "chapter": 30,
+   "front": "Why does benzene prefer substitution to addition?",
+   "back": "Substitution keeps the stable delocalised π system."
+  },
+  {
+   "chapter": 30,
+   "front": "What catalyst is needed to chlorinate benzene?",
+   "back": "AlCl₃ (or FeCl₃), without water."
+  },
+  {
+   "chapter": 32,
+   "front": "Phenol",
+   "back": "A compound in which an –OH group is bonded directly to a benzene ring.",
+   "term": true
+  },
+  {
+   "chapter": 32,
+   "front": "What is seen when bromine water is added to phenol?",
+   "back": "The orange colour goes and a white precipitate (2,4,6-tribromophenol) forms."
+  },
+  {
+   "chapter": 32,
+   "front": "Why is phenol more acidic than ethanol?",
+   "back": "The phenoxide ion is stabilised because its negative charge spreads into the ring."
+  },
+  {
+   "chapter": 33,
+   "front": "Acyl chloride",
+   "back": "A compound with a –COCl group.",
+   "term": true
+  },
+  {
+   "chapter": 33,
+   "front": "What forms when an acyl chloride reacts with water, an alcohol, and ammonia?",
+   "back": "A carboxylic acid, an ester and an amide, each with HCl."
+  },
+  {
+   "chapter": 33,
+   "front": "Why is chloroethanoic acid stronger than ethanoic acid?",
+   "back": "The electronegative chlorine draws electrons away and stabilises the anion."
+  },
+  {
+   "chapter": 34,
+   "front": "Amide",
+   "back": "A compound with a –CONH₂, –CONHR or –CONR₂ group.",
+   "term": true
+  },
+  {
+   "chapter": 34,
+   "front": "Amino acid",
+   "back": "A compound with both an –NH₂ and a –COOH group.",
+   "term": true
+  },
+  {
+   "chapter": 34,
+   "front": "Zwitterion",
+   "back": "A molecule with both a positive and a negative charge but no overall charge.",
+   "term": true
+  },
+  {
+   "chapter": 34,
+   "front": "Isoelectric point",
+   "back": "The pH at which an amino acid has no overall charge.",
+   "term": true
+  },
+  {
+   "chapter": 34,
+   "front": "Peptide bond",
+   "back": "The amide link formed between two amino acids.",
+   "term": true
+  },
+  {
+   "chapter": 34,
+   "front": "Why is phenylamine a weaker base than ethylamine?",
+   "back": "The lone pair on nitrogen is drawn into the benzene ring, so it accepts a proton less easily."
+  },
+  {
+   "chapter": 34,
+   "front": "How is an azo dye made?",
+   "back": "Phenylamine reacts with HNO₂ below 10 °C to give a diazonium ion, which couples with alkaline phenol."
+  },
+  {
+   "chapter": 34,
+   "front": "Which way does an amino acid move in electrophoresis above its isoelectric point?",
+   "back": "Towards the positive electrode, because it is negatively charged."
+  },
+  {
+   "chapter": 35,
+   "front": "Condensation polymerisation",
+   "back": "Joining monomers into a polymer with the loss of a small molecule such as H₂O or HCl.",
+   "term": true
+  },
+  {
+   "chapter": 35,
+   "front": "Which polymers can be broken down by hydrolysis?",
+   "back": "Polyesters and polyamides. Poly(alkenes) cannot."
+  },
+  {
+   "chapter": 37,
+   "front": "Chemical shift (δ)",
+   "back": "The position of an NMR signal compared with tetramethylsilane (TMS), in ppm.",
+   "term": true
+  },
+  {
+   "chapter": 37,
+   "front": "N + 1 rule",
+   "back": "A signal is split into n + 1 peaks by n protons on the neighbouring carbon atoms.",
+   "term": true
+  },
+  {
+   "chapter": 37,
+   "front": "Retention time",
+   "back": "The time a component takes to pass through a gas chromatography column.",
+   "term": true
+  },
+  {
+   "chapter": 37,
+   "front": "Rf value",
+   "back": "Distance moved by a spot divided by distance moved by the solvent front.",
+   "term": true
+  },
+  {
+   "chapter": 37,
+   "front": "Why is TMS used as a standard in NMR?",
+   "back": "It gives one strong signal away from most others, is unreactive and is easy to remove."
+  },
+  {
+   "chapter": 37,
+   "front": "Why is D₂O added to a proton NMR sample?",
+   "back": "Peaks from O–H and N–H protons disappear, so they can be identified."
+  },
+  {
+   "chapter": 37,
+   "front": "Why are deuterated solvents such as CDCl₃ used?",
+   "back": "They give no proton signal that would hide those of the sample."
+  }
+ ]
+}

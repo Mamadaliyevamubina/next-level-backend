@@ -14,9 +14,9 @@ src/routes/       One file per part of the API (auth, teacher, admin, practice, 
 src/              Shared code: database, login checks, AI marking, saving answers, statistics
 db/schema.sql     Tables and views. Runs by itself at every start, and is safe to run again
 scripts/          Commands you run yourself (see package.json); shared code in scripts/lib/
-seed/             Question banks loaded by db:setup, and the Business notes and flashcards
+seed/             Question banks loaded by db:setup, and the revision notes and flashcards
 test/             Checks against a local test database
-tools/            Scripts that built the Business seed files, and a pretend AI for testing
+tools/            A pretend AI for testing
 ```
 
 **Publishing:** merging into `main` updates the live server by itself (Coolify). Never put student names, DIS numbers or passwords in this repository: it is public.
@@ -70,6 +70,11 @@ Nobody can change their own role or status through the admin API, so a super adm
 | `seed/chemistry-alevel-paper3.json` | A Level Chemistry 9701 Paper 3 – Advanced Practical Skills (AS) (paper number 43) | 615 |
 | `seed/chemistry-alevel-paper4.json` | A Level Chemistry 9701 Paper 4 – A Level Structured Questions (paper number 44) | 1,425 |
 | `seed/chemistry-alevel-paper5.json` | A Level Chemistry 9701 Paper 5 – Planning, Analysis and Evaluation (paper number 45) | 551 |
+| `seed/business-paper1.json` | AS Level Business 9609 Paper 1 (paper number 61) | 452 |
+| `seed/business-paper2.json` | AS Level Business 9609 Paper 2, with case studies (paper number 62) | 467 |
+| `seed/business-practice.json` | Business topic practice written by the school (paper number 63) | 41 |
+| `seed/economics-paper1.json` | AS Level Economics 9708 Paper 1 – Multiple Choice (paper number 71) | 1,256 |
+| `seed/economics-paper2.json` | AS Level Economics 9708 Paper 2 – Data Response and Essays (paper number 72) | 461 |
 
 Every IGCSE and A Level Chemistry question comes from an official Cambridge (CAIE) question paper and its published mark scheme, Feb/March 2023 to May/June 2026. A Level Chemistry topics follow the 9701 syllabus (1–22 AS Level, 23–37 A Level). `db:setup` checks this before loading: it stops if a seed file contains a paper that is not a Cambridge paper of that syllabus.
 
@@ -202,7 +207,7 @@ ORDER BY u.name, q.paper;
 
 Each subject can have a topic notes page per chapter and a set of flashcards. Notes are Markdown (`notes` table); flashcards are question and answer pairs reviewed with spaced repetition (`cards` and `card_progress` tables: boxes 1 to 5, knowing a card moves it up a box and it comes back after 1, 3, 7 and 21 days (boxes 2 to 5); not knowing it sends it back to box 1, to be seen again straight away). Students only see the notes and cards of their own subjects, and teachers can edit a note in the app (`PUT /api/notes/:subject/:chapter`).
 
-Notes and cards are loaded from JSON files in `seed/`: `npm run seed:business` loads everything for Business 9609, and `npm run seed:notes -- seed/some-notes.json` loads any other file with the same shape. The loaders never overwrite a note a teacher has edited in the app. The generator for the Business notes is `tools/build_business_notes.py`. Be aware that those notes are summaries built from the question bank and the syllabus outline, so a teacher should read and improve them.
+The Business and Economics papers and all notes and cards (`seed/*-notes.json`, `seed/*-cards.json`), with the examiner reports for those two subjects, load by themselves: `src/content.js` runs at every start and loads only the files that changed. `npm run seed:content` does the same by hand. A note a teacher has edited in the app is never overwritten. The files are built in the Next-Level repo (`tools/as-papers`).
 
 ## API
 
@@ -238,6 +243,7 @@ All routes except `/api/catalog`, `/api/auth/register`, `/api/auth/login`, `/api
 | POST | `/api/account/pin` | Student: change own PIN `{ current, next }` |
 | DELETE | `/api/teacher/students/:id/pin` | Teacher: reset a forgotten PIN |
 | GET, POST | `/api/admin/roster` | Super admin: replace every account with the school list |
+| POST | `/api/admin/roster/teacher` | Super admin: give whole classes a teacher for one more subject |
 | GET | `/api/admin/overview` | Admin: accounts by role and status, weekly activity, assignment counts |
 | GET | `/api/admin/users` | Admin: every account; filters `role`, `status`, `search`. Each row has `can_manage` |
 | POST | `/api/admin/users` | Admin: create `{ role, name, username, email?, password, subjects? (teacher), subject_id, teacher_id, class_name (student) }` |
