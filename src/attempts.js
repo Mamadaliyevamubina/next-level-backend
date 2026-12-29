@@ -22,13 +22,13 @@ export async function saveSelfMarked(req, res, question, assignmentId = null) {
 }
 
 // The AI marks the answer against the mark scheme: { answer } → { correct, attempt }.
-// The teacher's feedback is saved with the attempt. The student gets the mark and a hint only, not the points
+// The teacher's feedback is saved with the attempt. The student gets the mark and notes on the answer, not the points
 // they missed, so the answer is not given away.
 export async function checkWithAi(req, res, question, assignmentId = null) {
   const answer = answerText(req.body);
   if (!answer.trim()) return res.status(400).json({ error: 'Write your answer first.' });
   // A–D questions are marked without the AI, so they do not use up the student's checks.
-  if (!isLetterQuestion(question) && !underLimit(req.userId)) return res.status(429).json({ error: 'You have checked a lot of answers in a short time. Wait a few minutes and try again.' });
+  if (!isLetterQuestion(question) && !underLimit(req.userId)) return res.status(429).json({ error: 'You have checked a lot of answers today. Wait a while and try again.' });
   let result;
   try {
     result = await markAnswer(question, answer);

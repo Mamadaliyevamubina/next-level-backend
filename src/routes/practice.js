@@ -6,6 +6,7 @@ import { visiblePapers } from '../scope.js';
 import { examinerReport } from '../examiner.js';
 import { MARKING_COLUMNS, aiEnabled, isLetterQuestion } from '../ai.js';
 import { checkWithAi, saveSelfMarked } from '../attempts.js';
+import { explain } from '../explain.js';
 
 const router = Router();
 router.use(requireAuth, requireApproved);
@@ -204,6 +205,14 @@ router.post('/questions/:id/check', wrap(async (req, res) => {
   const question = rows[0];
   if (!question) return res.status(404).json({ error: 'Question not found.' });
   return checkWithAi(req, res, question);
+}));
+
+// Why one option of a multiple-choice question is right or wrong: ?letter=B → { why } (null when there is no explanation).
+router.get('/questions/:id/explain', wrap(async (req, res) => {
+  const { rows: [q] } = await query('SELECT id, prompt, context_note, answer_type, final_answer FROM questions WHERE id = $1 AND paper = ANY($2)', [req.params.id, req.papers]);
+  if (!q || !isLetterQuestion(q)) return res.status(404).json({ error: 'Question not found.' });
+  if (!/^[A-D]$/.test(req.query.letter)) return res.status(400).json({ error: 'Choose A, B, C or D.' });
+  return res.json({ why: await explain(q, req.query.letter) });
 }));
 
 router.put('/questions/:id/bookmark', wrap(async (req, res) => {
