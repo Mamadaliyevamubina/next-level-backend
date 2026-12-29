@@ -1,5 +1,5 @@
-// Creates the database (if missing), creates the tables, and loads every question from seed/ (the list is in PAPERS below;
-// Business has its own script, seed-business.js).
+// Creates the database (if missing), creates the tables, and loads the Computer Science, Chemistry and Biology questions from
+// seed/ (the list is in PAPERS below). Business, Economics, notes and flashcards are loaded by src/content.js.
 // Run with: npm run db:setup
 import fs from 'node:fs';
 import path from 'node:path';
@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 import 'dotenv/config';
 import { upsertBank } from './lib/bank.js';
+import { upsertReports } from './lib/reports.js';
 import { run } from './lib/run.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -21,7 +22,7 @@ const SUBJECTS = {
 };
 
 // number: internal paper id, different for every subject so that papers never clash. 9618: 1–4, 0478: 11–12,
-// 0620: 21–26, 9701: 41–45, 9700: 51–55 (and Business 9609: 61–63).
+// 0620: 21–26, 9701: 41–45, 9700: 51–55. In src/content.js: Business 61–63, Economics 71–72.
 const PAPERS = [
   { number: 1, subject: '9618', label: 'Paper 1', title: 'Theory Fundamentals', description: 'AS Level theory: data representation, hardware, networks, security, databases.', source: 'alevel-paper1.json' },
   { number: 2, subject: '9618', label: 'Paper 2', title: 'Fundamental Problem-solving and Programming Skills', description: 'AS Level pseudocode, algorithms and program design.', source: 'alevel-paper2.json' },
@@ -80,29 +81,12 @@ async function ensureDatabase(url) {
   await client.end();
 }
 
-// Cambridge examiner reports (seed/examiner-reports.json, built with tools/examiner in Next-Level):
-// replaced in full each time, only for exam papers that exist in the database.
+// Cambridge examiner reports (seed/examiner-reports.json, built with tools/examiner in Next-Level).
 async function loadExaminerReports(client) {
   const file = path.join(seedDir, 'examiner-reports.json');
   if (!fs.existsSync(file)) return;
-  const reports = JSON.parse(fs.readFileSync(file, 'utf8'));
-  const { rows } = await client.query('SELECT code FROM exam_papers');
-  const known = new Set(rows.map((r) => r.code));
-  const list = Object.entries(reports).filter(([code]) => known.has(code));
-  await client.query('DELETE FROM examiner_reports');
-  const col = (fn) => list.map(fn);
-  await client.query(
-    `INSERT INTO examiner_reports (exam_code, title, key_messages, general, url)
-     SELECT * FROM unnest($1::text[], $2::text[], $3::text[], $4::text[], $5::text[])`,
-    [col(([c]) => c), col(([, r]) => r.title || ''), col(([, r]) => r.key_messages || ''), col(([, r]) => r.general || ''), col(([, r]) => r.url || '')],
-  );
-  const comments = list.flatMap(([code, r]) => Object.entries(r.questions || {}).map(([label, text]) => [code, label, text]));
-  await client.query(
-    `INSERT INTO examiner_comments (exam_code, label, comment)
-     SELECT * FROM unnest($1::text[], $2::text[], $3::text[])`,
-    [comments.map((c) => c[0]), comments.map((c) => c[1]), comments.map((c) => c[2])],
-  );
-  console.log(`Examiner reports: ${list.length} papers, ${comments.length} question comments`);
+  const { papers, comments } = await upsertReports(client, JSON.parse(fs.readFileSync(file, 'utf8')));
+  console.log(`Examiner reports: ${papers} papers, ${comments} question comments`);
 }
 
 async function main() {

@@ -6,6 +6,9 @@ export const GRADES = [9, 10, 11, 12];
 export const LEVEL_NAMES = { igcse: 'IGCSE', alevel: 'A Level' };
 export const levelForGrade = (grade) => (grade === 9 || grade === 10 ? 'igcse' : grade === 11 || grade === 12 ? 'alevel' : null);
 
+// Grades 9–10 may also take an A Level subject that is open to all grades, such as Business.
+export const fitsGrade = (subject, grade) => subject.all_grades || subject.level === levelForGrade(Number(grade));
+
 // A student's subjects as one row: a JSON list plus comma-separated subject and teacher names.
 // Used as a LATERAL subquery; alias is the users table alias of the student.
 export const STUDENT_SUBJECTS_SQL = (alias) => `
@@ -103,7 +106,7 @@ export async function checkStudentChoices(gradeValue, list) {
   if (new Set(pairs.map((p) => p.subject_id)).size !== pairs.length) return { error: 'Each subject can only be chosen once.' };
 
   const { rows } = await query(
-    `SELECT s.id, s.name, s.level, coalesce(array_agg(ts.teacher_id) FILTER (WHERE t.id IS NOT NULL), '{}') AS teachers
+    `SELECT s.id, s.name, s.level, s.all_grades, coalesce(array_agg(ts.teacher_id) FILTER (WHERE t.id IS NOT NULL), '{}') AS teachers
        FROM subjects s
        LEFT JOIN teacher_subjects ts ON ts.subject_id = s.id
        LEFT JOIN users t ON t.id = ts.teacher_id AND t.role IN ('teacher', 'admin', 'super_admin') AND t.status = 'approved'
@@ -113,7 +116,7 @@ export async function checkStudentChoices(gradeValue, list) {
   for (const p of pairs) {
     const subject = rows.find((r) => r.id === p.subject_id);
     if (!subject) return { error: 'One of the chosen subjects does not exist.' };
-    if (subject.level !== level) {
+    if (!fitsGrade(subject, grade)) {
       return { error: `${subject.name} is ${LEVEL_NAMES[subject.level]}. Grade ${grade} students take ${LEVEL_NAMES[level]} subjects.` };
     }
     if (p.class_id) {

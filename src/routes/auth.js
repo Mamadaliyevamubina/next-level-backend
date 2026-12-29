@@ -72,7 +72,7 @@ router.post('/setup', wrap(async (req, res) => {
 
 // Grades, subjects (with their level: igcse or alevel) and teachers for the sign-up form.
 router.get('/options', wrap(async (req, res) => {
-  const subjects = await query('SELECT id, code, name, level FROM subjects ORDER BY name');
+  const subjects = await query('SELECT id, code, name, level, all_grades FROM subjects ORDER BY name');
   const teachers = await query(
     `SELECT t.id, t.name, array_agg(ts.subject_id ORDER BY ts.subject_id) AS subject_ids
        FROM users t JOIN teacher_subjects ts ON ts.teacher_id = t.id

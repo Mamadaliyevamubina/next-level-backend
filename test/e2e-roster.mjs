@@ -121,6 +121,30 @@ check('teacher: adds a student without a password', r.status === 201, r);
 r = await login('New Pupil', 'DIS990009', { new_pin: '6047' }); check('student added later: chooses a PIN and logs in', r.status === 200 && r.data.token, r);
 await db.query("UPDATE users SET status = 'rejected' WHERE student_id = 'DIS990009'");
 r = await login('New Pupil', 'DIS990009', { pin: '6047' }); check('blocked student: refused', r.status === 403, r);
+// A teacher for one more subject in whole classes. Business is A Level but open to grades 9 and 10.
+const subjectId = async (code) => (await db.query('SELECT id FROM subjects WHERE code = $1', [code])).rows[0].id;
+const business = await subjectId('9609');
+const add = { subject_id: business, classes: ['9x', '10X'], name: 'Business Teacher', username: 'biz.t' };
+r = await call('POST', '/admin/roster/teacher', add, ph); check('add teacher: not for teachers', r.status === 403, r);
+r = await call('POST', '/admin/roster/teacher', { ...add, subject_id: await subjectId('9618') }, boss.token); check('add teacher: refuses an A Level subject in grade 9', r.status === 400, r);
+r = await call('POST', '/admin/roster/teacher', { ...add, classes: ['9X', 'Nowhere'] }, boss.token); check('add teacher: refuses an unknown class', r.status === 404, r);
+r = await call('POST', '/admin/roster/teacher', { ...add, username: 'ph.t' }, boss.token); check('add teacher: refuses a taken login name', r.status === 409, r);
+check('add teacher: a refused request changes nothing', await n(`student_subjects WHERE subject_id = ${business}`) === 0 && await n("users WHERE username = 'biz.t'") === 0);
+r = await call('POST', '/admin/roster/teacher', add, boss.token);
+check('add teacher: both classes get the subject', r.status === 201 && r.data.classes.length === 2 && r.data.students === await n(`student_subjects WHERE subject_id = ${business}`) && r.data.teacher.password.length >= 10, r);
+const bizPassword = r.data.teacher.password;
+r = await call('POST', '/admin/roster/teacher', { ...add, username: 'biz.t2' }, boss.token); check('add teacher: not twice for the same class', r.status === 409, r);
+r = await call('POST', '/auth/login', { username: 'biz.t', password: bizPassword, as: 'teacher' }); check('add teacher: the teacher logs in', r.status === 200, r);
+r = await call('GET', '/teacher/students', undefined, r.data.token); check('add teacher: sees the students of both classes', r.status === 200 && new Set(r.data.students.map((s) => s.class_name)).size === 2, r);
+r = await call('GET', '/papers', undefined, fresh); check('grade 9 student: sees the Business papers and still the others', r.data.papers.some((p) => p.number === 61) && r.data.papers.some((p) => p.number === 11) && !r.data.papers.some((p) => p.number === 71), r);
+r = await call('GET', '/auth/me', undefined, fresh); check('grade 9 student: the new subject comes last', r.data.user.subjects.at(-1).code === '9609' && r.data.user.subjects.length === 3, r);
+
+// A–D questions are marked by the server without the AI.
+const mcq = (await db.query("SELECT id, trim(final_answer) AS key FROM questions WHERE paper = 63 AND answer_type = 'multiple-choice' LIMIT 1")).rows[0];
+r = await call('GET', `/questions/${mcq.id}`, undefined, fresh); check('A–D question: marked as one for the site', r.data.question.choice === true, r);
+r = await call('POST', `/questions/${mcq.id}/check`, { answer: mcq.key }, fresh); check('A–D question: right letter earns the mark', r.status === 201 && r.data.correct, r);
+r = await call('POST', `/questions/${mcq.id}/check`, { answer: mcq.key === 'A' ? 'B' : 'A' }, fresh); check('A–D question: wrong letter does not', r.status === 201 && !r.data.correct && !JSON.stringify(r.data).includes('key is'), r);
+check('examiner reports: loaded for Business and Economics', await n("examiner_comments WHERE exam_code LIKE 'bu-%'") > 500 && await n("examiner_comments WHERE exam_code LIKE 'ec-%'") > 300);
 await db.end();
 console.log(fails ? `${fails} FAILED` : 'all passed');
 process.exit(fails ? 1 : 0);

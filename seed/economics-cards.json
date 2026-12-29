@@ -1,0 +1,1305 @@
+{
+ "subject_code": "9708",
+ "cards": [
+  {
+   "chapter": 1,
+   "front": "Scarcity",
+   "back": "A situation in which wants and needs are greater than the resources available to satisfy them.",
+   "term": true
+  },
+  {
+   "chapter": 1,
+   "front": "Fundamental economic problem",
+   "back": "Scarce resources in relation to unlimited wants.",
+   "term": true
+  },
+  {
+   "chapter": 1,
+   "front": "Opportunity cost",
+   "back": "The next best alternative that is given up when a choice is made.",
+   "term": true
+  },
+  {
+   "chapter": 1,
+   "front": "Economic good",
+   "back": "A good that uses scarce resources, so it has an opportunity cost.",
+   "term": true
+  },
+  {
+   "chapter": 1,
+   "front": "Does a very rich person face scarcity?",
+   "back": "Yes. Time is limited, so they still have to choose between alternatives."
+  },
+  {
+   "chapter": 1,
+   "front": "A farmer can grow wheat worth $900, maize worth $700 or beans worth $500 on a field and grows wheat. What is the opportunity cost?",
+   "back": "The maize ($700), the next best alternative."
+  },
+  {
+   "chapter": 2,
+   "front": "Positive statement",
+   "back": "A statement that can be tested against facts; it may be true or false.",
+   "term": true
+  },
+  {
+   "chapter": 2,
+   "front": "Normative statement",
+   "back": "A statement of opinion that contains a value judgement about what ought to happen.",
+   "term": true
+  },
+  {
+   "chapter": 2,
+   "front": "Ceteris paribus",
+   "back": "All other things remaining equal.",
+   "term": true
+  },
+  {
+   "chapter": 2,
+   "front": "Short run",
+   "back": "The period in which at least one factor of production is fixed.",
+   "term": true
+  },
+  {
+   "chapter": 2,
+   "front": "Long run",
+   "back": "The period in which all factors of production can be changed.",
+   "term": true
+  },
+  {
+   "chapter": 2,
+   "front": "Very long run",
+   "back": "The period in which technology and all other key inputs can also change.",
+   "term": true
+  },
+  {
+   "chapter": 2,
+   "front": "Is \"Inflation will be 40% next year\" positive or normative?",
+   "back": "Positive. It can be tested next year, even if it turns out to be false."
+  },
+  {
+   "chapter": 2,
+   "front": "In which time period can a firm build a second factory?",
+   "back": "The long run, when all factors can be changed."
+  },
+  {
+   "chapter": 3,
+   "front": "Land",
+   "back": "Natural resources used in production; its reward is rent.",
+   "term": true
+  },
+  {
+   "chapter": 3,
+   "front": "Labour",
+   "back": "Human effort, physical and mental, used in production; its reward is wages.",
+   "term": true
+  },
+  {
+   "chapter": 3,
+   "front": "Capital",
+   "back": "Man-made goods used to produce other goods; its reward is interest.",
+   "term": true
+  },
+  {
+   "chapter": 3,
+   "front": "Enterprise",
+   "back": "Organising the other factors and taking the risk of the business; its reward is profit.",
+   "term": true
+  },
+  {
+   "chapter": 3,
+   "front": "Human capital",
+   "back": "The skills, knowledge and experience of workers.",
+   "term": true
+  },
+  {
+   "chapter": 3,
+   "front": "Physical capital",
+   "back": "Man-made aids to production such as machines, tools and factories.",
+   "term": true
+  },
+  {
+   "chapter": 3,
+   "front": "Specialisation",
+   "back": "When a person, firm or country concentrates on one task or product.",
+   "term": true
+  },
+  {
+   "chapter": 3,
+   "front": "Division of labour",
+   "back": "Splitting production into separate tasks, each done by different workers.",
+   "term": true
+  },
+  {
+   "chapter": 3,
+   "front": "What is the reward for capital?",
+   "back": "Interest."
+  },
+  {
+   "chapter": 3,
+   "front": "A worker takes a course in coding. Which type of capital has increased?",
+   "back": "Human capital."
+  },
+  {
+   "chapter": 4,
+   "front": "Market economy",
+   "back": "An economy in which resources are allocated by private firms and consumers through the price mechanism.",
+   "term": true
+  },
+  {
+   "chapter": 4,
+   "front": "Planned economy",
+   "back": "An economy in which the government owns most resources and decides how to use them.",
+   "term": true
+  },
+  {
+   "chapter": 4,
+   "front": "Mixed economy",
+   "back": "An economy in which both the private sector and the government allocate resources.",
+   "term": true
+  },
+  {
+   "chapter": 4,
+   "front": "Price mechanism",
+   "back": "The way changes in price move resources from one use to another.",
+   "term": true
+  },
+  {
+   "chapter": 4,
+   "front": "Why are street lights rarely supplied in a pure market economy?",
+   "back": "They are a public good: nobody can be stopped from using them, so firms cannot make people pay."
+  },
+  {
+   "chapter": 4,
+   "front": "What moves resources in a market economy?",
+   "back": "Changes in price, which signal where profit can be made."
+  },
+  {
+   "chapter": 5,
+   "front": "Production possibility curve",
+   "back": "A curve showing the maximum combinations of two goods an economy can produce with all its resources used efficiently at a given time.",
+   "term": true
+  },
+  {
+   "chapter": 5,
+   "front": "Capital goods",
+   "back": "Goods used to make other goods, such as machines.",
+   "term": true
+  },
+  {
+   "chapter": 5,
+   "front": "Consumer goods",
+   "back": "Goods bought to satisfy wants directly.",
+   "term": true
+  },
+  {
+   "chapter": 5,
+   "front": "Reallocation of resources",
+   "back": "Moving resources from producing one good to producing another.",
+   "term": true
+  },
+  {
+   "chapter": 5,
+   "front": "New technology improves only wheat farming. What happens to the curve?",
+   "back": "It pivots outwards on the wheat axis; the other end stays where it is."
+  },
+  {
+   "chapter": 5,
+   "front": "What does a straight-line production possibility curve show?",
+   "back": "A constant opportunity cost."
+  },
+  {
+   "chapter": 6,
+   "front": "Private good",
+   "back": "A good that is both rival and excludable.",
+   "term": true
+  },
+  {
+   "chapter": 6,
+   "front": "Public good",
+   "back": "A good that is non-rival and non-excludable.",
+   "term": true
+  },
+  {
+   "chapter": 6,
+   "front": "Free good",
+   "back": "A good with no opportunity cost because it is not scarce, such as sunlight.",
+   "term": true
+  },
+  {
+   "chapter": 6,
+   "front": "Merit good",
+   "back": "A good that is better for people than they realise, so it is under-consumed in a market.",
+   "term": true
+  },
+  {
+   "chapter": 6,
+   "front": "Demerit good",
+   "back": "A good that is worse for people than they realise, so it is over-consumed in a market.",
+   "term": true
+  },
+  {
+   "chapter": 6,
+   "front": "Rivalry",
+   "back": "When use by one person leaves less for others.",
+   "term": true
+  },
+  {
+   "chapter": 6,
+   "front": "Excludability",
+   "back": "When people who do not pay can be stopped from using a good.",
+   "term": true
+  },
+  {
+   "chapter": 6,
+   "front": "Free rider",
+   "back": "A person who uses a good without paying for it.",
+   "term": true
+  },
+  {
+   "chapter": 6,
+   "front": "A road becomes crowded at 8 a.m. Is it still a pure public good?",
+   "back": "No. It is now rival, because one more car slows the others."
+  },
+  {
+   "chapter": 6,
+   "front": "Why are demerit goods over-consumed?",
+   "back": "Because of information failure: people do not know, or ignore, the harm."
+  },
+  {
+   "chapter": 7,
+   "front": "Effective demand",
+   "back": "The quantity of a good consumers are willing and able to buy at a given price in a given period.",
+   "term": true
+  },
+  {
+   "chapter": 7,
+   "front": "Supply",
+   "back": "The quantity of a good producers are willing and able to sell at a given price in a given period.",
+   "term": true
+  },
+  {
+   "chapter": 7,
+   "front": "Market demand",
+   "back": "The total of all individual demand for a good.",
+   "term": true
+  },
+  {
+   "chapter": 7,
+   "front": "Market supply",
+   "back": "The total supply of all the firms in a market.",
+   "term": true
+  },
+  {
+   "chapter": 7,
+   "front": "Substitute",
+   "back": "A good that can be used in place of another.",
+   "term": true
+  },
+  {
+   "chapter": 7,
+   "front": "Complement",
+   "back": "A good used together with another.",
+   "term": true
+  },
+  {
+   "chapter": 7,
+   "front": "Normal good",
+   "back": "A good for which demand rises when income rises.",
+   "term": true
+  },
+  {
+   "chapter": 7,
+   "front": "Inferior good",
+   "back": "A good for which demand falls when income rises.",
+   "term": true
+  },
+  {
+   "chapter": 7,
+   "front": "A subsidy is given to milk producers. Which curve shifts, and which way?",
+   "back": "Supply shifts to the right, because costs are lower."
+  },
+  {
+   "chapter": 7,
+   "front": "Incomes rise and fewer people buy bus tickets. What kind of good is a bus ticket?",
+   "back": "An inferior good."
+  },
+  {
+   "chapter": 8,
+   "front": "Price elasticity of demand",
+   "back": "How much quantity demanded responds to a change in the good's price.",
+   "term": true
+  },
+  {
+   "chapter": 8,
+   "front": "Income elasticity of demand",
+   "back": "How much demand responds to a change in consumers' income.",
+   "term": true
+  },
+  {
+   "chapter": 8,
+   "front": "Cross elasticity of demand",
+   "back": "How much demand for one good responds to a change in the price of another good.",
+   "term": true
+  },
+  {
+   "chapter": 8,
+   "front": "Price elastic",
+   "back": "When quantity changes by a larger percentage than price.",
+   "term": true
+  },
+  {
+   "chapter": 8,
+   "front": "Price inelastic",
+   "back": "When quantity changes by a smaller percentage than price.",
+   "term": true
+  },
+  {
+   "chapter": 8,
+   "front": "Total revenue",
+   "back": "Price multiplied by quantity sold.",
+   "term": true
+  },
+  {
+   "chapter": 8,
+   "front": "XED between two goods is −1.4. How are they related?",
+   "back": "They are complements, and closely related."
+  },
+  {
+   "chapter": 8,
+   "front": "Demand has PED of −0.3. What should a firm do to raise revenue?",
+   "back": "Raise its price: sales fall by a smaller percentage."
+  },
+  {
+   "chapter": 8,
+   "front": "Income rises 5% and demand for a good rises 10%. Find YED.",
+   "back": "+2: a normal good and income elastic (a luxury)."
+  },
+  {
+   "chapter": 9,
+   "front": "Price elasticity of supply",
+   "back": "How much quantity supplied responds to a change in price.",
+   "term": true
+  },
+  {
+   "chapter": 9,
+   "front": "Spare capacity",
+   "back": "When a firm can produce more with the resources it already has.",
+   "term": true
+  },
+  {
+   "chapter": 9,
+   "front": "Perishable good",
+   "back": "A good that cannot be stored for long, such as fresh fish.",
+   "term": true
+  },
+  {
+   "chapter": 9,
+   "front": "Why is the supply of a football stadium's seats perfectly inelastic on match day?",
+   "back": "No more seats can be added, whatever the price."
+  },
+  {
+   "chapter": 9,
+   "front": "Give two ways a firm can make its supply more elastic.",
+   "back": "Hold stocks; keep spare capacity (or train flexible staff)."
+  },
+  {
+   "chapter": 10,
+   "front": "Market equilibrium",
+   "back": "The price at which quantity demanded equals quantity supplied.",
+   "term": true
+  },
+  {
+   "chapter": 10,
+   "front": "Disequilibrium",
+   "back": "When quantity demanded and quantity supplied are not equal at the current price.",
+   "term": true
+  },
+  {
+   "chapter": 10,
+   "front": "Excess demand",
+   "back": "When quantity demanded is greater than quantity supplied at a price.",
+   "term": true
+  },
+  {
+   "chapter": 10,
+   "front": "Excess supply",
+   "back": "When quantity supplied is greater than quantity demanded at a price.",
+   "term": true
+  },
+  {
+   "chapter": 10,
+   "front": "Joint demand",
+   "back": "When goods are bought to be used together.",
+   "term": true
+  },
+  {
+   "chapter": 10,
+   "front": "Joint supply",
+   "back": "When producing one good also produces another.",
+   "term": true
+  },
+  {
+   "chapter": 10,
+   "front": "Derived demand",
+   "back": "Demand for a good or factor because of what it helps to produce.",
+   "term": true
+  },
+  {
+   "chapter": 10,
+   "front": "Frost destroys part of the orange crop. What happens to the price and quantity of orange juice?",
+   "back": "Supply shifts left: price rises and quantity falls."
+  },
+  {
+   "chapter": 10,
+   "front": "More beef is produced. What happens to the price of leather?",
+   "back": "Leather is in joint supply, so its supply rises and its price falls."
+  },
+  {
+   "chapter": 11,
+   "front": "Consumer surplus",
+   "back": "The difference between the price consumers are willing to pay and the price they actually pay.",
+   "term": true
+  },
+  {
+   "chapter": 11,
+   "front": "Producer surplus",
+   "back": "The difference between the price producers receive and the price at which they were willing to supply.",
+   "term": true
+  },
+  {
+   "chapter": 11,
+   "front": "You would pay $15 for a cinema ticket and it costs $9. What is your consumer surplus?",
+   "back": "$6."
+  },
+  {
+   "chapter": 11,
+   "front": "What happens to consumer surplus when a tax raises the price?",
+   "back": "It falls: buyers pay more and buy less."
+  },
+  {
+   "chapter": 12,
+   "front": "Market failure",
+   "back": "When a free market does not allocate resources in the best way for society.",
+   "term": true
+  },
+  {
+   "chapter": 12,
+   "front": "Information failure",
+   "back": "When people do not have the full facts, or ignore them, when they make a choice.",
+   "term": true
+  },
+  {
+   "chapter": 12,
+   "front": "Price stability",
+   "back": "Keeping prices from rising or falling sharply.",
+   "term": true
+  },
+  {
+   "chapter": 12,
+   "front": "Why are vaccinations under-consumed?",
+   "back": "People do not know or do not think about the full benefit: information failure."
+  },
+  {
+   "chapter": 12,
+   "front": "Why do crop prices change so much?",
+   "back": "Demand and supply are inelastic and harvests vary with the weather."
+  },
+  {
+   "chapter": 13,
+   "front": "Indirect tax",
+   "back": "A tax on spending, paid to the government by the seller.",
+   "term": true
+  },
+  {
+   "chapter": 13,
+   "front": "Specific tax",
+   "back": "An indirect tax of a fixed amount per unit.",
+   "term": true
+  },
+  {
+   "chapter": 13,
+   "front": "Ad valorem tax",
+   "back": "An indirect tax that is a percentage of the price.",
+   "term": true
+  },
+  {
+   "chapter": 13,
+   "front": "Subsidy",
+   "back": "A payment by the government to producers to lower costs and raise output.",
+   "term": true
+  },
+  {
+   "chapter": 13,
+   "front": "Incidence of tax",
+   "back": "How the burden of a tax is shared between consumers and producers.",
+   "term": true
+  },
+  {
+   "chapter": 13,
+   "front": "Maximum price",
+   "back": "A legal upper limit on price, set below the equilibrium.",
+   "term": true
+  },
+  {
+   "chapter": 13,
+   "front": "Minimum price",
+   "back": "A legal lower limit on price, set above the equilibrium.",
+   "term": true
+  },
+  {
+   "chapter": 13,
+   "front": "Buffer stock scheme",
+   "back": "An agency buys a product when it is cheap and sells it when it is dear, to keep its price stable.",
+   "term": true
+  },
+  {
+   "chapter": 13,
+   "front": "Direct provision",
+   "back": "When the government itself supplies a good or service.",
+   "term": true
+  },
+  {
+   "chapter": 13,
+   "front": "Demand is perfectly inelastic. Who pays an indirect tax?",
+   "back": "Consumers pay all of it."
+  },
+  {
+   "chapter": 13,
+   "front": "A maximum price is set above the market price. What happens?",
+   "back": "Nothing: the market price is already allowed."
+  },
+  {
+   "chapter": 13,
+   "front": "Why is a buffer stock difficult for fresh fish?",
+   "back": "Fish is perishable, so it cannot be stored cheaply for long."
+  },
+  {
+   "chapter": 14,
+   "front": "Income",
+   "back": "A flow of money received over a period, such as wages or rent.",
+   "term": true
+  },
+  {
+   "chapter": 14,
+   "front": "Wealth",
+   "back": "A stock of assets owned at one point in time, such as land, shares and savings.",
+   "term": true
+  },
+  {
+   "chapter": 14,
+   "front": "Gini coefficient",
+   "back": "A number from 0 to 1 that measures inequality; 0 is perfect equality and 1 is the greatest inequality.",
+   "term": true
+  },
+  {
+   "chapter": 14,
+   "front": "Minimum wage",
+   "back": "The lowest wage an employer may legally pay.",
+   "term": true
+  },
+  {
+   "chapter": 14,
+   "front": "Transfer payment",
+   "back": "A payment from the government for which no good or service is given in return, such as a pension.",
+   "term": true
+  },
+  {
+   "chapter": 14,
+   "front": "Progressive tax",
+   "back": "A tax that takes a larger percentage of income as income rises.",
+   "term": true
+  },
+  {
+   "chapter": 14,
+   "front": "Inheritance tax",
+   "back": "A tax on wealth passed on after death.",
+   "term": true
+  },
+  {
+   "chapter": 14,
+   "front": "Capital tax",
+   "back": "A tax on assets or on the gain from selling them.",
+   "term": true
+  },
+  {
+   "chapter": 14,
+   "front": "Country A has a Gini of 0.28 and country B 0.51. Which is more unequal?",
+   "back": "Country B."
+  },
+  {
+   "chapter": 14,
+   "front": "Is a bank balance of $5000 income or wealth?",
+   "back": "Wealth: it is a stock at one point in time."
+  },
+  {
+   "chapter": 15,
+   "front": "Gross domestic product (GDP)",
+   "back": "The total value of all final goods and services produced within a country in a period.",
+   "term": true
+  },
+  {
+   "chapter": 15,
+   "front": "Gross national income (GNI)",
+   "back": "GDP plus net income from abroad.",
+   "term": true
+  },
+  {
+   "chapter": 15,
+   "front": "Net national income (NNI)",
+   "back": "GNI minus depreciation of capital.",
+   "term": true
+  },
+  {
+   "chapter": 15,
+   "front": "Market prices",
+   "back": "The prices consumers pay, including indirect taxes and after subsidies.",
+   "term": true
+  },
+  {
+   "chapter": 15,
+   "front": "Basic prices",
+   "back": "The prices producers receive, without indirect taxes and with subsidies added.",
+   "term": true
+  },
+  {
+   "chapter": 15,
+   "front": "Depreciation of capital",
+   "back": "The value of capital goods worn out or out of date in a period.",
+   "term": true
+  },
+  {
+   "chapter": 15,
+   "front": "Many of a country's citizens work abroad and send money home. Which is likely to be larger, GDP or GNI?",
+   "back": "GNI, because net income from abroad is positive."
+  },
+  {
+   "chapter": 15,
+   "front": "Why are second-hand cars not counted in GDP?",
+   "back": "They were counted when they were first produced."
+  },
+  {
+   "chapter": 16,
+   "front": "Circular flow of income",
+   "back": "The movement of spending and income between households, firms, government and other countries.",
+   "term": true
+  },
+  {
+   "chapter": 16,
+   "front": "Injection",
+   "back": "Spending that enters the circular flow: investment, government spending and exports.",
+   "term": true
+  },
+  {
+   "chapter": 16,
+   "front": "Leakage",
+   "back": "Income taken out of the circular flow: saving, taxes and imports.",
+   "term": true
+  },
+  {
+   "chapter": 16,
+   "front": "Closed economy",
+   "back": "An economy with no foreign trade.",
+   "term": true
+  },
+  {
+   "chapter": 16,
+   "front": "Open economy",
+   "back": "An economy that trades with other countries.",
+   "term": true
+  },
+  {
+   "chapter": 16,
+   "front": "Equilibrium income",
+   "back": "The level of income at which injections equal leakages.",
+   "term": true
+  },
+  {
+   "chapter": 16,
+   "front": "The government raises spending and leaves taxes unchanged. What happens to national income?",
+   "back": "Injections rise above leakages, so income rises."
+  },
+  {
+   "chapter": 16,
+   "front": "Name the leakage that does not exist in a closed economy.",
+   "back": "Imports."
+  },
+  {
+   "chapter": 17,
+   "front": "Aggregate demand (AD)",
+   "back": "Total spending on an economy's goods and services at a given price level in a period.",
+   "term": true
+  },
+  {
+   "chapter": 17,
+   "front": "Aggregate supply (AS)",
+   "back": "The total output producers are willing and able to supply at a given price level in a period.",
+   "term": true
+  },
+  {
+   "chapter": 17,
+   "front": "Short-run aggregate supply (SRAS)",
+   "back": "Total supply when factor prices, such as wages, do not change.",
+   "term": true
+  },
+  {
+   "chapter": 17,
+   "front": "Long-run aggregate supply (LRAS)",
+   "back": "Total supply when all factor prices can change; it shows potential output.",
+   "term": true
+  },
+  {
+   "chapter": 17,
+   "front": "Net exports",
+   "back": "The value of exports minus the value of imports.",
+   "term": true
+  },
+  {
+   "chapter": 17,
+   "front": "Oil becomes more expensive. Which curve shifts, and what is the result?",
+   "back": "SRAS shifts left: a higher price level and lower real output."
+  },
+  {
+   "chapter": 17,
+   "front": "Which part of AD changes when firms buy new machines?",
+   "back": "Investment (I)."
+  },
+  {
+   "chapter": 18,
+   "front": "Economic growth",
+   "back": "An increase in a country's real GDP over time.",
+   "term": true
+  },
+  {
+   "chapter": 18,
+   "front": "Actual growth",
+   "back": "An increase in the output that is really produced.",
+   "term": true
+  },
+  {
+   "chapter": 18,
+   "front": "Potential growth",
+   "back": "An increase in the output an economy is able to produce.",
+   "term": true
+  },
+  {
+   "chapter": 18,
+   "front": "Nominal GDP",
+   "back": "GDP measured in current prices, not adjusted for inflation.",
+   "term": true
+  },
+  {
+   "chapter": 18,
+   "front": "Real GDP",
+   "back": "GDP adjusted for the effect of inflation.",
+   "term": true
+  },
+  {
+   "chapter": 18,
+   "front": "Real GDP per head",
+   "back": "Real GDP divided by the population.",
+   "term": true
+  },
+  {
+   "chapter": 18,
+   "front": "Real GDP rises 2% and population rises 3%. What happens to average living standards?",
+   "back": "Real GDP per head falls by about 1%, so on average they fall."
+  },
+  {
+   "chapter": 18,
+   "front": "Give one cause of potential growth.",
+   "back": "Better training, more investment, new technology or migration of workers."
+  },
+  {
+   "chapter": 19,
+   "front": "Unemployment",
+   "back": "People of working age who are willing and able to work and are looking for a job but do not have one.",
+   "term": true
+  },
+  {
+   "chapter": 19,
+   "front": "Unemployment rate",
+   "back": "The number of unemployed as a percentage of the labour force.",
+   "term": true
+  },
+  {
+   "chapter": 19,
+   "front": "Labour force",
+   "back": "All people who are employed or unemployed.",
+   "term": true
+  },
+  {
+   "chapter": 19,
+   "front": "Frictional unemployment",
+   "back": "Unemployment of people moving between jobs.",
+   "term": true
+  },
+  {
+   "chapter": 19,
+   "front": "Structural unemployment",
+   "back": "Unemployment caused by a long-term change in the economy, such as the decline of an industry.",
+   "term": true
+  },
+  {
+   "chapter": 19,
+   "front": "Cyclical unemployment",
+   "back": "Unemployment caused by a fall in aggregate demand.",
+   "term": true
+  },
+  {
+   "chapter": 19,
+   "front": "Seasonal unemployment",
+   "back": "Unemployment at times of the year when demand for certain workers is low.",
+   "term": true
+  },
+  {
+   "chapter": 19,
+   "front": "Technological unemployment",
+   "back": "Unemployment caused by machines replacing workers.",
+   "term": true
+  },
+  {
+   "chapter": 19,
+   "front": "Are full-time students counted as unemployed?",
+   "back": "No. They are not looking for work, so they are not in the labour force."
+  },
+  {
+   "chapter": 19,
+   "front": "Which policy fits structural unemployment best?",
+   "back": "Retraining, because the workers lack the skills that are now needed."
+  },
+  {
+   "chapter": 20,
+   "front": "Inflation",
+   "back": "A sustained increase in the general price level over time.",
+   "term": true
+  },
+  {
+   "chapter": 20,
+   "front": "Deflation",
+   "back": "A sustained fall in the general price level.",
+   "term": true
+  },
+  {
+   "chapter": 20,
+   "front": "Disinflation",
+   "back": "A fall in the rate of inflation; prices still rise, but more slowly.",
+   "term": true
+  },
+  {
+   "chapter": 20,
+   "front": "Consumer price index (CPI)",
+   "back": "An index of the average price of a basket of goods and services bought by a typical household.",
+   "term": true
+  },
+  {
+   "chapter": 20,
+   "front": "Demand-pull inflation",
+   "back": "Inflation caused by aggregate demand growing faster than aggregate supply.",
+   "term": true
+  },
+  {
+   "chapter": 20,
+   "front": "Cost-push inflation",
+   "back": "Inflation caused by rising costs of production.",
+   "term": true
+  },
+  {
+   "chapter": 20,
+   "front": "Menu costs",
+   "back": "The cost to firms of changing their prices.",
+   "term": true
+  },
+  {
+   "chapter": 20,
+   "front": "Shoe leather costs",
+   "back": "The time and effort spent looking for better prices or interest when money loses value.",
+   "term": true
+  },
+  {
+   "chapter": 20,
+   "front": "Fiscal drag",
+   "back": "When incomes rise with inflation and people move into higher tax bands.",
+   "term": true
+  },
+  {
+   "chapter": 20,
+   "front": "Inflation falls from 9% to 4%. Are prices lower?",
+   "back": "No. They are still rising: this is disinflation."
+  },
+  {
+   "chapter": 20,
+   "front": "Who gains from unexpected inflation, a borrower or a lender?",
+   "back": "The borrower: the money paid back is worth less."
+  },
+  {
+   "chapter": 21,
+   "front": "Macroeconomic objective",
+   "back": "A target for the whole economy, such as low inflation.",
+   "term": true
+  },
+  {
+   "chapter": 21,
+   "front": "Trade-off",
+   "back": "When getting closer to one aim means moving away from another.",
+   "term": true
+  },
+  {
+   "chapter": 21,
+   "front": "Why can lower unemployment lead to inflation?",
+   "back": "More people earn and spend, so AD rises; near full capacity firms raise prices."
+  },
+  {
+   "chapter": 21,
+   "front": "Which type of policy can help several aims at once?",
+   "back": "Supply-side policy."
+  },
+  {
+   "chapter": 22,
+   "front": "Fiscal policy",
+   "back": "The use of government spending and taxation to influence the economy.",
+   "term": true
+  },
+  {
+   "chapter": 22,
+   "front": "Budget deficit",
+   "back": "When government spending is greater than tax revenue in a year.",
+   "term": true
+  },
+  {
+   "chapter": 22,
+   "front": "Budget surplus",
+   "back": "When tax revenue is greater than government spending in a year.",
+   "term": true
+  },
+  {
+   "chapter": 22,
+   "front": "Balanced budget",
+   "back": "When government spending equals tax revenue.",
+   "term": true
+  },
+  {
+   "chapter": 22,
+   "front": "National debt",
+   "back": "The total amount the government owes, built up from past deficits.",
+   "term": true
+  },
+  {
+   "chapter": 22,
+   "front": "Direct tax",
+   "back": "A tax on income or wealth, such as income tax.",
+   "term": true
+  },
+  {
+   "chapter": 22,
+   "front": "Regressive tax",
+   "back": "A tax that takes a smaller percentage of income as income rises.",
+   "term": true
+  },
+  {
+   "chapter": 22,
+   "front": "Proportional tax",
+   "back": "A tax that takes the same percentage of income at every level.",
+   "term": true
+  },
+  {
+   "chapter": 22,
+   "front": "Marginal rate of tax",
+   "back": "The share of extra income paid in tax.",
+   "term": true
+  },
+  {
+   "chapter": 22,
+   "front": "Average rate of tax",
+   "back": "Total tax paid as a share of total income.",
+   "term": true
+  },
+  {
+   "chapter": 22,
+   "front": "A tax takes $500 from someone earning $5000 and $800 from someone earning $10 000. What kind of tax is it?",
+   "back": "Regressive: 10% falls to 8%."
+  },
+  {
+   "chapter": 22,
+   "front": "Tax revenue is $90bn and spending is $100bn. What is the budget position?",
+   "back": "A deficit of $10bn."
+  },
+  {
+   "chapter": 23,
+   "front": "Monetary policy",
+   "back": "The use of interest rates, the money supply and credit regulations to influence the economy.",
+   "term": true
+  },
+  {
+   "chapter": 23,
+   "front": "Interest rate",
+   "back": "The cost of borrowing money and the reward for saving it.",
+   "term": true
+  },
+  {
+   "chapter": 23,
+   "front": "Money supply",
+   "back": "The total amount of money in an economy.",
+   "term": true
+  },
+  {
+   "chapter": 23,
+   "front": "Credit regulations",
+   "back": "Rules on how much banks may lend and on what terms.",
+   "term": true
+  },
+  {
+   "chapter": 23,
+   "front": "Central bank",
+   "back": "The bank that manages a country's money and usually sets its main interest rate.",
+   "term": true
+  },
+  {
+   "chapter": 23,
+   "front": "Why does a higher interest rate usually make the currency appreciate?",
+   "back": "Savers abroad move money in for the better return, so demand for the currency rises."
+  },
+  {
+   "chapter": 23,
+   "front": "Which kind of inflation is monetary policy worst at curing?",
+   "back": "Cost-push inflation."
+  },
+  {
+   "chapter": 24,
+   "front": "Supply-side policy",
+   "back": "Government action to increase aggregate supply by raising the quantity or quality of factors of production.",
+   "term": true
+  },
+  {
+   "chapter": 24,
+   "front": "Productivity",
+   "back": "Output per unit of input, such as output per worker per hour.",
+   "term": true
+  },
+  {
+   "chapter": 24,
+   "front": "Productive capacity",
+   "back": "The most an economy can produce when all its resources are used.",
+   "term": true
+  },
+  {
+   "chapter": 24,
+   "front": "Infrastructure",
+   "back": "The basic systems an economy needs, such as roads, power and internet.",
+   "term": true
+  },
+  {
+   "chapter": 24,
+   "front": "Why does supply-side policy not cure a recession quickly?",
+   "back": "The problem is low AD, and extra capacity takes years to build."
+  },
+  {
+   "chapter": 24,
+   "front": "Output is 600 units from 20 workers. What is labour productivity?",
+   "back": "30 units per worker."
+  },
+  {
+   "chapter": 25,
+   "front": "Absolute advantage",
+   "back": "When a country can produce more of a good than another country with the same resources.",
+   "term": true
+  },
+  {
+   "chapter": 25,
+   "front": "Comparative advantage",
+   "back": "When a country can produce a good at a lower opportunity cost than another country.",
+   "term": true
+  },
+  {
+   "chapter": 25,
+   "front": "Free trade",
+   "back": "International trade without barriers such as tariffs and quotas.",
+   "term": true
+  },
+  {
+   "chapter": 25,
+   "front": "Terms of trade",
+   "back": "The ratio of export prices to import prices, shown as an index.",
+   "term": true
+  },
+  {
+   "chapter": 25,
+   "front": "Trading possibility curve",
+   "back": "A line showing the combinations of goods a country can consume through specialisation and trade.",
+   "term": true
+  },
+  {
+   "chapter": 25,
+   "front": "A country gives up 4 cars for 1 plane; another gives up 6 cars for 1 plane. Who should specialise in planes?",
+   "back": "The first country: its opportunity cost is lower."
+  },
+  {
+   "chapter": 25,
+   "front": "Export prices rise faster than import prices. What happens to the terms of trade?",
+   "back": "They improve (the index rises)."
+  },
+  {
+   "chapter": 26,
+   "front": "Protectionism",
+   "back": "Government action to protect domestic producers from foreign competition.",
+   "term": true
+  },
+  {
+   "chapter": 26,
+   "front": "Tariff",
+   "back": "A tax on imports.",
+   "term": true
+  },
+  {
+   "chapter": 26,
+   "front": "Quota",
+   "back": "A limit on the quantity of a good that may be imported.",
+   "term": true
+  },
+  {
+   "chapter": 26,
+   "front": "Export subsidy",
+   "back": "A payment to exporters to lower the price of exports.",
+   "term": true
+  },
+  {
+   "chapter": 26,
+   "front": "Embargo",
+   "back": "A complete ban on trade in a good or with a country.",
+   "term": true
+  },
+  {
+   "chapter": 26,
+   "front": "Dumping",
+   "back": "Selling goods abroad for less than they cost to produce.",
+   "term": true
+  },
+  {
+   "chapter": 26,
+   "front": "Infant industry",
+   "back": "A new industry that is not yet large enough to compete with foreign firms.",
+   "term": true
+  },
+  {
+   "chapter": 26,
+   "front": "Sunset industry",
+   "back": "An industry in long-term decline.",
+   "term": true
+  },
+  {
+   "chapter": 26,
+   "front": "Who gains and who loses from a tariff?",
+   "back": "Domestic producers and the government gain; consumers and foreign producers lose."
+  },
+  {
+   "chapter": 26,
+   "front": "How is a quota different from a tariff for the government?",
+   "back": "It normally brings in no tax revenue."
+  },
+  {
+   "chapter": 27,
+   "front": "Current account",
+   "back": "The part of the balance of payments that records trade in goods and services, primary income and secondary income.",
+   "term": true
+  },
+  {
+   "chapter": 27,
+   "front": "Balance of trade",
+   "back": "The value of exports minus the value of imports.",
+   "term": true
+  },
+  {
+   "chapter": 27,
+   "front": "Primary income",
+   "back": "Income earned abroad from work and investment, such as wages, interest, profit and dividends.",
+   "term": true
+  },
+  {
+   "chapter": 27,
+   "front": "Secondary income",
+   "back": "Money sent abroad or received with nothing given in return, such as foreign aid and money sent home by workers.",
+   "term": true
+  },
+  {
+   "chapter": 27,
+   "front": "Current account deficit",
+   "back": "When more money leaves than enters on the current account.",
+   "term": true
+  },
+  {
+   "chapter": 27,
+   "front": "A Turkish worker in Germany sends money home. Where is it recorded in Türkiye's current account?",
+   "back": "Secondary income, as money coming in."
+  },
+  {
+   "chapter": 27,
+   "front": "Goods −30, services +12, primary +4, secondary −2. What is the current account balance?",
+   "back": "−16: a deficit."
+  },
+  {
+   "chapter": 28,
+   "front": "Exchange rate",
+   "back": "The price of one currency in terms of another.",
+   "term": true
+  },
+  {
+   "chapter": 28,
+   "front": "Floating exchange rate",
+   "back": "An exchange rate set by demand for and supply of the currency.",
+   "term": true
+  },
+  {
+   "chapter": 28,
+   "front": "Appreciation",
+   "back": "A rise in the value of a floating currency.",
+   "term": true
+  },
+  {
+   "chapter": 28,
+   "front": "Depreciation",
+   "back": "A fall in the value of a floating currency.",
+   "term": true
+  },
+  {
+   "chapter": 28,
+   "front": "£1 rises from $1.20 to $1.35. What has happened to the pound?",
+   "back": "It has appreciated."
+  },
+  {
+   "chapter": 28,
+   "front": "Why may a depreciation cause inflation?",
+   "back": "Imports cost more, both finished goods and raw materials."
+  },
+  {
+   "chapter": 29,
+   "front": "Current account imbalance",
+   "back": "A deficit or a surplus on the current account.",
+   "term": true
+  },
+  {
+   "chapter": 29,
+   "front": "Competitiveness",
+   "back": "How well a country's goods sell against those of other countries, by price and quality.",
+   "term": true
+  },
+  {
+   "chapter": 29,
+   "front": "Why may higher interest rates fail to correct a deficit?",
+   "back": "They can make the currency appreciate, so exports become dearer."
+  },
+  {
+   "chapter": 29,
+   "front": "Which policy treats a deficit caused by poor-quality goods?",
+   "back": "Supply-side policy."
+  },
+  {
+   "chapter": 0,
+   "front": "How long should you spend on one Paper 1 question?",
+   "back": "About two minutes: 30 questions in 60 minutes."
+  },
+  {
+   "chapter": 0,
+   "front": "What must every evaluation end with?",
+   "back": "A conclusion that answers the question and says why."
+  }
+ ]
+}

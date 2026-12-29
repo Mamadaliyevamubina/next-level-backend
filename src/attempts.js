@@ -1,5 +1,5 @@
 import { query } from './db.js';
-import { MarkingError, markAnswer, underLimit } from './ai.js';
+import { MarkingError, isLetterQuestion, markAnswer, underLimit } from './ai.js';
 
 // Marking and saving one answer, for free practice (routes/practice.js) and assignments (routes/assignments.js).
 // Both send the reply themselves. assignmentId is null for free practice.
@@ -27,7 +27,8 @@ export async function saveSelfMarked(req, res, question, assignmentId = null) {
 export async function checkWithAi(req, res, question, assignmentId = null) {
   const answer = answerText(req.body);
   if (!answer.trim()) return res.status(400).json({ error: 'Write your answer first.' });
-  if (!underLimit(req.userId)) return res.status(429).json({ error: 'You have checked a lot of answers in a short time. Wait a few minutes and try again.' });
+  // A–D questions are marked without the AI, so they do not use up the student's checks.
+  if (!isLetterQuestion(question) && !underLimit(req.userId)) return res.status(429).json({ error: 'You have checked a lot of answers in a short time. Wait a few minutes and try again.' });
   let result;
   try {
     result = await markAnswer(question, answer);

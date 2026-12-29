@@ -277,7 +277,7 @@ function readSubject(body, current = {}) {
 
 router.get('/subjects', wrap(async (req, res) => {
   const { rows } = await query(
-    `SELECT s.id, s.code, s.name, s.level,
+    `SELECT s.id, s.code, s.name, s.level, s.all_grades,
             (SELECT count(*)::int FROM papers p WHERE p.subject_id = s.id) AS papers,
             (SELECT count(*)::int FROM questions q JOIN papers p ON p.number = q.paper WHERE p.subject_id = s.id) AS questions,
             (SELECT count(*)::int FROM student_subjects ss JOIN users u ON u.id = ss.student_id
@@ -294,7 +294,7 @@ router.post('/subjects', wrap(async (req, res) => {
   if (s.error) return res.status(400).json({ error: s.error });
   const clash = await query('SELECT 1 FROM subjects WHERE code = $1', [s.code]);
   if (clash.rowCount) return res.status(409).json({ error: `There is already a subject with code ${s.code}.` });
-  const { rows } = await query('INSERT INTO subjects (code, name) VALUES ($1, $2) RETURNING id, code, name, level', [s.code, s.name]);
+  const { rows } = await query('INSERT INTO subjects (code, name) VALUES ($1, $2) RETURNING id, code, name, level, all_grades', [s.code, s.name]);
   res.status(201).json({ subject: rows[0] });
 }));
 
@@ -312,7 +312,7 @@ router.patch('/subjects/:id', wrap(async (req, res) => {
     const clash = await query('SELECT 1 FROM subjects WHERE code = $1 AND id <> $2', [s.code, current.id]);
     if (clash.rowCount) return res.status(409).json({ error: `There is already a subject with code ${s.code}.` });
   }
-  const { rows } = await query('UPDATE subjects SET code = $2, name = $3 WHERE id = $1 RETURNING id, code, name, level', [current.id, s.code, s.name]);
+  const { rows } = await query('UPDATE subjects SET code = $2, name = $3 WHERE id = $1 RETURNING id, code, name, level, all_grades', [current.id, s.code, s.name]);
   res.json({ subject: rows[0] });
 }));
 

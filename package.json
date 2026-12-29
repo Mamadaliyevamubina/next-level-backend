@@ -10,8 +10,7 @@
     "db:migrate": "node scripts/migrate.js",
     "create-user": "node scripts/create-user.js",
     "import-users": "node scripts/import-users.js",
-    "seed:business": "node scripts/seed-business.js",
-    "seed:notes": "node scripts/seed-notes.js",
+    "seed:content": "node scripts/seed-content.js",
     "ai:check": "node scripts/ai-check.js"
   },
   "engines": {

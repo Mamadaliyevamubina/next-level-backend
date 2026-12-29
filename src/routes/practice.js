@@ -4,7 +4,7 @@ import { requireApproved, requireAuth, wrap } from '../auth.js';
 import * as stats from '../stats.js';
 import { visiblePapers } from '../scope.js';
 import { examinerReport } from '../examiner.js';
-import { MARKING_COLUMNS, aiEnabled } from '../ai.js';
+import { MARKING_COLUMNS, aiEnabled, isLetterQuestion } from '../ai.js';
 import { checkWithAi, saveSelfMarked } from '../attempts.js';
 
 const router = Router();
@@ -140,6 +140,8 @@ router.get('/questions/:id', wrap(async (req, res) => {
   );
   const question = rows[0];
   if (!question) return res.status(404).json({ error: 'Question not found.' });
+
+  question.choice = isLetterQuestion(question); // the site shows A–D buttons
 
   const nav = await query(
     `SELECT prev_id, next_id FROM (

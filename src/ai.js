@@ -36,14 +36,15 @@ Then write two short notes:
 - teacher_feedback (for the teacher only, 1–3 sentences): what the answer did well, which scheme points it missed and why, and any misconception the teacher should address. You may refer to the mark scheme.
 - student_hint (shown to the student, 1–2 sentences): encouraging, and it must NOT give away the answer. Never state a missing mark scheme point, a correct value, a definition, a keyword the scheme wants, or corrected code. Point the student to where to look or what to think about instead (for example "Think about what happens to the data before it is sent" or "Check your units"). For a full-marks answer, say briefly what made it good.`;
 
-// Business 9609 marks analysis and evaluation by levels of response, not by single points.
-const BUSINESS_NOTE = `
+// Business 9609 and Economics 9708 mark analysis and evaluation by levels of response, not by single points.
+const LEVELS_NOTE = `
 
-Business 9609 (AS Level):
-- Questions of 4 or more marks, and any "Analyse", "Evaluate", "Advise" or "Assess" question, are marked by levels of response. Place the answer in a level using the AO descriptors in the scheme (AO1 knowledge, AO2 application to the business in the question, AO3 analysis as cause, impact and consequence, AO4 evaluation with a justified judgement), then choose the mark inside that level. List scheme point 1 as earned only when the answer reaches a level; the mark is what counts.
+Business 9609 and Economics 9708 (AS Level):
+- Questions of 4 or more marks, and any "Analyse", "Evaluate", "Assess", "Consider" or "Advise" question, are usually marked by levels of response. Judge knowledge, application to the business or data in the question, analysis as a chain of cause and effect, and evaluation with a justified judgement; then choose the mark. List the scheme points the answer really makes; the mark is what counts.
 - For "Define" and "Explain" questions of 1 to 3 marks, credit knowledge first, then application and developed explanation, as the scheme splits the marks.
-- The scheme text was extracted from the Cambridge PDF as one run of lowercase words. It can start with the level table and end early, and it can include a few words of the next question: use only what belongs to this question, and when the extract is incomplete mark from the level descriptors and the question itself.
-- Do not require the examples in the indicative content: it lists what answers may include. Credit any valid, relevant point.`;
+- A scheme line that ends with a colon is a heading, not a point: never list it as earned.
+- Do not require the examples in the scheme: it lists what answers may include. Credit any valid, relevant point.
+- A one-sided answer to a question that asks for a judgement cannot earn full marks.`;
 
 // Providers that do not enforce a JSON schema get the shape spelled out in the prompt.
 const JSON_SHAPE = `
@@ -160,6 +161,8 @@ async function loadImage(figure) {
 
 // Multiple choice with a one-letter key (A–D) is marked without AI.
 const LETTER_KEY = /^[A-D]$/;
+// Some "multiple choice" questions ask for ticks or a table instead: those have no letter key.
+export const isLetterQuestion = (q) => q.answer_type === 'multiple-choice' && LETTER_KEY.test(q.final_answer.trim());
 function letterAnswer(text) {
   const letters = String(text).toUpperCase().match(/\b[A-D]\b/g);
   return letters && new Set(letters).size === 1 ? letters[0] : null;
@@ -319,7 +322,7 @@ export async function markAnswer(question, rawAnswer) {
   const marks = question.marks;
   if (!answer) return { mark: 0, ticked: [], correct: false, marked_by: 'auto', feedback: 'No answer written.', hint: null };
 
-  if (question.answer_type === 'multiple-choice' && LETTER_KEY.test(question.final_answer.trim())) {
+  if (isLetterQuestion(question)) {
     const right = letterAnswer(answer) === question.final_answer.trim();
     return {
       mark: right ? marks : 0, ticked: right ? [0] : [], correct: right, marked_by: 'auto',
@@ -336,7 +339,7 @@ export async function markAnswer(question, rawAnswer) {
   const hit = cache.get(key);
   if (hit && hit.at > Date.now() - CACHE_MS) return { ...hit.result };
 
-  const system = /9609/.test(question.subject_name || '') ? SYSTEM + BUSINESS_NOTE : SYSTEM;
+  const system = /9609|9708/.test(question.subject_name || '') ? SYSTEM + LEVELS_NOTE : SYSTEM;
   const scheme = question.criteria.map((c, i) => `${i + 1}. ${clip(c.point, 600)}`).join('\n');
   const showModel = question.final_answer && !/^Answer matches the mark scheme answer shown/.test(question.final_answer);
   const text = [

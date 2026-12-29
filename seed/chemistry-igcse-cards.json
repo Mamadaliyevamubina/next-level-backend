@@ -1,0 +1,940 @@
+{
+ "subject_code": "0620",
+ "cards": [
+  {
+   "chapter": 1,
+   "front": "Diffusion",
+   "back": "The spreading of particles from a higher to a lower concentration because of their random movement.",
+   "term": true
+  },
+  {
+   "chapter": 1,
+   "front": "Melting point",
+   "back": "The temperature at which a solid turns into a liquid.",
+   "term": true
+  },
+  {
+   "chapter": 1,
+   "front": "Boiling point",
+   "back": "The temperature at which a liquid turns into a gas throughout the liquid.",
+   "term": true
+  },
+  {
+   "chapter": 1,
+   "front": "Evaporation",
+   "back": "The change from liquid to gas at the surface, at any temperature below the boiling point.",
+   "term": true
+  },
+  {
+   "chapter": 1,
+   "front": "Condensation",
+   "back": "The change from gas to liquid.",
+   "term": true
+  },
+  {
+   "chapter": 1,
+   "front": "Sublimation",
+   "back": "The change from solid to gas without becoming a liquid.",
+   "term": true
+  },
+  {
+   "chapter": 1,
+   "front": "Kinetic particle theory",
+   "back": "The model that explains solids, liquids and gases by how their particles are arranged, spaced and move.",
+   "term": true
+  },
+  {
+   "chapter": 1,
+   "front": "How does temperature affect the rate of diffusion?",
+   "back": "A higher temperature makes it faster, because the particles have more kinetic energy."
+  },
+  {
+   "chapter": 1,
+   "front": "Which diffuses faster, ammonia (Mr 17) or hydrogen chloride (Mr 36.5)?",
+   "back": "Ammonia: it has a lower relative molecular mass."
+  },
+  {
+   "chapter": 1,
+   "front": "What happens to the volume of a gas when the pressure rises at constant temperature?",
+   "back": "It decreases, because the particles are pushed closer together."
+  },
+  {
+   "chapter": 1,
+   "front": "Why does the temperature stay the same while a solid melts?",
+   "back": "The energy supplied is used to overcome the forces between the particles."
+  },
+  {
+   "chapter": 2,
+   "front": "Element",
+   "back": "A substance made of only one type of atom, all with the same proton number.",
+   "term": true
+  },
+  {
+   "chapter": 2,
+   "front": "Compound",
+   "back": "Two or more elements chemically combined in fixed proportions.",
+   "term": true
+  },
+  {
+   "chapter": 2,
+   "front": "Mixture",
+   "back": "Two or more substances that are not chemically combined and can be separated by physical methods.",
+   "term": true
+  },
+  {
+   "chapter": 2,
+   "front": "Proton number (atomic number)",
+   "back": "The number of protons in the nucleus of an atom.",
+   "term": true
+  },
+  {
+   "chapter": 2,
+   "front": "Nucleon number (mass number)",
+   "back": "The total number of protons and neutrons in the nucleus of an atom.",
+   "term": true
+  },
+  {
+   "chapter": 2,
+   "front": "Isotopes",
+   "back": "Atoms of the same element with the same number of protons but different numbers of neutrons.",
+   "term": true
+  },
+  {
+   "chapter": 2,
+   "front": "Relative atomic mass",
+   "back": "The average mass of the isotopes of an element compared with 1/12 of the mass of an atom of carbon-12.",
+   "term": true
+  },
+  {
+   "chapter": 2,
+   "front": "Ion",
+   "back": "A charged particle formed when an atom or group of atoms gains or loses electrons.",
+   "term": true
+  },
+  {
+   "chapter": 2,
+   "front": "Cation",
+   "back": "A positive ion, formed by losing electrons.",
+   "term": true
+  },
+  {
+   "chapter": 2,
+   "front": "Anion",
+   "back": "A negative ion, formed by gaining electrons.",
+   "term": true
+  },
+  {
+   "chapter": 2,
+   "front": "Ionic bond",
+   "back": "A strong electrostatic attraction between oppositely charged ions.",
+   "term": true
+  },
+  {
+   "chapter": 2,
+   "front": "Covalent bond",
+   "back": "A pair of electrons shared between two atoms.",
+   "term": true
+  },
+  {
+   "chapter": 2,
+   "front": "Metallic bond",
+   "back": "The electrostatic attraction between positive metal ions in a giant lattice and a sea of delocalised electrons.",
+   "term": true
+  },
+  {
+   "chapter": 2,
+   "front": "Giant ionic lattice",
+   "back": "A regular arrangement of alternating positive and negative ions.",
+   "term": true
+  },
+  {
+   "chapter": 2,
+   "front": "Giant covalent structure",
+   "back": "A structure in which all atoms are joined by strong covalent bonds, such as diamond.",
+   "term": true
+  },
+  {
+   "chapter": 2,
+   "front": "Why do isotopes have the same chemical properties?",
+   "back": "They have the same number of electrons and the same electronic configuration."
+  },
+  {
+   "chapter": 2,
+   "front": "Why does graphite conduct electricity?",
+   "back": "Each carbon atom forms three bonds, so there are delocalised electrons that can move."
+  },
+  {
+   "chapter": 2,
+   "front": "Why do simple molecular substances have low boiling points?",
+   "back": "The forces between their molecules are weak, so little energy is needed to separate them."
+  },
+  {
+   "chapter": 2,
+   "front": "When does an ionic compound conduct electricity?",
+   "back": "When it is molten or dissolved in water, because its ions can then move."
+  },
+  {
+   "chapter": 2,
+   "front": "Why are metals malleable?",
+   "back": "Layers of ions can slide over each other while the delocalised electrons still hold them together."
+  },
+  {
+   "chapter": 3,
+   "front": "Molecular formula",
+   "back": "The number and type of atoms in one molecule.",
+   "term": true
+  },
+  {
+   "chapter": 3,
+   "front": "Empirical formula",
+   "back": "The simplest whole number ratio of the atoms or ions in a compound.",
+   "term": true
+  },
+  {
+   "chapter": 3,
+   "front": "Relative molecular mass",
+   "back": "The sum of the relative atomic masses of all the atoms in a molecule.",
+   "term": true
+  },
+  {
+   "chapter": 3,
+   "front": "Mole",
+   "back": "The amount of substance that contains 6.02 × 10²³ particles.",
+   "term": true
+  },
+  {
+   "chapter": 3,
+   "front": "Avogadro constant",
+   "back": "The number of particles in one mole, 6.02 × 10²³.",
+   "term": true
+  },
+  {
+   "chapter": 3,
+   "front": "Concentration",
+   "back": "The amount of a substance dissolved in a certain volume of solution, in g/dm³ or mol/dm³.",
+   "term": true
+  },
+  {
+   "chapter": 3,
+   "front": "Limiting reactant",
+   "back": "The reactant that is used up first and so decides how much product forms.",
+   "term": true
+  },
+  {
+   "chapter": 3,
+   "front": "Percentage yield",
+   "back": "Actual yield divided by theoretical yield, multiplied by 100.",
+   "term": true
+  },
+  {
+   "chapter": 3,
+   "front": "Percentage purity",
+   "back": "The mass of the pure substance divided by the total mass of the sample, multiplied by 100.",
+   "term": true
+  },
+  {
+   "chapter": 3,
+   "front": "How do you find moles from mass?",
+   "back": "Moles = mass in grams ÷ molar mass."
+  },
+  {
+   "chapter": 3,
+   "front": "What volume does one mole of any gas take up at room temperature and pressure?",
+   "back": "24 dm³ (24 000 cm³)."
+  },
+  {
+   "chapter": 3,
+   "front": "How do you find moles from a solution?",
+   "back": "Moles = concentration (mol/dm³) × volume (dm³). Divide cm³ by 1000 first."
+  },
+  {
+   "chapter": 3,
+   "front": "A compound contains 0.1 mol of C and 0.4 mol of H. What is its empirical formula?",
+   "back": "CH₄."
+  },
+  {
+   "chapter": 4,
+   "front": "Electrolysis",
+   "back": "The breakdown of an ionic compound, molten or in aqueous solution, by an electric current.",
+   "term": true
+  },
+  {
+   "chapter": 4,
+   "front": "Electrolyte",
+   "back": "The molten or dissolved ionic substance that is broken down in electrolysis.",
+   "term": true
+  },
+  {
+   "chapter": 4,
+   "front": "Cathode",
+   "back": "The negative electrode.",
+   "term": true
+  },
+  {
+   "chapter": 4,
+   "front": "Anode",
+   "back": "The positive electrode.",
+   "term": true
+  },
+  {
+   "chapter": 4,
+   "front": "Electroplating",
+   "back": "Covering an object with a thin layer of metal by electrolysis.",
+   "term": true
+  },
+  {
+   "chapter": 4,
+   "front": "Hydrogen–oxygen fuel cell",
+   "back": "A cell that uses hydrogen and oxygen to produce electricity, with water as the only chemical product.",
+   "term": true
+  },
+  {
+   "chapter": 4,
+   "front": "What forms at each electrode when molten lead(II) bromide is electrolysed?",
+   "back": "Lead at the cathode and bromine at the anode."
+  },
+  {
+   "chapter": 4,
+   "front": "What forms when concentrated aqueous sodium chloride is electrolysed?",
+   "back": "Hydrogen at the cathode, chlorine at the anode, and sodium hydroxide is left in solution."
+  },
+  {
+   "chapter": 4,
+   "front": "What forms when dilute sulfuric acid is electrolysed?",
+   "back": "Hydrogen at the cathode and oxygen at the anode."
+  },
+  {
+   "chapter": 4,
+   "front": "What happens to copper electrodes in aqueous copper(II) sulfate?",
+   "back": "The anode loses mass, the cathode gains mass, and the colour of the solution does not change."
+  },
+  {
+   "chapter": 4,
+   "front": "Why are metal objects electroplated?",
+   "back": "To improve their appearance and to resist corrosion."
+  },
+  {
+   "chapter": 5,
+   "front": "Exothermic reaction",
+   "back": "A reaction that transfers thermal energy to the surroundings, so their temperature rises.",
+   "term": true
+  },
+  {
+   "chapter": 5,
+   "front": "Endothermic reaction",
+   "back": "A reaction that takes in thermal energy from the surroundings, so their temperature falls.",
+   "term": true
+  },
+  {
+   "chapter": 5,
+   "front": "Activation energy",
+   "back": "The minimum energy that colliding particles must have to react.",
+   "term": true
+  },
+  {
+   "chapter": 5,
+   "front": "Enthalpy change",
+   "back": "The transfer of thermal energy during a reaction, ΔH.",
+   "term": true
+  },
+  {
+   "chapter": 5,
+   "front": "What is the sign of ΔH for an exothermic reaction?",
+   "back": "Negative."
+  },
+  {
+   "chapter": 5,
+   "front": "Is breaking bonds exothermic or endothermic?",
+   "back": "Endothermic. Making bonds is exothermic."
+  },
+  {
+   "chapter": 5,
+   "front": "How do you calculate ΔH from bond energies?",
+   "back": "Energy to break bonds in the reactants minus energy released by making bonds in the products."
+  },
+  {
+   "chapter": 5,
+   "front": "On a reaction pathway diagram, what does the peak show?",
+   "back": "The activation energy, measured from the reactants up to the top."
+  },
+  {
+   "chapter": 6,
+   "front": "Physical change",
+   "back": "A change in which no new substance is formed.",
+   "term": true
+  },
+  {
+   "chapter": 6,
+   "front": "Chemical change",
+   "back": "A change in which new substances are formed.",
+   "term": true
+  },
+  {
+   "chapter": 6,
+   "front": "Rate of reaction",
+   "back": "How quickly reactants are used up or products are formed.",
+   "term": true
+  },
+  {
+   "chapter": 6,
+   "front": "Catalyst",
+   "back": "A substance that increases the rate of a reaction and is unchanged at the end.",
+   "term": true
+  },
+  {
+   "chapter": 6,
+   "front": "Collision theory",
+   "back": "The idea that particles react only when they collide with at least the activation energy.",
+   "term": true
+  },
+  {
+   "chapter": 6,
+   "front": "Reversible reaction",
+   "back": "A reaction in which the products can react to form the reactants again.",
+   "term": true
+  },
+  {
+   "chapter": 6,
+   "front": "Equilibrium",
+   "back": "The state in a closed system when the forward and reverse reactions have the same rate and concentrations no longer change.",
+   "term": true
+  },
+  {
+   "chapter": 6,
+   "front": "Oxidation",
+   "back": "Gain of oxygen, loss of electrons, or an increase in oxidation number.",
+   "term": true
+  },
+  {
+   "chapter": 6,
+   "front": "Reduction",
+   "back": "Loss of oxygen, gain of electrons, or a decrease in oxidation number.",
+   "term": true
+  },
+  {
+   "chapter": 6,
+   "front": "Redox reaction",
+   "back": "A reaction in which oxidation and reduction happen at the same time.",
+   "term": true
+  },
+  {
+   "chapter": 6,
+   "front": "Oxidising agent",
+   "back": "A substance that oxidises another substance and is itself reduced.",
+   "term": true
+  },
+  {
+   "chapter": 6,
+   "front": "Reducing agent",
+   "back": "A substance that reduces another substance and is itself oxidised.",
+   "term": true
+  },
+  {
+   "chapter": 6,
+   "front": "Why does a higher temperature make a reaction faster?",
+   "back": "Particles have more kinetic energy, so they collide more often and more of them have at least the activation energy."
+  },
+  {
+   "chapter": 6,
+   "front": "Why does a powder react faster than lumps?",
+   "back": "It has a larger surface area, so there are more collisions per second."
+  },
+  {
+   "chapter": 6,
+   "front": "What are the conditions of the Haber process?",
+   "back": "450 °C, 20 000 kPa (200 atm) and an iron catalyst."
+  },
+  {
+   "chapter": 6,
+   "front": "What are the conditions of the Contact process?",
+   "back": "450 °C, 200 kPa (2 atm) and a vanadium(V) oxide catalyst."
+  },
+  {
+   "chapter": 6,
+   "front": "Equilibrium has more gas molecules on the left. What does higher pressure do?",
+   "back": "It moves the position of equilibrium to the right, the side with fewer gas molecules."
+  },
+  {
+   "chapter": 6,
+   "front": "Which colour change shows a reducing agent with acidified potassium manganate(VII)?",
+   "back": "Purple to colourless."
+  },
+  {
+   "chapter": 6,
+   "front": "Which colour change shows an oxidising agent with aqueous potassium iodide?",
+   "back": "Colourless to brown."
+  },
+  {
+   "chapter": 7,
+   "front": "Acid",
+   "back": "A proton (H⁺) donor.",
+   "term": true
+  },
+  {
+   "chapter": 7,
+   "front": "Base",
+   "back": "A proton (H⁺) acceptor.",
+   "term": true
+  },
+  {
+   "chapter": 7,
+   "front": "Alkali",
+   "back": "A base that is soluble in water.",
+   "term": true
+  },
+  {
+   "chapter": 7,
+   "front": "Strong acid",
+   "back": "An acid that is completely dissociated in aqueous solution, such as hydrochloric acid.",
+   "term": true
+  },
+  {
+   "chapter": 7,
+   "front": "Weak acid",
+   "back": "An acid that is partially dissociated in aqueous solution, such as ethanoic acid.",
+   "term": true
+  },
+  {
+   "chapter": 7,
+   "front": "Neutralisation",
+   "back": "The reaction of an acid with a base; H⁺ + OH⁻ → H₂O.",
+   "term": true
+  },
+  {
+   "chapter": 7,
+   "front": "Amphoteric oxide",
+   "back": "An oxide that reacts with both acids and bases to give a salt and water, such as Al₂O₃ and ZnO.",
+   "term": true
+  },
+  {
+   "chapter": 7,
+   "front": "Hydrated substance",
+   "back": "A substance that is chemically combined with water.",
+   "term": true
+  },
+  {
+   "chapter": 7,
+   "front": "Anhydrous substance",
+   "back": "A substance that contains no water.",
+   "term": true
+  },
+  {
+   "chapter": 7,
+   "front": "Water of crystallisation",
+   "back": "The water molecules present in hydrated crystals.",
+   "term": true
+  },
+  {
+   "chapter": 7,
+   "front": "Salt",
+   "back": "A compound formed when the hydrogen of an acid is replaced by a metal or by ammonium.",
+   "term": true
+  },
+  {
+   "chapter": 7,
+   "front": "What forms when an acid reacts with a carbonate?",
+   "back": "A salt, water and carbon dioxide."
+  },
+  {
+   "chapter": 7,
+   "front": "Which chlorides are insoluble in water?",
+   "back": "Silver chloride and lead(II) chloride."
+  },
+  {
+   "chapter": 7,
+   "front": "Which sulfates are insoluble?",
+   "back": "Barium, calcium and lead sulfates."
+  },
+  {
+   "chapter": 7,
+   "front": "What colour is methyl orange in acid and in alkali?",
+   "back": "Red in acid and yellow in alkali."
+  },
+  {
+   "chapter": 7,
+   "front": "What colour is thymolphthalein in acid and in alkali?",
+   "back": "Colourless in acid and blue in alkali."
+  },
+  {
+   "chapter": 7,
+   "front": "How do you make an insoluble salt?",
+   "back": "Mix two soluble salts, filter the precipitate, wash it with distilled water and dry it."
+  },
+  {
+   "chapter": 8,
+   "front": "Period",
+   "back": "A horizontal row of the Periodic Table; elements in it have the same number of electron shells.",
+   "term": true
+  },
+  {
+   "chapter": 8,
+   "front": "Group",
+   "back": "A vertical column of the Periodic Table; elements in it have the same number of outer electrons.",
+   "term": true
+  },
+  {
+   "chapter": 8,
+   "front": "Alkali metals",
+   "back": "The metals of Group I.",
+   "term": true
+  },
+  {
+   "chapter": 8,
+   "front": "Halogens",
+   "back": "The diatomic non-metals of Group VII.",
+   "term": true
+  },
+  {
+   "chapter": 8,
+   "front": "Displacement reaction",
+   "back": "A reaction in which a more reactive element takes the place of a less reactive one in a compound.",
+   "term": true
+  },
+  {
+   "chapter": 8,
+   "front": "Transition elements",
+   "back": "Metals with high densities, high melting points, coloured compounds and variable oxidation numbers, which often act as catalysts.",
+   "term": true
+  },
+  {
+   "chapter": 8,
+   "front": "Noble gases",
+   "back": "The unreactive, monatomic gases of Group VIII.",
+   "term": true
+  },
+  {
+   "chapter": 8,
+   "front": "How do Group I metals change down the group?",
+   "back": "They become more reactive, denser, and have lower melting points."
+  },
+  {
+   "chapter": 8,
+   "front": "How do the halogens change down the group?",
+   "back": "They become less reactive, denser and darker, and their melting and boiling points rise."
+  },
+  {
+   "chapter": 8,
+   "front": "Chlorine is bubbled into potassium bromide solution. What is seen?",
+   "back": "The solution turns orange, because bromine is displaced."
+  },
+  {
+   "chapter": 8,
+   "front": "Why are noble gases unreactive?",
+   "back": "They have a full outer shell of electrons."
+  },
+  {
+   "chapter": 9,
+   "front": "Alloy",
+   "back": "A mixture of a metal with other elements.",
+   "term": true
+  },
+  {
+   "chapter": 9,
+   "front": "Ore",
+   "back": "A rock that contains enough of a metal compound to make extraction worthwhile.",
+   "term": true
+  },
+  {
+   "chapter": 9,
+   "front": "Reactivity series",
+   "back": "A list of metals in order of how easily they react.",
+   "term": true
+  },
+  {
+   "chapter": 9,
+   "front": "Rusting",
+   "back": "The corrosion of iron and steel in the presence of oxygen and water, forming hydrated iron(III) oxide.",
+   "term": true
+  },
+  {
+   "chapter": 9,
+   "front": "Galvanising",
+   "back": "Covering iron or steel with a layer of zinc.",
+   "term": true
+  },
+  {
+   "chapter": 9,
+   "front": "Sacrificial protection",
+   "back": "Protecting a metal by attaching a more reactive metal, which corrodes instead.",
+   "term": true
+  },
+  {
+   "chapter": 9,
+   "front": "Why are alloys harder than pure metals?",
+   "back": "Atoms of different sizes stop the layers sliding over each other easily."
+  },
+  {
+   "chapter": 9,
+   "front": "Give the reactivity series from most to least reactive.",
+   "back": "Potassium, sodium, calcium, magnesium, aluminium, carbon, zinc, iron, hydrogen, copper, silver, gold."
+  },
+  {
+   "chapter": 9,
+   "front": "What reduces the iron ore in the blast furnace?",
+   "back": "Carbon monoxide: Fe₂O₃ + 3CO → 2Fe + 3CO₂."
+  },
+  {
+   "chapter": 9,
+   "front": "Why is cryolite used to extract aluminium?",
+   "back": "It dissolves aluminium oxide at a lower temperature and improves conductivity."
+  },
+  {
+   "chapter": 9,
+   "front": "Why does aluminium seem unreactive?",
+   "back": "A thin, strong layer of aluminium oxide protects it."
+  },
+  {
+   "chapter": 10,
+   "front": "Greenhouse gas",
+   "back": "A gas that absorbs thermal energy and reduces the loss of heat from the Earth, such as carbon dioxide or methane.",
+   "term": true
+  },
+  {
+   "chapter": 10,
+   "front": "Photosynthesis",
+   "back": "The reaction of carbon dioxide and water to make glucose and oxygen, using chlorophyll and light energy.",
+   "term": true
+  },
+  {
+   "chapter": 10,
+   "front": "Potable water",
+   "back": "Water that is safe to drink.",
+   "term": true
+  },
+  {
+   "chapter": 10,
+   "front": "Fertiliser",
+   "back": "A substance that supplies plants with nitrogen, phosphorus or potassium.",
+   "term": true
+  },
+  {
+   "chapter": 10,
+   "front": "Eutrophication",
+   "back": "The loss of oxygen from water after nitrates and phosphates make algae grow quickly.",
+   "term": true
+  },
+  {
+   "chapter": 10,
+   "front": "Particulates",
+   "back": "Tiny solid particles in the air, often from incomplete combustion.",
+   "term": true
+  },
+  {
+   "chapter": 10,
+   "front": "What is the composition of clean, dry air?",
+   "back": "About 78% nitrogen, 21% oxygen and 1% argon and other gases, including carbon dioxide."
+  },
+  {
+   "chapter": 10,
+   "front": "How do you test for pure water?",
+   "back": "Measure its melting point (0 °C) or boiling point (100 °C)."
+  },
+  {
+   "chapter": 10,
+   "front": "Why is carbon used in water treatment?",
+   "back": "It removes tastes and odours."
+  },
+  {
+   "chapter": 10,
+   "front": "How does a catalytic converter remove NO and CO?",
+   "back": "2CO + 2NO → 2CO₂ + N₂."
+  },
+  {
+   "chapter": 10,
+   "front": "What does sulfur dioxide in the air cause?",
+   "back": "Acid rain."
+  },
+  {
+   "chapter": 11,
+   "front": "Hydrocarbon",
+   "back": "A compound that contains only hydrogen and carbon.",
+   "term": true
+  },
+  {
+   "chapter": 11,
+   "front": "Homologous series",
+   "back": "A family of similar compounds with the same functional group, the same general formula and similar chemical properties.",
+   "term": true
+  },
+  {
+   "chapter": 11,
+   "front": "Functional group",
+   "back": "An atom or group of atoms that decides the chemical properties of a homologous series.",
+   "term": true
+  },
+  {
+   "chapter": 11,
+   "front": "Structural isomers",
+   "back": "Compounds with the same molecular formula but different structural formulae.",
+   "term": true
+  },
+  {
+   "chapter": 11,
+   "front": "Saturated compound",
+   "back": "A compound whose molecules have only single carbon–carbon bonds.",
+   "term": true
+  },
+  {
+   "chapter": 11,
+   "front": "Unsaturated compound",
+   "back": "A compound whose molecules have one or more carbon–carbon bonds that are not single.",
+   "term": true
+  },
+  {
+   "chapter": 11,
+   "front": "Cracking",
+   "back": "Breaking large alkane molecules into smaller, more useful molecules, using heat and a catalyst.",
+   "term": true
+  },
+  {
+   "chapter": 11,
+   "front": "Addition reaction",
+   "back": "A reaction in which only one product is formed.",
+   "term": true
+  },
+  {
+   "chapter": 11,
+   "front": "Substitution reaction",
+   "back": "A reaction in which one atom or group is replaced by another.",
+   "term": true
+  },
+  {
+   "chapter": 11,
+   "front": "Polymer",
+   "back": "A large molecule built from many small molecules called monomers.",
+   "term": true
+  },
+  {
+   "chapter": 11,
+   "front": "Addition polymerisation",
+   "back": "Joining many unsaturated monomers to make a polymer and no other product.",
+   "term": true
+  },
+  {
+   "chapter": 11,
+   "front": "Condensation polymerisation",
+   "back": "Joining monomers to make a polymer and a small molecule such as water.",
+   "term": true
+  },
+  {
+   "chapter": 11,
+   "front": "Fermentation",
+   "back": "Making ethanol and carbon dioxide from glucose with yeast, without oxygen, at 25–35 °C.",
+   "term": true
+  },
+  {
+   "chapter": 11,
+   "front": "Fractional distillation",
+   "back": "Separating a mixture of liquids by their different boiling points.",
+   "term": true
+  },
+  {
+   "chapter": 11,
+   "front": "What is the test for an alkene?",
+   "back": "Shake with aqueous bromine: it turns from orange to colourless."
+  },
+  {
+   "chapter": 11,
+   "front": "What are the conditions for making ethanol from ethene?",
+   "back": "Steam, 300 °C, 6000 kPa (60 atm) and an acid catalyst."
+  },
+  {
+   "chapter": 11,
+   "front": "What are the general formulae of alkanes and alkenes?",
+   "back": "CₙH₂ₙ₊₂ and CₙH₂ₙ."
+  },
+  {
+   "chapter": 11,
+   "front": "What forms when a carboxylic acid reacts with an alcohol?",
+   "back": "An ester and water, with an acid catalyst."
+  },
+  {
+   "chapter": 11,
+   "front": "Which linkages are in nylon and PET?",
+   "back": "Amide links in nylon and ester links in PET."
+  },
+  {
+   "chapter": 11,
+   "front": "How do boiling point and viscosity change up the fractionating column?",
+   "back": "Both decrease, because the molecules are smaller."
+  },
+  {
+   "chapter": 12,
+   "front": "Solvent",
+   "back": "A substance that dissolves a solute.",
+   "term": true
+  },
+  {
+   "chapter": 12,
+   "front": "Solute",
+   "back": "A substance that is dissolved in a solvent.",
+   "term": true
+  },
+  {
+   "chapter": 12,
+   "front": "Solution",
+   "back": "A mixture of one or more solutes dissolved in a solvent.",
+   "term": true
+  },
+  {
+   "chapter": 12,
+   "front": "Saturated solution",
+   "back": "A solution containing the maximum concentration of solute at a given temperature.",
+   "term": true
+  },
+  {
+   "chapter": 12,
+   "front": "Residue",
+   "back": "The substance that remains after evaporation, distillation or filtration.",
+   "term": true
+  },
+  {
+   "chapter": 12,
+   "front": "Filtrate",
+   "back": "The liquid or solution that has passed through a filter.",
+   "term": true
+  },
+  {
+   "chapter": 12,
+   "front": "Rf value",
+   "back": "Distance moved by the substance divided by distance moved by the solvent.",
+   "term": true
+  },
+  {
+   "chapter": 12,
+   "front": "Precipitate",
+   "back": "A solid formed when two solutions are mixed.",
+   "term": true
+  },
+  {
+   "chapter": 12,
+   "front": "Why is the baseline in chromatography drawn in pencil?",
+   "back": "Pencil does not dissolve in the solvent."
+  },
+  {
+   "chapter": 12,
+   "front": "How do you see colourless spots on a chromatogram?",
+   "back": "Spray it with a locating agent."
+  },
+  {
+   "chapter": 12,
+   "front": "How do you show that a solid is pure?",
+   "back": "It melts sharply at its known melting point."
+  },
+  {
+   "chapter": 12,
+   "front": "Which piece of apparatus measures exactly 25.0 cm³ of solution?",
+   "back": "A volumetric pipette."
+  },
+  {
+   "chapter": 12,
+   "front": "What is the test for a sulfate?",
+   "back": "Add dilute nitric acid, then aqueous barium nitrate: a white precipitate forms."
+  },
+  {
+   "chapter": 12,
+   "front": "What is the test for chlorine?",
+   "back": "Damp litmus paper is bleached."
+  }
+ ]
+}

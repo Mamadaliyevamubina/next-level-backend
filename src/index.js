@@ -17,6 +17,7 @@ import leaderboardRoutes from './routes/leaderboard.js';
 import classesRoutes from './routes/classes.js';
 import chatRoutes from './routes/chat.js';
 import { pool } from './db.js';
+import { loadContent } from './content.js';
 import { aiStatus } from './ai.js';
 import noteRoutes from './routes/notes.js';
 import cardRoutes from './routes/cards.js';
@@ -127,5 +128,20 @@ async function migrate() {
   }
 }
 
+// New or changed questions, notes and flashcards. This runs after the server has started, so a slow load never keeps
+// the site offline. Set AUTO_CONTENT=false to skip it.
+async function addContent() {
+  if (process.env.AUTO_MIGRATE === 'false' || process.env.AUTO_CONTENT === 'false') return;
+  try {
+    const loaded = await loadContent(pool);
+    console.log(loaded.length ? `Loaded ${loaded.join(', ')}` : 'Questions and notes are up to date');
+  } catch (err) {
+    console.error(`Could not load the new questions and notes: ${databaseProblem(err) || err.message}`);
+  }
+}
+
 const port = Number(process.env.PORT) || 4000;
-migrate().finally(() => app.listen(port, () => console.log(`API running on http://localhost:${port}`)));
+migrate().finally(() => app.listen(port, () => {
+  console.log(`API running on http://localhost:${port}`);
+  addContent();
+}));
