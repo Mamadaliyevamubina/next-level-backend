@@ -437,3 +437,31 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS id_login BOOLEAN NOT NULL DEFAULT fal
 -- The 4-digit PIN a student on the school's list chooses at their first login, asked for with their name and ID
 -- from then on. Kept only as a hash. Empty: not chosen yet, or cleared by a teacher because it was forgotten.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS pin_hash TEXT;
+
+-- Telegram bot: people write what they would like changed on the website, and the super admin approves or rejects it
+-- (src/telegram.js). One row: the bot's token (encrypted), and the Telegram chat of the person who approves.
+CREATE TABLE IF NOT EXISTS telegram_bot (
+  id           INTEGER PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+  token_enc    TEXT NOT NULL,
+  username     TEXT NOT NULL,
+  owner_chat   BIGINT,
+  link_hash    TEXT,              -- the one-time code that connects the approver's Telegram
+  link_expires TIMESTAMPTZ,
+  next_update  BIGINT NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS change_requests (
+  id         SERIAL PRIMARY KEY,
+  update_id  BIGINT NOT NULL,
+  chat_id    BIGINT NOT NULL,
+  sender     TEXT NOT NULL DEFAULT '',
+  body       TEXT NOT NULL,
+  status     TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('new', 'approved', 'rejected', 'done')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  decided_at TIMESTAMPTZ,
+  UNIQUE (chat_id, update_id)
+);
+CREATE INDEX IF NOT EXISTS change_requests_status ON change_requests (status, id DESC);
+CREATE TABLE IF NOT EXISTS telegram_blocked (
+  chat_id    BIGINT PRIMARY KEY,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);

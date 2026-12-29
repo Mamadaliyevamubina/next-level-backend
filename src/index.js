@@ -12,6 +12,7 @@ import teacherAssignmentRoutes from './routes/teacherAssignments.js';
 import assignmentRoutes from './routes/assignments.js';
 import adminRoutes from './routes/admin.js';
 import rosterRoutes from './routes/roster.js';
+import requestRoutes from './routes/requests.js';
 import practiceRoutes from './routes/practice.js';
 import leaderboardRoutes from './routes/leaderboard.js';
 import classesRoutes from './routes/classes.js';
@@ -19,6 +20,7 @@ import chatRoutes from './routes/chat.js';
 import { pool } from './db.js';
 import { loadContent } from './content.js';
 import { aiStatus } from './ai.js';
+import { runBot } from './telegram.js';
 import noteRoutes from './routes/notes.js';
 import cardRoutes from './routes/cards.js';
 
@@ -65,6 +67,7 @@ app.use('/api/teacher/assignments', teacherAssignmentRoutes);
 app.use('/api/teacher', teacherRoutes);
 app.use('/api/assignments', assignmentRoutes);
 app.use('/api/admin/roster', rosterRoutes);
+app.use('/api/admin/requests', requestRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/leaderboard', leaderboardRoutes);
 app.use('/api/classes', classesRoutes);
@@ -144,4 +147,5 @@ const port = Number(process.env.PORT) || 4000;
 migrate().finally(() => app.listen(port, () => {
   console.log(`API running on http://localhost:${port}`);
   addContent();
+  if (process.env.TELEGRAM_BOT !== 'false') runBot(); // website requests; does nothing until a bot is connected
 }));

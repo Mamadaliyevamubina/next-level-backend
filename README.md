@@ -244,6 +244,8 @@ All routes except `/api/catalog`, `/api/auth/register`, `/api/auth/login`, `/api
 | DELETE | `/api/teacher/students/:id/pin` | Teacher: reset a forgotten PIN |
 | GET, POST | `/api/admin/roster` | Super admin: replace every account with the school list |
 | POST | `/api/admin/roster/teacher` | Super admin: give whole classes a teacher for one more subject |
+| GET, PATCH | `/api/admin/requests` | Super admin: website requests from the Telegram bot; approve, reject, mark as done |
+| PUT, DELETE, POST | `/api/admin/requests/bot`, `/link` | Super admin: connect the bot, and the Telegram account that approves |
 | GET | `/api/admin/overview` | Admin: accounts by role and status, weekly activity, assignment counts |
 | GET | `/api/admin/users` | Admin: every account; filters `role`, `status`, `search`. Each row has `can_manage` |
 | POST | `/api/admin/users` | Admin: create `{ role, name, username, email?, password, subjects? (teacher), subject_id, teacher_id, class_name (student) }` |
@@ -266,6 +268,20 @@ All routes except `/api/catalog`, `/api/auth/register`, `/api/auth/login`, `/api
 | GET | `/api/stats` | Totals, weakest topics, recent answers, streak |
 | DELETE | `/api/progress?paper=N` | Clear your answers for one paper (or all, without `paper`) |
 
+## Telegram bot for website requests
+
+Anyone can write to the bot what they would like changed. The super admin approves or rejects each request, in Telegram
+or on the "Website requests" page (`/admin/requests`). Approving only puts a request on the list to build: nothing
+written to the bot can change the website. The code is in `src/telegram.js`.
+
+1. In Telegram, @BotFather makes a bot (`/newbot`) and gives its token.
+2. Paste the token on the "Website requests" page. It is saved encrypted, with a key made from `JWT_SECRET`, so a new
+   `JWT_SECRET` means entering the token again. No setting on the host is needed.
+3. "Connect my Telegram" makes a link that works once, for 15 minutes. Whoever opens it becomes the approver.
+
+Limits: 1,000 characters a request, 5 a day from one person, 100 waiting. `TELEGRAM_BOT=false` turns the bot off, for
+example on a second copy of the server: only one copy can read a bot's messages.
+
 ## Tests
 
 Start the server against an empty local database (never the live one), then run the checks in `test/`. The first one expects a database with only the teacher `t.test`; each file says what it needs at the top.
@@ -274,4 +290,5 @@ Start the server against an empty local database (never the live one), then run 
 node test/e2e-api.mjs
 node test/e2e-chat.mjs
 node test/e2e-roster.mjs
+node test/e2e-telegram.mjs   # start the server with TELEGRAM_API=http://127.0.0.1:4999 for this one
 ```
