@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { query } from './db.js';
+import { decrypt as open, encrypt as seal } from './secrets.js';
 
 // The Telegram bot for website requests. Anyone can write to it; each message becomes a request that waits until the
 // super admin approves it, in Telegram or on the Website requests page. Approving only puts it on the list of things
@@ -12,20 +13,9 @@ const PER_DAY = 5; // requests per person
 const MAX_WAITING = 100; // requests nobody has looked at yet
 const LINK_MINUTES = 15;
 
-// The token controls the bot, so the database only holds it encrypted, with a key made from JWT_SECRET.
-const key = () => crypto.createHash('sha256').update(`telegram:${process.env.JWT_SECRET}`).digest();
-function encrypt(text) {
-  const iv = crypto.randomBytes(12);
-  const c = crypto.createCipheriv('aes-256-gcm', key(), iv);
-  const body = Buffer.concat([c.update(text, 'utf8'), c.final()]);
-  return Buffer.concat([iv, c.getAuthTag(), body]).toString('base64');
-}
-function decrypt(stored) {
-  const b = Buffer.from(stored, 'base64');
-  const d = crypto.createDecipheriv('aes-256-gcm', key(), b.subarray(0, 12));
-  d.setAuthTag(b.subarray(12, 28));
-  return Buffer.concat([d.update(b.subarray(28)), d.final()]).toString('utf8');
-}
+// The token controls the bot, so the database only holds it encrypted.
+const encrypt = (text) => seal('telegram', text);
+const decrypt = (stored) => open('telegram', stored);
 const hash = (code) => crypto.createHash('sha256').update(code).digest('hex');
 
 // Errors never include the address, because the token is part of it.

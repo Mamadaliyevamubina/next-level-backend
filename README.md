@@ -6,7 +6,7 @@ Express + PostgreSQL API for the Dombit International School past-paper practice
 
 **Other students** sign up with a login name, choose their grade, class and one or more subjects (with the teacher for each), and wait until a teacher approves them. Grades 9–10 can only choose IGCSE subjects (syllabus codes starting with 0) and grades 11–12 only AS & A Level subjects (codes starting with 9).
 
-**AI marking:** on every question a student can press **Check my answer**. An AI marks the answer against the official mark scheme and the student is told only whether it is correct (full marks), then sees the mark scheme. The mark is saved for the teacher's progress pages (`attempts.marked_by = 'ai'`). One-letter multiple-choice answers are marked without AI (`marked_by = 'auto'`). The marker works with a free key from Google Gemini or Groq, any OpenAI-compatible service, OpenRouter, or the paid Anthropic API; set one or more keys in `.env` (see `.env.example`) and when one runs out of quota the next one marks the answer. Free plans are weaker at marking than Claude and have daily limits, so treat their marks as a first pass and let teachers correct them. Without any key students only see **Mark it myself**. Check the setup with `npm run ai:check`, and `/api/health` shows which providers are active. Set `FIGURES_URL` or `FIGURES_DIR` so the marker can see the question images (needs a model that reads images). Each student can check 40 answers per 10 minutes. Every account, answer, mark and bookmark is stored in a PostgreSQL database that you can open in pgAdmin.
+**AI:** Claude Sonnet 5.6 marks every written answer against the official mark scheme. The student sees the mark, what was good, what to improve and a next step, but never the answer; the teacher gets the full feedback (`attempts.marked_by = 'ai'`). Multiple choice is marked with the official key (`'auto'`), and a free AI (Groq, then OpenRouter) explains the options. Each explanation is written once for a question and kept in `choice_explanations`; only the question is sent, nothing about the student. The super admin pastes the keys on the "AI settings" page (`/admin/ai`); they are saved encrypted (`src/aiKeys.js`). Without a Claude key, or when its credit is used up, students mark themselves. One account can check 40 answers in 10 minutes and 80 a day. Do not add Google Gemini: its terms do not allow apps that people under 18 are likely to use. Every account, answer, mark and bookmark is stored in a PostgreSQL database that you can open in pgAdmin.
 
 ```
 src/index.js      Starts the server and connects the routes
@@ -246,6 +246,7 @@ All routes except `/api/catalog`, `/api/auth/register`, `/api/auth/login`, `/api
 | POST | `/api/admin/roster/teacher` | Super admin: give whole classes a teacher for one more subject |
 | GET, PATCH | `/api/admin/requests` | Super admin: website requests from the Telegram bot; approve, reject, mark as done |
 | PUT, DELETE, POST | `/api/admin/requests/bot`, `/link` | Super admin: connect the bot, and the Telegram account that approves |
+| GET, PUT, DELETE | `/api/admin/ai`, `/:service` | Super admin: the AI services, their keys (never sent back) and this month's use |
 | GET | `/api/admin/overview` | Admin: accounts by role and status, weekly activity, assignment counts |
 | GET | `/api/admin/users` | Admin: every account; filters `role`, `status`, `search`. Each row has `can_manage` |
 | POST | `/api/admin/users` | Admin: create `{ role, name, username, email?, password, subjects? (teacher), subject_id, teacher_id, class_name (student) }` |
@@ -261,6 +262,7 @@ All routes except `/api/catalog`, `/api/auth/register`, `/api/auth/login`, `/api
 | GET | `/api/papers` | Papers, chapters, exam sittings and your progress |
 | GET | `/api/papers/:paper/questions` | Question list; filters `chapter`, `exam`, `type`, `search`, `status` (`new`/`review`/`done`), `bookmarked=1` |
 | GET | `/api/papers/:paper/next` | Suggested next question (optional `chapter`) |
+| GET | `/api/questions/:id/explain?letter=B` | Why one option of a multiple-choice question is right or wrong |
 | GET | `/api/questions/:id` | Question, mark scheme, previous/next and your tries |
 | POST | `/api/questions/:id/attempts` | Save a marked answer `{ answer, ticked, awarded }` |
 | PUT / DELETE | `/api/questions/:id/bookmark` | Save / unsave a question |

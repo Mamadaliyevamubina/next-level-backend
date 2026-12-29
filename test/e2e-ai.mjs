@@ -1,0 +1,121 @@
+// The AI services, against the LOCAL test backend and pretend services that this file runs. Nothing is paid.
+// Start the server with ANTHROPIC_BASE_URL=http://127.0.0.1:4998 GROQ_BASE_URL=http://127.0.0.1:4998/groq
+// OPENROUTER_BASE_URL=http://127.0.0.1:4998/or and without any AI key, then:
+// DATABASE_URL=<local db> JWT_SECRET=<same as the server> node test/e2e-ai.mjs
+import http from 'node:http';
+import pg from 'pg';
+import jwt from 'jsonwebtoken';
+
+const host = new URL(process.env.DATABASE_URL || 'postgres://none').hostname;
+if (!['localhost', '127.0.0.1'].includes(host)) { console.log('Skipped: set DATABASE_URL to a local test database.'); process.exit(0); }
+const db = new pg.Client(process.env.DATABASE_URL);
+await db.connect();
+let fails = 0;
+const check = (name, good, r) => { if (!good) fails++; console.log(`${good ? 'ok  ' : 'FAIL'} ${name}${good ? '' : `  -> ${JSON.stringify(r)?.slice(0, 400)}`}`); };
+
+/* The pretend services */
+const KEY = { claude: `sk-ant-api03-${'a'.repeat(30)}`, groq: `gsk_${'b'.repeat(30)}`, openrouter: `sk-or-v1-${'c'.repeat(30)}` };
+const seen = { claude: [], groq: [], or: [] };
+let claudeSays; let groqSays;
+const marked = { points: [1], mark: 99, teacher_feedback: 'Missed point two.', student_good: 'You name the main idea.', student_improve: 'Your second sentence is vague.', student_next: 'Look at the word "both" again.' };
+const good = { ok: true, A: 'About option one.', B: 'About option two.', C: 'About option three.', D: 'About option four.' };
+const services = http.createServer((req, res) => {
+  let raw = '';
+  req.on('data', (d) => { raw += d; });
+  req.on('end', () => {
+    const reply = (code, body, headers) => { res.writeHead(code, { 'Content-Type': 'application/json', ...headers }); res.end(JSON.stringify(body)); };
+    const body = raw ? JSON.parse(raw) : null;
+    const name = req.url.startsWith('/groq') ? 'groq' : req.url.startsWith('/or') ? 'or' : 'claude';
+    const key = req.headers['x-api-key'] || (req.headers.authorization || '').replace('Bearer ', '');
+    if (key !== KEY[name === 'or' ? 'openrouter' : name]) return reply(401, { type: 'error', error: { type: 'authentication_error', message: 'invalid key' } });
+    if (!body) return reply(200, { id: 'ok' });
+    seen[name].push(body);
+    if (name === 'claude') return claudeSays(reply);
+    if (name === 'groq') return groqSays(reply);
+    return reply(200, { choices: [{ message: { content: `Here it is: ${JSON.stringify(good)}` } }], usage: { prompt_tokens: 5, completion_tokens: 5 } });
+  });
+});
+const claude = (data, stop = 'end_turn') => (reply) => reply(200, { id: 'm', type: 'message', role: 'assistant', model: 'claude-sonnet-5-6', stop_reason: stop, content: [{ type: 'thinking', thinking: '', signature: 'x' }, { type: 'text', text: JSON.stringify(data) }], usage: { input_tokens: 100000, output_tokens: 10000 } });
+const groq = (data) => (reply) => reply(200, { choices: [{ message: { content: JSON.stringify(data) } }], usage: { prompt_tokens: 5, completion_tokens: 5 } });
+claudeSays = claude(marked); groqSays = groq(good);
+await new Promise((r) => services.listen(4998, '127.0.0.1', r));
+
+const tag = Date.now().toString(36);
+const login = async (role) => {
+  const { rows: [u] } = await db.query("INSERT INTO users (name, username, password_hash, role, status, grade) VALUES ('Secret Name', $2, 'x', $1, 'approved', 10) RETURNING id", [role, `${role}.${tag}`.replace('_', '.')]);
+  return jwt.sign({ sub: u.id, v: 0 }, process.env.JWT_SECRET, { expiresIn: '1h' });
+};
+const boss = await login('super_admin'); const admin = await login('admin'); const pupil = await login('student');
+const call = async (method, path, body, token = pupil) => {
+  const res = await fetch(`http://localhost:4000/api${path}`, { method, headers: { ...(token && { Authorization: `Bearer ${token}` }), 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) });
+  return { status: res.status, data: await res.json().catch(() => null) };
+};
+await db.query('TRUNCATE ai_keys, ai_usage, choice_explanations');
+for (const n of Object.keys(KEY)) await call('DELETE', `/admin/ai/${n}`, undefined, boss); // the server remembers keys too
+const { rows: [w] } = await db.query("SELECT id, marks FROM questions WHERE answer_type = 'text' AND marks >= 3 AND figures = '[]' AND jsonb_array_length(criteria) >= 3 ORDER BY id LIMIT 1");
+const { rows: mc } = await db.query("SELECT id, trim(final_answer) AS key FROM questions WHERE answer_type = 'multiple-choice' AND trim(final_answer) = 'B' ORDER BY id LIMIT 6");
+const service = async (name) => (await call('GET', '/admin/ai', undefined, boss)).data.services.find((s) => s.name === name);
+
+let r = await call('GET', '/admin/ai', undefined, null); check('settings: need a login', r.status === 401, r);
+r = await call('GET', '/admin/ai', undefined, admin); check('settings: super admin only', r.status === 403, r);
+r = await call('PUT', '/admin/ai/claude', { key: KEY.claude }, admin); check('settings: only a super admin saves a key', r.status === 403, r);
+r = await call('GET', `/questions/${w.id}`); check('no key: students mark themselves', r.data.ai_marking === false && r.data.question.criteria.length > 0, r);
+r = await call('GET', `/questions/${mc[0].id}/explain?letter=A`); check('no key: no explanation, no error', r.status === 200 && r.data.why === null, r);
+r = await call('PUT', '/admin/ai/claude', { key: 'hello' }, boss); check('key: refuses something else', r.status === 400, r);
+r = await call('PUT', '/admin/ai/claude', { key: KEY.groq }, boss); check('key: refuses a key of another service', r.status === 400, r);
+r = await call('PUT', '/admin/ai/claude', { key: `sk-ant-api03-${'z'.repeat(30)}` }, boss); check('key: refuses a key the service does not know', r.status === 400 && !JSON.stringify(r).includes('zzzz'), r);
+r = await call('PUT', '/admin/ai/gemini', { key: 'x' }, boss); check('key: no other services', r.status === 404, r);
+for (const n of Object.keys(KEY)) { r = await call('PUT', `/admin/ai/${n}`, { key: KEY[n] }, boss); check(`key: saves ${n}`, r.status === 200, r); }
+r = await call('GET', '/admin/ai', undefined, boss); check('key: never sent back', r.data.services.every((s) => s.connected) && !/aaaa|bbbb|cccc/.test(JSON.stringify(r.data)), r);
+r = await db.query('SELECT key_enc FROM ai_keys'); check('key: encrypted in the database', r.rowCount === 3 && !/sk-|gsk_/.test(JSON.stringify(r.rows)), r.rows);
+
+r = await call('GET', `/questions/${w.id}`); check('written: the scheme is hidden while the AI marks', r.data.ai_marking && r.data.question.criteria.length === 0, r);
+r = await call('POST', `/questions/${w.id}/check`, { answer: 'My own words about it' });
+check('written: marked, never above the maximum', r.status === 201 && r.data.attempt.awarded === w.marks, r);
+check('written: the student gets the notes, not the teacher feedback', r.data.attempt.ai_hint === `Good: ${marked.student_good}\nImprove: ${marked.student_improve}\nNext step: ${marked.student_next}` && !JSON.stringify(r.data).includes('Missed point two'), r);
+const sent = seen.claude[0];
+check('written: asks Claude Sonnet 5.6 with the answer and the scheme', sent.model === 'claude-sonnet-5-6' && /My own words/.test(JSON.stringify(sent.messages)) && /mark_scheme/.test(JSON.stringify(sent.messages)), sent);
+check("written: does not send the student's name", !JSON.stringify(sent).includes('Secret Name'));
+await call('POST', `/questions/${w.id}/check`, { answer: 'my own  words about it' }); check('written: the same answer is not paid twice', seen.claude.length === 1, seen.claude.length);
+let s = await service('claude'); check('use: counted, with the cost', s.calls === 1 && s.cost === 0.3, s);
+claudeSays = claude(marked, 'refusal'); r = await call('POST', `/questions/${w.id}/check`, { answer: 'Another answer' }); check('written: a refusal is an error, not a mark', r.status === 502, r);
+claudeSays = (reply) => reply(429, { type: 'error', error: { type: 'rate_limit_error', message: 'slow down' } }, { 'retry-after-ms': '1' });
+r = await call('POST', `/questions/${w.id}/check`, { answer: 'Another answer' }); check('written: busy', r.status === 429 && /busy/.test(r.data.error), r);
+claudeSays = (reply) => reply(400, { type: 'error', error: { type: 'invalid_request_error', message: 'Your credit balance is too low to access the Anthropic API.' } });
+r = await call('POST', `/questions/${w.id}/check`, { answer: 'Another answer' }); check('no credit: says so to the student in plain words', r.status === 503 && !/credit/.test(r.data.error), r);
+s = await service('claude'); check('no credit: the settings page says what to do', /credit/.test(s.problem), s);
+r = await call('GET', `/questions/${w.id}`); check('no credit: students mark themselves again', r.data.ai_marking === false && r.data.question.criteria.length > 0, r);
+claudeSays = claude(marked); await call('PUT', '/admin/ai/claude', { key: KEY.claude }, boss);
+r = await call('GET', `/questions/${w.id}`); check('no credit: saving the key again turns it on', r.data.ai_marking, r);
+
+const before = seen.claude.length;
+r = await call('POST', `/questions/${mc[0].id}/check`, { answer: 'A' }); check('choice: marked with the official key, without AI', r.data.correct === false && r.data.attempt.marked_by === 'auto' && seen.claude.length === before && !seen.groq.length, r);
+const both = await Promise.all(['A', 'C', 'B'].map((l) => call('GET', `/questions/${mc[0].id}/explain?letter=${l}`)));
+check('choice: explains each option', both[0].data.why === good.A && both[1].data.why === good.C && both[2].data.why === good.B, both);
+check('choice: a class asking together is one request', seen.groq.length === 1, seen.groq.length);
+await call('GET', `/questions/${mc[0].id}/explain?letter=D`); check('choice: kept for everybody', seen.groq.length === 1, seen.groq.length);
+r = await call('GET', `/questions/${mc[0].id}/explain?letter=E`); check('choice: only A to D', r.status === 400, r);
+r = await call('GET', `/questions/${w.id}/explain?letter=A`); check('choice: not for written questions', r.status === 404, r);
+groqSays = groq({ ...good, A: 'Wrong, because the correct answer is B.' });
+r = await call('GET', `/questions/${mc[1].id}/explain?letter=A`); check('choice: a note that gives the answer away is not used, the next service is asked', r.data.why === good.A && seen.or.length === 1, r);
+groqSays = groq({ ok: false }); r = await call('GET', `/questions/${mc[2].id}/explain?letter=A`); await call('GET', `/questions/${mc[2].id}/explain?letter=B`);
+check('choice: a question it cannot explain is not asked again', r.data.why === null && seen.groq.length === 3 && seen.or.length === 1, seen.groq.length);
+groqSays = (reply) => reply(429, { error: 'limit' }, { 'retry-after': '600' });
+r = await call('GET', `/questions/${mc[3].id}/explain?letter=A`); await call('GET', `/questions/${mc[4].id}/explain?letter=A`);
+check('choice: at its limit, Groq rests and OpenRouter answers', r.data.why === good.A && seen.groq.length === 4 && seen.or.length === 3, [seen.groq.length, seen.or.length]);
+check('choice: nothing about the student is sent', !JSON.stringify([seen.groq, seen.or]).includes('Secret Name'));
+r = await call('DELETE', '/admin/ai/claude', undefined, boss); r = await call('GET', '/health'); check('remove: AI marking is off again', r.data.ai.enabled === false && r.data.ai.explain === true, r);
+
+if (process.env.KEEP) { // stay open to look at the pages: the pretend services keep answering
+  await call('PUT', '/admin/ai/claude', { key: KEY.claude }, boss);
+  groqSays = groq(good);
+  console.log(JSON.stringify({ boss, pupil, written: w.id, choice: mc[5].id }));
+  await new Promise((done) => process.once('SIGTERM', done));
+}
+for (const n of Object.keys(KEY)) await call('DELETE', `/admin/ai/${n}`, undefined, boss);
+await db.query('TRUNCATE ai_usage, choice_explanations');
+await db.query("DELETE FROM users WHERE username LIKE '%' || $1", [tag]);
+await db.end();
+services.closeAllConnections(); services.close();
+console.log(fails ? `${fails} FAILED` : 'all passed');
+process.exit(fails ? 1 : 0);

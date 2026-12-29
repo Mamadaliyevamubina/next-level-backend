@@ -469,3 +469,25 @@ CREATE TABLE IF NOT EXISTS telegram_blocked (
   chat_id    BIGINT PRIMARY KEY,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- AI services: their keys (encrypted), how much they were used each month, and the explanations of multiple-choice
+-- options, which are written once for each question. "why" is NULL when the AI could not explain the question.
+CREATE TABLE IF NOT EXISTS ai_keys (
+  provider TEXT PRIMARY KEY,
+  key_enc  TEXT NOT NULL,
+  saved_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS ai_usage (
+  month      DATE NOT NULL,
+  provider   TEXT NOT NULL,
+  calls      INTEGER NOT NULL DEFAULT 0,
+  tokens_in  BIGINT NOT NULL DEFAULT 0,
+  tokens_out BIGINT NOT NULL DEFAULT 0,
+  PRIMARY KEY (month, provider)
+);
+CREATE TABLE IF NOT EXISTS choice_explanations (
+  question_id TEXT PRIMARY KEY REFERENCES questions(id) ON DELETE CASCADE,
+  hash        TEXT NOT NULL,
+  why         JSONB,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);

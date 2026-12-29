@@ -1,15 +1,15 @@
-// Checks that AI marking works with the keys in .env (or the host's environment): marks one sample answer.
+// Checks that AI marking works with the saved key (or ANTHROPIC_API_KEY): marks one sample answer, which costs about a cent.
 //
 //   npm run ai:check
 //
-// It prints which providers are set up and what the first working one said. Keys are never printed.
 import 'dotenv/config';
-import { aiStatus, markAnswer } from '../src/ai.js';
+import { aiEnabled, markAnswer } from '../src/ai.js';
+import { loadKeys } from '../src/aiKeys.js';
+import { pool } from '../src/db.js';
 
-const status = aiStatus();
-console.log('Providers set up (in the order they are tried):', status.providers.join(', ') || 'none');
-if (!status.enabled) {
-  console.log('No key found. Add GEMINI_API_KEY or GROQ_API_KEY to .env (or to the environment on Coolify) and run this again.');
+await loadKeys();
+if (!aiEnabled()) {
+  console.log('No key found. Add one on the "AI settings" page, or set ANTHROPIC_API_KEY.');
   process.exit(1);
 }
 
@@ -26,9 +26,10 @@ try {
   const r = await markAnswer(question, answer);
   console.log(`Marked ${r.mark}/${question.marks}; scheme points earned: ${r.ticked.map((i) => i + 1).join(', ') || 'none'}`);
   console.log('Teacher feedback:', r.feedback);
-  console.log('Student hint:', r.hint);
+  console.log('Student notes:', r.hint);
   console.log(r.mark >= 1 ? 'AI marking works.' : 'The AI replied, but gave a surprisingly low mark: check the model name.');
 } catch (err) {
   console.error('AI marking failed:', err.message);
   process.exit(1);
 }
+await pool.end();
