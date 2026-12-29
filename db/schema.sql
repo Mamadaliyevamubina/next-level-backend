@@ -460,6 +460,10 @@ CREATE TABLE IF NOT EXISTS change_requests (
   decided_at TIMESTAMPTZ,
   UNIQUE (chat_id, update_id)
 );
+ALTER TABLE change_requests ADD COLUMN IF NOT EXISTS card_id BIGINT; -- the approver's Telegram message about it
+ALTER TABLE change_requests ADD COLUMN IF NOT EXISTS question TEXT;  -- asked by the approver, not answered yet
+ALTER TABLE change_requests DROP CONSTRAINT IF EXISTS change_requests_status_check;
+ALTER TABLE change_requests ADD CONSTRAINT change_requests_status_check CHECK (status IN ('new', 'approved', 'rejected', 'done', 'cancelled'));
 CREATE INDEX IF NOT EXISTS change_requests_status ON change_requests (status, id DESC);
 CREATE TABLE IF NOT EXISTS telegram_blocked (
   chat_id    BIGINT PRIMARY KEY,

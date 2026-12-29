@@ -279,6 +279,9 @@ written to the bot can change the website. The code is in `src/telegram.js`.
    `JWT_SECRET` means entering the token again. No setting on the host is needed.
 3. "Connect my Telegram" makes a link that works once, for 15 minutes. Whoever opens it becomes the approver.
 
+In Telegram the approver can approve, reject, block, ask the person one question (their next message is the answer), list
+what is waiting or still to build, and mark a request as finished. People can see their own requests and take one back.
+
 Limits: 1,000 characters a request, 5 a day from one person, 100 waiting. `TELEGRAM_BOT=false` turns the bot off, for
 example on a second copy of the server: only one copy can read a bot's messages.
 

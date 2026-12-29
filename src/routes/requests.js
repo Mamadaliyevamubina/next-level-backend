@@ -11,7 +11,7 @@ const answer = (res, result, status = 400) => (result.error ? res.status(status)
 
 router.get('/', wrap(async (req, res) => {
   const { rows } = await query(
-    `SELECT id, sender, body, status, created_at, decided_at FROM change_requests
+    `SELECT id, sender, body, status, created_at, decided_at FROM change_requests WHERE status <> 'cancelled'
       ORDER BY (status = 'new') DESC, (status = 'approved') DESC, id DESC LIMIT 300`);
   res.json({ bot: await botStatus(), requests: rows });
 }));
