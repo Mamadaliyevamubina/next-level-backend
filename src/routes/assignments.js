@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { query } from '../db.js';
 import { requireApproved, requireAuth, requireStudent, wrap } from '../auth.js';
 import { MARKING_COLUMNS, aiEnabled, isLetterQuestion } from '../ai.js';
-import { checkWithAi, saveSelfMarked } from '../attempts.js';
+import { HIDDEN, checkWithAi, saveSelfMarked } from '../attempts.js';
 import { GRACE_MS, deadlineOf, fillBlankAnswers, queueSuggestions, settleExpired } from '../mock.js';
 
 // Students: the quizzes their teacher assigned to them. A student only ever sees their own assignments.
@@ -50,9 +50,9 @@ router.get('/', wrap(async (req, res) => {
             END AS mock_earned,
             (SELECT coalesce(sum(q.marks), 0)::int FROM assignment_questions aq JOIN questions q ON q.id = aq.question_id
               WHERE aq.assignment_id = a.id) AS marks,
-            (SELECT count(*)::int FROM latest_assignment_attempts l
+            (SELECT count(*)::int FROM first_assignment_attempts l
               WHERE l.assignment_id = a.id AND l.user_id = $1) AS answered,
-            (SELECT coalesce(sum(l.awarded), 0)::int FROM latest_assignment_attempts l
+            (SELECT coalesce(sum(l.awarded), 0)::int FROM first_assignment_attempts l
               WHERE l.assignment_id = a.id AND l.user_id = $1) AS earned
        FROM assignment_students ast
        JOIN assignments a ON a.id = ast.assignment_id
@@ -64,7 +64,7 @@ router.get('/', wrap(async (req, res) => {
   res.json({ assignments: rows });
 }));
 
-// One assignment with every question (and mark scheme, for self-marking) and my latest answer to each.
+// One assignment with every question (and mark scheme, for self-marking) and my first try at each.
 router.get('/:id', wrap(async (req, res) => {
   const assignment = await findMine(req, Number(req.params.id));
   if (!assignment) return res.status(404).json({ error: 'Assignment not found.' });
@@ -72,7 +72,7 @@ router.get('/:id', wrap(async (req, res) => {
   const { rows } = await query(
     `SELECT q.*, p.label AS paper_label, c.name AS chapter_name, e.label AS exam_label, aq.position,
             CASE WHEN l.id IS NULL THEN NULL ELSE json_build_object(
-              'id', l.id, 'answer', l.answer, 'ticked', CASE WHEN l.marked_by = 'self' THEN l.ticked ELSE '{}' END,
+              'id', l.id, 'answer', l.answer, 'ticked', l.ticked,
               'awarded', l.awarded, 'marks', l.marks, 'marked_by', l.marked_by, 'ai_hint', l.ai_hint,
               'created_at', l.created_at
             ) END AS my_attempt
@@ -81,15 +81,16 @@ router.get('/:id', wrap(async (req, res) => {
        JOIN papers p ON p.number = q.paper
        LEFT JOIN chapters c ON c.paper = q.paper AND c.number = q.chapter
        LEFT JOIN exam_papers e ON e.code = q.exam_code
-       LEFT JOIN latest_assignment_attempts l ON l.assignment_id = aq.assignment_id AND l.question_id = q.id AND l.user_id = $2
+       LEFT JOIN first_assignment_attempts l ON l.assignment_id = aq.assignment_id AND l.question_id = q.id AND l.user_id = $2
       WHERE aq.assignment_id = $1
       ORDER BY aq.position`,
     [assignment.id, req.userId],
   );
   for (const q of rows) q.choice = isLetterQuestion(q); // the site shows A–D buttons
-  // With AI marking on, students do not see mark schemes (see practice.js).
-  if (aiEnabled()) {
-    for (const q of rows) Object.assign(q, { criteria: [], rejects: [], final_answer: '', answer_figures: [], max_note: '', scheme_hidden: true });
+  // The answer to a question is shown after the first try. Without the AI, students need it to mark themselves.
+  for (const q of rows) {
+    q.self_marking = !q.choice && !aiEnabled();
+    if (!q.self_marking && !q.my_attempt) Object.assign(q, HIDDEN);
   }
   res.json({ assignment, questions: rows, ai_marking: aiEnabled() });
 }));
@@ -113,8 +114,7 @@ router.post('/:id/questions/:questionId/attempts', wrap(async (req, res) => {
   return saveSelfMarked(req, res, question, assignment.id);
 }));
 
-// Check an answer to one question of the assignment with the AI marker: { answer } → { correct, attempt }.
-// Saved with the AI's feedback for the teacher; the student sees the mark and a hint only.
+// Check an answer to one question of the assignment with the AI marker: { answer }. The first try is the score.
 router.post('/:id/questions/:questionId/check', wrap(async (req, res) => {
   const assignment = await findMine(req, Number(req.params.id));
   if (!assignment) return res.status(404).json({ error: 'Assignment not found.' });

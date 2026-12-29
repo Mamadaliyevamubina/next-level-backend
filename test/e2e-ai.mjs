@@ -41,8 +41,8 @@ claudeSays = claude(marked); groqSays = groq(good);
 await new Promise((r) => services.listen(4998, '127.0.0.1', r));
 
 const tag = Date.now().toString(36);
-const login = async (role) => {
-  const { rows: [u] } = await db.query("INSERT INTO users (name, username, password_hash, role, status, grade) VALUES ('Secret Name', $2, 'x', $1, 'approved', 10) RETURNING id", [role, `${role}.${tag}`.replace('_', '.')]);
+const login = async (role, name = role) => {
+  const { rows: [u] } = await db.query("INSERT INTO users (name, username, password_hash, role, status, grade) VALUES ('Secret Name', $2, 'x', $1, 'approved', 10) RETURNING id", [role, `${name}.${tag}`.replace('_', '.')]);
   return jwt.sign({ sub: u.id, v: 0 }, process.env.JWT_SECRET, { expiresIn: '1h' });
 };
 const boss = await login('super_admin'); const admin = await login('admin'); const pupil = await login('student');
@@ -70,6 +70,7 @@ r = await call('GET', '/admin/ai', undefined, boss); check('key: never sent back
 r = await db.query('SELECT key_enc FROM ai_keys'); check('key: encrypted in the database', r.rowCount === 3 && !/sk-|gsk_/.test(JSON.stringify(r.rows)), r.rows);
 
 r = await call('GET', `/questions/${w.id}`); check('written: the scheme is hidden while the AI marks', r.data.ai_marking && r.data.question.criteria.length === 0, r);
+r = await call('POST', `/questions/${w.id}/attempts`, { answer: 'x', awarded: w.marks }); check('written: students cannot mark themselves while the AI marks', r.status === 403, r);
 r = await call('POST', `/questions/${w.id}/check`, { answer: 'My own words about it' });
 check('written: marked, never above the maximum', r.status === 201 && r.data.attempt.awarded === w.marks, r);
 check('written: the student gets the notes, not the teacher feedback', r.data.attempt.ai_hint === `Good: ${marked.student_good}\nImprove: ${marked.student_improve}\nNext step: ${marked.student_next}` && !JSON.stringify(r.data).includes('Missed point two'), r);
@@ -88,7 +89,48 @@ r = await call('GET', `/questions/${w.id}`); check('no credit: students mark the
 claudeSays = claude(marked); await call('PUT', '/admin/ai/claude', { key: KEY.claude }, boss);
 r = await call('GET', `/questions/${w.id}`); check('no credit: saving the key again turns it on', r.data.ai_marking, r);
 
+// The first try is the score
+const scored = await login('student', 'second'); const as = (t) => (m, p, b) => call(m, p, b, t); const S = as(scored);
+const { rows: [w2] } = await db.query("SELECT id, paper, chapter, marks FROM questions WHERE answer_type = 'text' AND marks >= 3 AND figures = '[]' AND jsonb_array_length(criteria) >= 3 AND id <> $1 ORDER BY id LIMIT 1", [w.id]);
+const pageOf = async () => (await S('GET', `/questions/${w2.id}`)).data;
+const totals = async () => (await S('GET', '/stats')).data.totals;
+claudeSays = claude({ ...marked, mark: 1 }); r = await S('POST', `/questions/${w2.id}/check`, { answer: 'First words' });
+check('score: the first try is the score', r.data.try_no === 1 && r.data.first.awarded === 1, r);
+let page = await pageOf(); check('answer: shown after the first try, with the points made', page.question.criteria.length > 0 && page.attempts[0].ticked[0] === 0 && page.attempts[0].ai_hint, page);
+claudeSays = claude({ ...marked, mark: 3 }); r = await S('POST', `/questions/${w2.id}/check`, { answer: 'Second words' });
+check('score: a second try is saved but does not change it', r.data.try_no === 2 && r.data.attempt.awarded === 3 && r.data.first.awarded === 1, r);
+page = await pageOf(); r = await totals(); check('score: progress and the question list keep the first try', page.strip.find((s) => s.id === w2.id).awarded === 1 && r.earned === 1 && r.answered === 1 && page.attempts.length === 2, r);
+r = await S('GET', '/leaderboard?period=all&subject=all'); const { sub } = jwt.decode(scored); check('score: the competition counts the first try', Object.values(r.data).flat().find((x) => x?.id === sub && 'earned' in x)?.earned === 1, r);
+r = await S('DELETE', '/progress'); check('score: a student cannot delete it', r.status === 403 && (await totals()).earned === 1, r);
+const bossList = (await call('GET', '/teacher/feedback', undefined, boss)).data.feedback.filter((f) => f.question_id === w2.id);
+check('score: staff see both tries and which one counts', bossList.map((f) => `${f.try_no}:${f.awarded}`).join() === '2:3,1:1', bossList);
+
+// An assignment and a mock exam that the student still has to do keep the answer hidden in free practice
+const { rows: [me] } = await db.query("SELECT max(id) AS id FROM users WHERE role = 'student'"); const { rows: [t] } = await db.query("SELECT id FROM users WHERE role = 'super_admin' ORDER BY id DESC LIMIT 1");
+const { rows: w3 } = await db.query("SELECT id FROM questions WHERE answer_type = 'text' AND marks >= 3 AND figures = '[]' AND jsonb_array_length(criteria) >= 3 AND id <> ALL($1) ORDER BY id LIMIT 2", [[w.id, w2.id]]);
+const give = async (kind, id) => {
+  const { rows: [a] } = await db.query("INSERT INTO assignments (teacher_id, title, kind, time_limit_min) VALUES ($1, 'T', $2, $3) RETURNING id", [t.id, kind, kind === 'mock' ? 30 : null]);
+  await db.query('INSERT INTO assignment_questions (assignment_id, question_id) VALUES ($1, $2)', [a.id, id]);
+  await db.query('INSERT INTO assignment_students (assignment_id, student_id) VALUES ($1, $2)', [a.id, me.id]);
+  return a.id;
+};
+const homework = await give('practice', w3[0].id); const mock = await give('mock', w3[1].id);
+claudeSays = claude({ ...marked, mark: 2 });
+for (const q of w3) {
+  r = await S('POST', `/questions/${q.id}/check`, { answer: 'Peeking' }); page = (await S('GET', `/questions/${q.id}`)).data;
+  check(`${q === w3[0] ? 'assignment' : 'mock exam'}: practice does not show the answer before it is done`, r.data.attempt.ai_hint === null && page.question.answer_locked && !page.question.criteria.length && !page.examiner && page.attempts[0].ai_hint === null, page.question);
+}
+r = await S('GET', `/assignments/${homework}`); check('assignment: the answer is hidden before the first try', r.data.questions[0].scheme_hidden && !r.data.questions[0].criteria.length, r);
+claudeSays = claude({ ...marked, mark: 1 }); r = await S('POST', `/assignments/${homework}/questions/${w3[0].id}/check`, { answer: 'Homework one' }); check('assignment: its own first try is its score', r.data.try_no === 1 && r.data.first.awarded === 1 && r.data.attempt.ai_hint, r);
+claudeSays = claude({ ...marked, mark: 3 }); r = await S('POST', `/assignments/${homework}/questions/${w3[0].id}/check`, { answer: 'Homework two' }); check('assignment: a second try does not change it', r.data.try_no === 2 && r.data.first.awarded === 1, r);
+r = await S('GET', `/assignments/${homework}`); check('assignment: shows the first try and the answer', r.data.questions[0].my_attempt.awarded === 1 && r.data.questions[0].criteria.length > 0, r);
+r = await call('GET', `/teacher/assignments/${homework}`, undefined, boss); check('assignment: the teacher sees the first try', r.data.students?.[0].earned === 1, r);
+page = (await S('GET', `/questions/${w3[0].id}`)).data; check('assignment: after it, practice shows the answer', page.question.criteria.length > 0, page.question);
+await db.query('DELETE FROM assignments WHERE id = ANY($1)', [[homework, mock]]);
+claudeSays = claude(marked);
+
 const before = seen.claude.length;
+r = await call('GET', `/questions/${mc[0].id}`); check('choice: the right letter is hidden before the first try', r.data.question.final_answer === '', r);
 r = await call('POST', `/questions/${mc[0].id}/check`, { answer: 'A' }); check('choice: marked with the official key, without AI', r.data.correct === false && r.data.attempt.marked_by === 'auto' && seen.claude.length === before && !seen.groq.length, r);
 const both = await Promise.all(['A', 'C', 'B'].map((l) => call('GET', `/questions/${mc[0].id}/explain?letter=${l}`)));
 check('choice: explains each option', both[0].data.why === good.A && both[1].data.why === good.C && both[2].data.why === good.B, both);

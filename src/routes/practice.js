@@ -5,7 +5,7 @@ import * as stats from '../stats.js';
 import { visiblePapers } from '../scope.js';
 import { examinerReport } from '../examiner.js';
 import { MARKING_COLUMNS, aiEnabled, isLetterQuestion } from '../ai.js';
-import { checkWithAi, saveSelfMarked } from '../attempts.js';
+import { HIDDEN, answerLocked, checkWithAi, saveSelfMarked } from '../attempts.js';
 import { explain } from '../explain.js';
 
 const router = Router();
@@ -19,8 +19,8 @@ router.use(wrap(async (req, res, next) => {
 
 const ORDER = 'q.chapter, q.subtopic, q.exam_code, q.id';
 
-// Students do not see mark schemes while the AI marks their answers.
-const schemeHidden = (req) => req.role === 'student' && aiEnabled();
+// While the AI marks, students do not mark themselves: they would see the mark scheme before their first try.
+const aiMarksFor = (req) => req.role === 'student' && aiEnabled();
 
 const paperNumber = (req, value) => {
   const n = Number(value);
@@ -43,7 +43,7 @@ router.get('/papers', wrap(async (req, res) => {
             coalesce(sum(la.marks), 0)::int AS available
        FROM chapters c
        LEFT JOIN questions q ON q.paper = c.paper AND q.chapter = c.number
-       LEFT JOIN latest_attempts la ON la.question_id = q.id AND la.user_id = $1
+       LEFT JOIN first_attempts la ON la.question_id = q.id AND la.user_id = $1
       GROUP BY c.paper, c.number, c.name
       ORDER BY c.paper, c.number`,
     [req.userId],
@@ -95,7 +95,7 @@ router.get('/papers/:paper/questions', wrap(async (req, res) => {
             la.awarded, (b.user_id IS NOT NULL) AS bookmarked
        FROM questions q
        LEFT JOIN exam_papers e ON e.code = q.exam_code
-       LEFT JOIN latest_attempts la ON la.question_id = q.id AND la.user_id = $1
+       LEFT JOIN first_attempts la ON la.question_id = q.id AND la.user_id = $1
        LEFT JOIN bookmarks b ON b.question_id = q.id AND b.user_id = $1
       WHERE ${where.join(' AND ')}
       ORDER BY ${ORDER}`,
@@ -152,47 +152,49 @@ router.get('/questions/:id', wrap(async (req, res) => {
      ) t WHERE id = $1`,
     [question.id, question.paper],
   );
-  // Every question of this chapter in order with the student's latest mark, for the strip of numbers at the top.
+  // Every question of this chapter in order with the student's score, for the strip of numbers at the top.
   const strip = await query(
     `SELECT q.id, q.label, q.marks, e.label AS exam_label, la.awarded
        FROM questions q
        LEFT JOIN exam_papers e ON e.code = q.exam_code
-       LEFT JOIN latest_attempts la ON la.question_id = q.id AND la.user_id = $2
+       LEFT JOIN first_attempts la ON la.question_id = q.id AND la.user_id = $2
       WHERE q.paper = $1 AND q.chapter = $3
       ORDER BY ${ORDER}`,
     [question.paper, req.userId, question.chapter],
   );
-  // Which points an AI-marked answer made is for the teacher only (with the mark scheme it would give the answer away).
   const attempts = await query(
-    `SELECT id, answer, CASE WHEN marked_by = 'self' THEN ticked ELSE '{}' END AS ticked,
-            awarded, marks, marked_by, ai_hint, created_at FROM attempts
+    `SELECT id, answer, ticked, awarded, marks, marked_by, ai_hint, created_at FROM attempts
       WHERE user_id = $1 AND question_id = $2 ORDER BY created_at DESC, id DESC`,
     [req.userId, question.id],
   );
-  // With AI marking on, students never see the mark scheme, the model answer or the examiner's comments:
-  // the AI marks the answer, the student gets a mark and a hint, and the teacher gets the full feedback.
-  if (schemeHidden(req)) {
-    Object.assign(question, { criteria: [], rejects: [], final_answer: '', answer_figures: [], ms_url: null, max_note: '', scheme_hidden: true });
-    return res.json({ question, ...nav.rows[0], strip: strip.rows, attempts: attempts.rows, examiner: null, ai_marking: true });
-  }
+  // Students see the answer after their first try. When they mark themselves (no AI), the site shows it as they mark.
   const examiner = await examinerReport(question.exam_code, question.label);
-  res.json({ question, ...nav.rows[0], strip: strip.rows, attempts: attempts.rows, examiner, ai_marking: aiEnabled() });
+  const page = { question, ...nav.rows[0], strip: strip.rows, attempts: attempts.rows, examiner, ai_marking: aiEnabled(), self_marking: !question.choice && !aiMarksFor(req) };
+  if (req.role === 'student' && !page.self_marking) {
+    const locked = await answerLocked(req.userId, question.id);
+    if (locked) for (const a of attempts.rows) Object.assign(a, { ticked: [], ai_hint: null });
+    if (locked || !attempts.rowCount) {
+      Object.assign(question, HIDDEN, { ms_url: null, answer_locked: locked });
+      page.examiner = null;
+      page.examiner_later = Boolean(examiner) && !locked;
+    }
+  }
+  res.json(page);
 }));
 
 // Save a self-marked attempt. The mark is checked against the question's maximum.
 // Students cannot mark themselves while AI marking is on (they do not see the mark scheme, and a self-given
 // mark would count in the competition).
 router.post('/questions/:id/attempts', wrap(async (req, res) => {
-  if (schemeHidden(req)) return res.status(403).json({ error: 'Use "Check my answer": the AI marks it and your teacher sees the feedback.' });
+  if (aiMarksFor(req)) return res.status(403).json({ error: 'Use "Check my answer": the AI marks it and your teacher sees the feedback.' });
   const { rows } = await query('SELECT id, marks, criteria FROM questions WHERE id = $1 AND paper = ANY($2)', [req.params.id, req.papers]);
   const question = rows[0];
   if (!question) return res.status(404).json({ error: 'Question not found.' });
   return saveSelfMarked(req, res, question);
 }));
 
-// Check an answer with the AI marker: { answer } → { correct, attempt }.
-// The answer is marked against the mark scheme and saved as an attempt with the AI's feedback for the teacher.
-// The student gets the mark and a hint that does not give the answer away.
+// Check an answer with the AI marker: { answer }.
+// The first try is the student's score. After it they see the mark scheme and may try again (see attempts.js).
 router.post('/questions/:id/check', wrap(async (req, res) => {
   const { rows } = await query(
     `SELECT ${MARKING_COLUMNS}
@@ -212,6 +214,7 @@ router.get('/questions/:id/explain', wrap(async (req, res) => {
   const { rows: [q] } = await query('SELECT id, prompt, context_note, answer_type, final_answer FROM questions WHERE id = $1 AND paper = ANY($2)', [req.params.id, req.papers]);
   if (!q || !isLetterQuestion(q)) return res.status(404).json({ error: 'Question not found.' });
   if (!/^[A-D]$/.test(req.query.letter)) return res.status(400).json({ error: 'Choose A, B, C or D.' });
+  if (req.role === 'student' && await answerLocked(req.userId, q.id)) return res.json({ why: null });
   return res.json({ why: await explain(q, req.query.letter) });
 }));
 
@@ -238,7 +241,7 @@ router.get('/bookmarks', wrap(async (req, res) => {
        JOIN questions q ON q.id = b.question_id
        JOIN papers p ON p.number = q.paper
        LEFT JOIN exam_papers e ON e.code = q.exam_code
-       LEFT JOIN latest_attempts la ON la.question_id = q.id AND la.user_id = b.user_id
+       LEFT JOIN first_attempts la ON la.question_id = q.id AND la.user_id = b.user_id
       WHERE b.user_id = $1
       ORDER BY b.created_at DESC`,
     [req.userId],
@@ -254,8 +257,9 @@ router.get('/stats', wrap(async (req, res) => {
   res.json({ totals, weakest, recent, streak, activity, weekly, mocks });
 }));
 
-// Clear a student's attempts, for one paper or for everything.
+// Clear my own attempts, for one paper or for everything. Not for students: their first tries are their scores.
 router.delete('/progress', wrap(async (req, res) => {
+  if (req.role === 'student') return res.status(403).json({ error: 'Your scores are kept for your teacher, so they cannot be deleted.' });
   const paper = req.query.paper ? paperNumber(req, req.query.paper) : null;
   if (req.query.paper && !paper) return res.status(400).json({ error: 'No such paper.' });
   const result = paper

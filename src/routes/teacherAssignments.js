@@ -162,7 +162,7 @@ router.get('/:id', wrap(async (req, res) => {
        LEFT JOIN LATERAL (
          SELECT count(*)::int AS answered, sum(l.awarded)::int AS earned, max(l.created_at) AS last_attempt,
                 json_agg(json_build_object('question_id', l.question_id, 'awarded', l.awarded, 'marks', l.marks)) AS results
-           FROM latest_assignment_attempts l
+           FROM first_assignment_attempts l
           WHERE l.assignment_id = ast.assignment_id AND l.user_id = s.id
        ) r ON true
        LEFT JOIN LATERAL (
