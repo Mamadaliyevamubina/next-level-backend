@@ -48,7 +48,7 @@ router.get('/students', wrap(async (req, res) => {
        LEFT JOIN LATERAL (${STUDENT_SUBJECTS_SQL('s')}) ss ON true
        LEFT JOIN LATERAL (
          SELECT count(*)::int AS answered, sum(awarded)::int AS earned, sum(marks)::int AS available
-           FROM latest_attempts WHERE user_id = s.id
+           FROM first_attempts WHERE user_id = s.id
        ) la ON true
        LEFT JOIN LATERAL (
          SELECT count(*) FILTER (WHERE created_at > now() - interval '7 days')::int AS week, max(created_at) AS last_attempt
@@ -57,7 +57,7 @@ router.get('/students', wrap(async (req, res) => {
        LEFT JOIN LATERAL (
          SELECT json_agg(json_build_object('paper', paper, 'label', label, 'earned', earned, 'available', available) ORDER BY paper) AS papers
            FROM (SELECT q.paper, p.label, sum(l.awarded)::int AS earned, sum(l.marks)::int AS available
-                   FROM latest_attempts l JOIN questions q ON q.id = l.question_id JOIN papers p ON p.number = q.paper
+                   FROM first_attempts l JOIN questions q ON q.id = l.question_id JOIN papers p ON p.number = q.paper
                   WHERE l.user_id = s.id GROUP BY q.paper, p.label) x
        ) pp ON true
       WHERE ${sql}
@@ -84,7 +84,7 @@ router.get('/overview', wrap(async (req, res) => {
        FROM users s
        LEFT JOIN LATERAL (
          SELECT count(*)::int AS answered, sum(awarded)::int AS earned, sum(marks)::int AS available
-           FROM latest_attempts WHERE user_id = s.id
+           FROM first_attempts WHERE user_id = s.id
        ) la ON s.status = 'approved'
       WHERE ${sql} AND s.status <> 'rejected'
       GROUP BY s.class_name ORDER BY s.class_name`,
@@ -93,7 +93,7 @@ router.get('/overview', wrap(async (req, res) => {
   const topics = await query(
     `SELECT q.paper, p.label AS paper_label, q.subtopic, count(DISTINCT l.user_id)::int AS students,
             sum(l.awarded)::int AS earned, sum(l.marks)::int AS available
-       FROM latest_attempts l
+       FROM first_attempts l
        JOIN users s ON s.id = l.user_id
        JOIN questions q ON q.id = l.question_id
        JOIN papers p ON p.number = q.paper
@@ -124,7 +124,7 @@ router.get('/classes', wrap(async (req, res) => {
        LEFT JOIN classes cl ON cl.id = ss.class_id
        LEFT JOIN LATERAL (
          SELECT count(*)::int AS answered, sum(l.awarded)::int AS earned, sum(l.marks)::int AS available
-           FROM latest_attempts l JOIN questions q ON q.id = l.question_id JOIN papers p ON p.number = q.paper
+           FROM first_attempts l JOIN questions q ON q.id = l.question_id JOIN papers p ON p.number = q.paper
           WHERE l.user_id = s.id AND p.subject_id = ss.subject_id
        ) la ON s.status = 'approved'
        LEFT JOIN LATERAL (
@@ -153,8 +153,8 @@ router.get('/students/:id', wrap(async (req, res) => {
             (SELECT count(*)::int FROM assignment_questions WHERE assignment_id = a.id) AS questions,
             (SELECT coalesce(sum(q.marks), 0)::int FROM assignment_questions aq JOIN questions q ON q.id = aq.question_id
               WHERE aq.assignment_id = a.id) AS marks,
-            (SELECT count(*)::int FROM latest_assignment_attempts l WHERE l.assignment_id = a.id AND l.user_id = $1) AS answered,
-            (SELECT coalesce(sum(l.awarded), 0)::int FROM latest_assignment_attempts l WHERE l.assignment_id = a.id AND l.user_id = $1) AS earned
+            (SELECT count(*)::int FROM first_assignment_attempts l WHERE l.assignment_id = a.id AND l.user_id = $1) AS answered,
+            (SELECT coalesce(sum(l.awarded), 0)::int FROM first_assignment_attempts l WHERE l.assignment_id = a.id AND l.user_id = $1) AS earned
        FROM assignment_students ast JOIN assignments a ON a.id = ast.assignment_id
       WHERE ast.student_id = $1 ORDER BY a.created_at DESC`,
     [id],
@@ -187,7 +187,7 @@ router.get('/feedback', wrap(async (req, res) => {
   const unseen = req.query.unseen === '1';
   const limit = Math.min(200, Math.max(1, Number(req.query.limit) || 60));
   const { rows } = await query(
-    `SELECT a.id, a.answer, a.awarded, a.marks, a.ai_feedback, a.created_at, a.feedback_seen_at, a.assignment_id,
+    `SELECT a.id, a.answer, a.awarded, a.marks, a.ai_feedback, a.created_at, a.feedback_seen_at, a.assignment_id, ${stats.TRY_NO},
             q.id AS question_id, q.label, q.subtopic, p.label AS paper_label, e.label AS exam_label,
             s.id AS student_id, s.name AS student_name, s.class_name
        FROM attempts a

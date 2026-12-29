@@ -36,13 +36,12 @@ router.get('/', wrap(async (req, res) => {
   const since = PERIODS[period];
   const { rows } = await query(
     `WITH best AS (
-       SELECT a.user_id, a.question_id, max(a.awarded) AS awarded, max(a.marks) AS marks, max(a.created_at) AS last_at
-         FROM attempts a
+       SELECT a.user_id, a.question_id, a.awarded, a.marks, a.created_at AS last_at
+         FROM first_attempts a
          JOIN questions q ON q.id = a.question_id
          JOIN papers p ON p.number = q.paper
         WHERE ($1::int IS NULL OR p.subject_id = $1)
           ${since ? `AND a.created_at >= ${since}` : ''}
-        GROUP BY a.user_id, a.question_id
      )
      SELECT u.id, u.name, u.class_name,
             count(b.question_id)::int AS tried,

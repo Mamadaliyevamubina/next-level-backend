@@ -1,5 +1,5 @@
 // AI marking: Claude marks a student's written answer against the official Cambridge mark scheme and analyses it.
-// The student sees the mark, what was good, what to improve and a next step, but never the answer itself. The teacher
+// The student sees the mark, what was good, what to improve, a next step and the mark scheme. The teacher
 // gets the full feedback (points made and missed, misconceptions) with the saved attempt.
 //
 // The key comes from the "AI settings" page (src/aiKeys.js). Multiple choice is marked with the official key, and
@@ -30,9 +30,9 @@ Then write these short notes:
 - teacher_feedback (for the teacher only, 1–3 sentences): what the answer did well, which scheme points it missed and why, and any misconception the teacher should address. You may refer to the mark scheme.
 - student_good, student_improve and student_next (for the student, one or two short sentences each, in simple English, spoken to them as "you"):
   - student_good: what this answer does well, naming the part of the answer you mean. If nothing earns a mark, say what they can build on.
-  - student_improve: what is weak or missing in this answer, for example a point that is too vague, no link to the data, no unit or an unclear step. For a full-marks answer, leave it empty.
-  - student_next: one thing to do or think about next.
-The three student notes must NOT give away the answer. Never state a missing mark scheme point, a correct value, a definition, a keyword the scheme wants, or corrected code. Say what kind of thing is missing and where to look instead (for example "Think about what happens to the data before it is sent").
+  - student_improve: which marks the answer missed and what it had to say to earn them, using the mark scheme. Name the parts that were too vague or wrong. For a full-marks answer, leave it empty.
+  - student_next: one thing to do or remember next time, for example an exam technique or a topic to revise.
+The student sees the mark scheme next to these notes, so explain the answer in plain words instead of only copying the scheme.
 
 The students are 13 to 18 years old: keep every note kind and suitable for school. If the answer suggests that the student may be in danger or may hurt themselves, use student_next to ask them kindly to talk to a trusted adult today, and tell the teacher in teacher_feedback.`;
 
@@ -54,8 +54,8 @@ const SCHEMA = {
     mark: { type: 'integer', description: 'Total marks awarded.' },
     teacher_feedback: { type: 'string', description: 'For the teacher: strengths, missed points, misconceptions.' },
     student_good: { type: 'string', description: 'For the student: what the answer does well.' },
-    student_improve: { type: 'string', description: 'For the student: what is weak or missing, without the answer. Empty for full marks.' },
-    student_next: { type: 'string', description: 'For the student: one next step, without the answer.' },
+    student_improve: { type: 'string', description: 'For the student: the marks it missed and what would earn them. Empty for full marks.' },
+    student_next: { type: 'string', description: 'For the student: one next step.' },
   },
   required: ['points', 'mark', 'teacher_feedback', 'student_good', 'student_improve', 'student_next'],
   additionalProperties: false,
@@ -204,7 +204,7 @@ export async function markAnswer(question, rawAnswer) {
     return {
       mark: right ? marks : 0, ticked: right ? [0] : [], correct: right, marked_by: 'auto',
       feedback: right ? null : `Chose ${letterAnswer(answer) || 'no single letter'}; the key is ${question.final_answer.trim()}.`,
-      hint: right ? null : 'Read each option again and rule out the ones that cannot be right.',
+      hint: null,
     };
   }
   if (!question.criteria.length) throw new MarkingError('This question has no mark scheme points to mark against.', 400);

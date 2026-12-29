@@ -39,7 +39,7 @@ router.get('/', wrap(async (req, res) => {
     `SELECT p.subject_id, q.chapter, count(q.id)::int AS questions, count(la.id)::int AS attempted
        FROM papers p
        JOIN questions q ON q.paper = p.number
-       LEFT JOIN latest_attempts la ON la.question_id = q.id AND la.user_id = $1
+       LEFT JOIN first_attempts la ON la.question_id = q.id AND la.user_id = $1
       WHERE p.subject_id = ANY($2) AND p.number = ANY($3)
       GROUP BY p.subject_id, q.chapter`,
     [req.userId, ids, req.papers],
@@ -101,7 +101,7 @@ router.get('/:subject/:chapter', wrap(async (req, res) => {
             coalesce(sum(la.awarded), 0)::int AS earned, coalesce(sum(la.marks), 0)::int AS available
        FROM papers p
        JOIN questions q ON q.paper = p.number AND q.chapter = $2
-       LEFT JOIN latest_attempts la ON la.question_id = q.id AND la.user_id = $4
+       LEFT JOIN first_attempts la ON la.question_id = q.id AND la.user_id = $4
       WHERE p.subject_id = $1 AND p.number = ANY($3)
       GROUP BY p.number, p.label ORDER BY p.number`,
     [subjectId, chapter, req.papers, req.userId],

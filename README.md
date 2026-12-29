@@ -6,7 +6,7 @@ Express + PostgreSQL API for the Dombit International School past-paper practice
 
 **Other students** sign up with a login name, choose their grade, class and one or more subjects (with the teacher for each), and wait until a teacher approves them. Grades 9–10 can only choose IGCSE subjects (syllabus codes starting with 0) and grades 11–12 only AS & A Level subjects (codes starting with 9).
 
-**AI:** Claude Sonnet 5.6 marks every written answer against the official mark scheme. The student sees the mark, what was good, what to improve and a next step, but never the answer; the teacher gets the full feedback (`attempts.marked_by = 'ai'`). Multiple choice is marked with the official key (`'auto'`), and a free AI (Groq, then OpenRouter) explains the options. Each explanation is written once for a question and kept in `choice_explanations`; only the question is sent, nothing about the student. The super admin pastes the keys on the "AI settings" page (`/admin/ai`); they are saved encrypted (`src/aiKeys.js`). Without a Claude key, or when its credit is used up, students mark themselves. One account can check 40 answers in 10 minutes and 80 a day. Do not add Google Gemini: its terms do not allow apps that people under 18 are likely to use. Every account, answer, mark and bookmark is stored in a PostgreSQL database that you can open in pgAdmin.
+**AI:** Claude Sonnet 5.6 marks every written answer against the official mark scheme. The first try is the score: nobody can change or delete it. After it the student sees the mark, what was good, what to improve, a next step and the mark scheme, and may try again for practice. The answer stays hidden while the question is in an assignment or mock exam the student still has to do. The teacher gets the full feedback (`attempts.marked_by = 'ai'`). Multiple choice is marked with the official key (`'auto'`), and a free AI (Groq, then OpenRouter) explains the options. Each explanation is written once for a question and kept in `choice_explanations`; only the question is sent, nothing about the student. The super admin pastes the keys on the "AI settings" page (`/admin/ai`); they are saved encrypted (`src/aiKeys.js`). Without a Claude key, or when its credit is used up, students mark themselves. One account can check 40 answers in 10 minutes and 80 a day. Do not add Google Gemini: its terms do not allow apps that people under 18 are likely to use. Every account, answer, mark and bookmark is stored in a PostgreSQL database that you can open in pgAdmin.
 
 ```
 src/index.js      Starts the server and connects the routes
@@ -188,15 +188,16 @@ In pgAdmin open **Servers → PostgreSQL 16 → Databases → next_level → Sch
 | `student_accounts` (view) | Students with their subject, teacher and class |
 | `attempts` | Every answer a student has marked: the answer, ticked points and mark. `assignment_id` is set when the answer was given inside an assignment |
 | `assignments`, `assignment_questions`, `assignment_students` | Quizzes teachers set, their questions in order, and which students got them (with `submitted_at`) |
-| `latest_assignment_attempts` (view) | The most recent try per student per question inside each assignment |
+| `first_assignment_attempts` (view) | The first try per student per question inside each assignment: the score |
 | `bookmarks` | Questions each student has saved |
+| `first_attempts` (view) | The first try per student per question: the score. Later tries never change it |
 | `latest_attempts` (view) | Only the most recent try per student per question |
 
 Example query (Tools → Query Tool):
 
 ```sql
 SELECT u.name, q.paper, count(*) AS answered, sum(a.awarded) AS earned, sum(a.marks) AS available
-FROM latest_attempts a
+FROM first_attempts a
 JOIN users u ON u.id = a.user_id
 JOIN questions q ON q.id = a.question_id
 GROUP BY u.name, q.paper
@@ -237,7 +238,7 @@ All routes except `/api/catalog`, `/api/auth/register`, `/api/auth/login`, `/api
 | POST | `/api/teacher/assignments/:id/students/:studentId/reopen` | Teacher: let a student change a handed-in assignment |
 | DELETE | `/api/teacher/assignments/:id` | Teacher: delete an assignment |
 | GET | `/api/assignments` | Student: my assignments with progress |
-| GET | `/api/assignments/:id` | Student: the questions (with mark scheme for self-marking) and my latest answer to each |
+| GET | `/api/assignments/:id` | Student: the questions (with mark scheme for self-marking) and my first try at each |
 | POST | `/api/assignments/:id/questions/:questionId/attempts` | Student: save a marked answer `{ answer, ticked, awarded }` |
 | POST | `/api/assignments/:id/submit` | Student: hand it in (answers lock until the teacher reopens it) |
 | POST | `/api/account/pin` | Student: change own PIN `{ current, next }` |

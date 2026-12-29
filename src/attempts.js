@@ -21,9 +21,26 @@ export async function saveSelfMarked(req, res, question, assignmentId = null) {
   return res.status(201).json({ attempt: saved.rows[0] });
 }
 
-// The AI marks the answer against the mark scheme: { answer } → { correct, attempt }.
-// The teacher's feedback is saved with the attempt. The student gets the mark and notes on the answer, not the points
-// they missed, so the answer is not given away.
+// The answer to a question, which students see only after their first try.
+export const HIDDEN = { criteria: [], rejects: [], final_answer: '', answer_figures: [], max_note: '', scheme_hidden: true };
+
+// True while the question is in an assignment or mock exam that this student still has to do: practising it must not
+// show the answer first. In an assignment that ends with the first try there, in a mock exam when it is handed in.
+export async function answerLocked(userId, questionId) {
+  const { rowCount } = await query(
+    `SELECT 1 FROM assignment_students ast
+       JOIN assignment_questions aq ON aq.assignment_id = ast.assignment_id
+       JOIN assignments a ON a.id = ast.assignment_id
+      WHERE ast.student_id = $1 AND aq.question_id = $2 AND ast.submitted_at IS NULL
+        AND (a.kind = 'mock' OR NOT EXISTS (
+          SELECT 1 FROM attempts t WHERE t.assignment_id = a.id AND t.user_id = $1 AND t.question_id = $2)) LIMIT 1`,
+    [userId, questionId]);
+  return rowCount > 0;
+}
+
+// Marks an answer ({ answer }) and saves it → { correct, attempt, try_no, first }.
+// first is the try that counts as the score; no route changes it. The site then loads the question again, now with its
+// answer. The teacher's feedback is saved with the attempt.
 export async function checkWithAi(req, res, question, assignmentId = null) {
   const answer = answerText(req.body);
   if (!answer.trim()) return res.status(400).json({ error: 'Write your answer first.' });
@@ -36,10 +53,18 @@ export async function checkWithAi(req, res, question, assignmentId = null) {
     if (err instanceof MarkingError) return res.status(err.status).json({ error: err.message });
     throw err;
   }
-  const saved = await query(
+  const { rows: [attempt] } = await query(
     `INSERT INTO attempts (user_id, question_id, answer, ticked, awarded, marks, assignment_id, marked_by, ai_feedback, ai_hint)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id, answer, awarded, marks, marked_by, ai_hint, created_at`,
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id, answer, ticked, awarded, marks, marked_by, ai_hint, created_at`,
     [req.userId, question.id, answer, result.ticked, result.mark, question.marks, assignmentId, result.marked_by, result.feedback, result.hint],
   );
-  return res.status(201).json({ correct: result.correct, attempt: saved.rows[0] });
+  const { rows: tries } = await query(
+    `SELECT id, awarded, marks FROM attempts
+      WHERE user_id = $1 AND question_id = $2 AND ($3::int IS NULL OR assignment_id = $3) ORDER BY created_at, id`,
+    [req.userId, question.id, assignmentId],
+  );
+  if (req.role === 'student' && await answerLocked(req.userId, question.id)) Object.assign(attempt, { ticked: [], ai_hint: null });
+  return res.status(201).json({
+    correct: result.correct, attempt, try_no: tries.findIndex((t) => t.id === attempt.id) + 1, first: tries[0],
+  });
 }

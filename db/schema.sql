@@ -117,12 +117,6 @@ ALTER TABLE papers ADD COLUMN IF NOT EXISTS label TEXT NOT NULL DEFAULT '';
 ALTER TABLE questions ADD COLUMN IF NOT EXISTS figures JSONB NOT NULL DEFAULT '[]';
 ALTER TABLE questions ADD COLUMN IF NOT EXISTS answer_figures JSONB NOT NULL DEFAULT '[]';
 
--- Latest attempt per student per question, handy for browsing in pgAdmin.
-CREATE OR REPLACE VIEW latest_attempts AS
-SELECT DISTINCT ON (user_id, question_id) *
-FROM attempts
-ORDER BY user_id, question_id, created_at DESC, id DESC;
-
 -- Roles: student, teacher, admin, super_admin.
 -- Super admins appoint admins; admins manage teachers and students.
 ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check;
@@ -163,13 +157,6 @@ CREATE INDEX IF NOT EXISTS assignment_students_student_idx ON assignment_student
 ALTER TABLE attempts ADD COLUMN IF NOT EXISTS assignment_id INTEGER REFERENCES assignments(id) ON DELETE SET NULL;
 CREATE INDEX IF NOT EXISTS attempts_assignment_idx ON attempts (assignment_id, user_id, question_id, created_at DESC)
   WHERE assignment_id IS NOT NULL;
-
--- Latest attempt per student per question inside each assignment.
-CREATE OR REPLACE VIEW latest_assignment_attempts AS
-SELECT DISTINCT ON (assignment_id, user_id, question_id) *
-FROM attempts
-WHERE assignment_id IS NOT NULL
-ORDER BY assignment_id, user_id, question_id, created_at DESC, id DESC;
 
 -- Cambridge Principal Examiner Reports: comments on each exam paper (key messages, general comments)
 -- and on each question part, loaded by db:setup from seed/examiner-reports.json.
@@ -282,16 +269,22 @@ ALTER TABLE attempts ADD COLUMN IF NOT EXISTS ai_hint TEXT;
 ALTER TABLE attempts ADD COLUMN IF NOT EXISTS feedback_seen_at TIMESTAMPTZ;
 CREATE INDEX IF NOT EXISTS attempts_ai_feedback_idx ON attempts (created_at DESC) WHERE ai_feedback IS NOT NULL;
 ALTER TABLE mock_answers ADD COLUMN IF NOT EXISTS ai_feedback TEXT;
--- The views above were made before these columns existed; make them again so they include them.
+-- A student's score for a question is their FIRST try. Later tries are kept but never change it: the answer is shown
+-- after the first one. Everything that shows a score reads one of these two views.
+CREATE OR REPLACE VIEW first_attempts AS
+SELECT DISTINCT ON (user_id, question_id) *
+FROM attempts
+ORDER BY user_id, question_id, created_at, id;
+CREATE OR REPLACE VIEW first_assignment_attempts AS
+SELECT DISTINCT ON (assignment_id, user_id, question_id) *
+FROM attempts
+WHERE assignment_id IS NOT NULL
+ORDER BY assignment_id, user_id, question_id, created_at, id;
+-- The most recent try, to choose what to practise next.
 CREATE OR REPLACE VIEW latest_attempts AS
 SELECT DISTINCT ON (user_id, question_id) *
 FROM attempts
 ORDER BY user_id, question_id, created_at DESC, id DESC;
-CREATE OR REPLACE VIEW latest_assignment_attempts AS
-SELECT DISTINCT ON (assignment_id, user_id, question_id) *
-FROM attempts
-WHERE assignment_id IS NOT NULL
-ORDER BY assignment_id, user_id, question_id, created_at DESC, id DESC;
 
 -- Classes: the list students choose from at sign-up and that staff move students between.
 -- users.class_name holds the class name (as before, so teacher views, the leaderboard and assignments keep
