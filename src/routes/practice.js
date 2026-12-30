@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { query } from '../db.js';
 import { requireApproved, requireAuth, wrap } from '../auth.js';
 import * as stats from '../stats.js';
+import { PREVIEW } from '../stats.js';
 import { visiblePapers } from '../scope.js';
 import { examinerReport } from '../examiner.js';
 import { MARKING_COLUMNS, aiEnabled, isLetterQuestion } from '../ai.js';
@@ -91,7 +92,7 @@ router.get('/papers/:paper/questions', wrap(async (req, res) => {
 
   const { rows } = await query(
     `SELECT q.id, q.label, q.marks, q.chapter, q.subtopic, q.answer_type, q.exam_code,
-            e.label AS exam_label, left(q.prompt, 180) AS preview,
+            e.label AS exam_label, ${PREVIEW} AS preview,
             la.awarded, (b.user_id IS NOT NULL) AS bookmarked
        FROM questions q
        LEFT JOIN exam_papers e ON e.code = q.exam_code
@@ -236,7 +237,7 @@ router.delete('/questions/:id/bookmark', wrap(async (req, res) => {
 router.get('/bookmarks', wrap(async (req, res) => {
   const { rows } = await query(
     `SELECT q.id, q.paper, p.label AS paper_label, q.label, q.marks, q.subtopic, e.label AS exam_label,
-            left(q.prompt, 180) AS preview, la.awarded, b.created_at
+            ${PREVIEW} AS preview, la.awarded, b.created_at
        FROM bookmarks b
        JOIN questions q ON q.id = b.question_id
        JOIN papers p ON p.number = q.paper

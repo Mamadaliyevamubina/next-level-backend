@@ -2,7 +2,7 @@
 
 Express + PostgreSQL API for the Dombit International School past-paper practice site (Cambridge IGCSE Computer Science 0478 and Chemistry 0620, and AS & A Level Computer Science 9618 and Chemistry 9701). The React website lives in the [Next-Level](https://github.com/Mamadaliyevamubina/Next-Level) repository.
 
-**Students on the school list** log in with their full name and DIS number, and a 4-digit PIN they choose at the first login. A teacher or admin can reset a forgotten PIN. A super admin loads the list on the Admin page.
+**Students on the school list** log in with their full name and DIS number, and a 6-digit PIN they choose at the first login. A teacher or admin can reset a forgotten PIN. A super admin loads the list on the Admin page.
 
 **Other students** sign up with a login name, choose their grade, class and one or more subjects (with the teacher for each), and wait until a teacher approves them. Grades 9–10 can only choose IGCSE subjects (syllabus codes starting with 0) and grades 11–12 only AS & A Level subjects (codes starting with 9).
 
@@ -246,6 +246,9 @@ All routes except `/api/catalog`, `/api/auth/register`, `/api/auth/login`, `/api
 | GET | `/api/teacher/assignments/:id` | Teacher: questions and each student's score and submission |
 | PATCH | `/api/teacher/assignments/:id` | Teacher: change `{ title?, instructions?, due_at?, question_ids?, add_student_ids?, add_class_names?, remove_student_ids? }` |
 | POST | `/api/teacher/assignments/:id/students/:studentId/reopen` | Teacher: let a student change a handed-in assignment |
+| GET | `/api/teacher/assignments/:id/students/:studentId/check` | Teacher: one student's homework answers with the mark schemes |
+| PUT | `/api/teacher/assignments/:id/students/:studentId/check/:questionId` | Teacher: mark one homework answer `{ mark, ticked?, comment? }` |
+| POST | `/api/teacher/assignments/:id/students/:studentId/check-all` | Teacher: agree with every mark not checked yet |
 | DELETE | `/api/teacher/assignments/:id` | Teacher: delete an assignment |
 | GET | `/api/assignments` | Student: my assignments with progress |
 | GET | `/api/assignments/:id` | Student: the questions (with mark scheme for self-marking) and my first try at each |
@@ -309,5 +312,6 @@ Start the server against an empty local database (never the live one), then run 
 node test/e2e-api.mjs
 node test/e2e-chat.mjs
 node test/e2e-roster.mjs
+node test/e2e-homework.mjs
 node test/e2e-telegram.mjs   # start the server with TELEGRAM_API=http://127.0.0.1:4999 for this one
 ```

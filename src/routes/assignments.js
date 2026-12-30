@@ -74,6 +74,7 @@ router.get('/:id', wrap(async (req, res) => {
             CASE WHEN l.id IS NULL THEN NULL ELSE json_build_object(
               'id', l.id, 'answer', l.answer, 'ticked', l.ticked,
               'awarded', l.awarded, 'marks', l.marks, 'marked_by', l.marked_by, 'ai_hint', l.ai_hint,
+              'teacher_comment', l.teacher_comment, 'checked_at', l.checked_at,
               'created_at', l.created_at
             ) END AS my_attempt
        FROM assignment_questions aq
@@ -193,7 +194,7 @@ async function mockPaper(req, assignment) {
   const released = Boolean(assignment.results_released_at);
   const showQuestions = Boolean(assignment.started_at);
   const { rows } = await query(
-    `SELECT q.id, q.paper, q.label, q.marks, q.prompt, q.context_note, q.figures, q.answer_type,
+    `SELECT q.id, q.paper, q.label, q.marks, q.prompt, q.context_note, q.context_text, q.figures, q.answer_type,
             (q.answer_type = 'multiple-choice' AND trim(q.final_answer) ~ '^[A-D]$') AS choice,
             p.label AS paper_label, e.label AS exam_label, aq.position,
             ${released ? 'q.criteria, q.max_note, q.final_answer, q.answer_figures,' : ''}

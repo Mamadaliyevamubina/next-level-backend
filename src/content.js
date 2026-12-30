@@ -5,12 +5,14 @@ import { fileURLToPath } from 'node:url';
 import { upsertBank } from '../scripts/lib/bank.js';
 import { upsertCards, upsertNotes } from '../scripts/lib/notes.js';
 import { upsertReports } from '../scripts/lib/reports.js';
+import { PAPERS as SETUP_PAPERS } from './papers.js';
 
 // Business, Economics, and every subject's notes and flashcards. The server loads them itself when it starts, but
 // only the files that changed since the last start (content_files remembers each file's fingerprint), so publishing
 // new questions or notes needs no command on the server. "npm run seed:content" does the same by hand.
 // It only adds or refreshes rows: it never deletes, never touches students' work, and leaves notes that a teacher
-// edited on the site as they are. The other subjects' questions are loaded by scripts/setup-db.js.
+// edited on the site as they are. The other subjects' questions (src/papers.js) are first loaded by scripts/setup-db.js;
+// once a subject is there, changes to its files are loaded here too.
 const seedDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '../seed');
 
 // allGrades: this AS Level subject is also taught in grades 9 and 10.
@@ -44,6 +46,7 @@ function checkBank(info, bank) {
 export async function loadContent(pool) {
   const files = [
     ...PAPERS.map((p) => p.source),
+    ...SETUP_PAPERS.map((p) => p.source),
     REPORTS, // after the papers they are about
     ...fs.readdirSync(seedDir).filter((f) => /-(notes|cards)\.json$/.test(f)).sort((a, b) => b.localeCompare(a)), // notes first
   ];
@@ -66,9 +69,16 @@ export async function loadContent(pool) {
       if (known.get(name) === hash) continue;
       const data = JSON.parse(text);
       const info = PAPERS.find((p) => p.source === name);
+      const setup = SETUP_PAPERS.find((p) => p.source === name);
       if (info) {
         checkBank(info, data);
         await upsertBank(client, { ...info, subjectId: subjectIds[info.subject] }, data);
+      } else if (setup) {
+        // The subject and its papers come from setup-db.js: without them this is a new database that still needs it.
+        const { rows: [paper] } = await client.query('SELECT p.subject_id FROM papers p JOIN subjects s ON s.id = p.subject_id WHERE p.number = $1 AND s.code = $2', [setup.number, setup.subject]);
+        if (!paper) continue;
+        checkBank(setup, data);
+        await upsertBank(client, { ...setup, prefix: setup.examPrefix || '', subjectId: paper.subject_id }, data);
       } else if (name === REPORTS) {
         await upsertReports(client, data);
       } else {

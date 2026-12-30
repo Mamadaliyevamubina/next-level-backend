@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { inTransaction, query } from '../db.js';
 import { isStaff, requireAuth, requireTeacher, wrap } from '../auth.js';
 import { visiblePapers } from '../scope.js';
+import { PREVIEW } from '../stats.js';
 import { scope } from './teacher.js';
 import { MARKING_COLUMNS } from '../ai.js';
 import { deadlineOf, fillBlankAnswers, queueSuggestions, settleExpired, suggestMarks } from '../mock.js';
@@ -144,7 +145,7 @@ router.get('/:id', wrap(async (req, res) => {
   if (assignment.kind === 'mock') await settleExpired(assignment.id);
   const questions = await query(
     `SELECT q.id, q.paper, p.label AS paper_label, q.label, q.marks, q.chapter, q.subtopic, e.label AS exam_label,
-            left(q.prompt, 180) AS preview, aq.position
+            ${PREVIEW} AS preview, aq.position
        FROM assignment_questions aq
        JOIN questions q ON q.id = aq.question_id
        JOIN papers p ON p.number = q.paper
@@ -155,12 +156,12 @@ router.get('/:id', wrap(async (req, res) => {
   const students = await query(
     `SELECT s.id, s.name, s.username, s.class_name, ast.assigned_at, ast.submitted_at, ast.started_at,
             mk.mock_answered, mk.mock_marked, mk.mock_total, mk.mock_ai_pending,
-            coalesce(r.answered, 0) AS answered, coalesce(r.earned, 0) AS earned, r.last_attempt,
+            coalesce(r.answered, 0) AS answered, coalesce(r.checked, 0) AS checked, coalesce(r.earned, 0) AS earned, r.last_attempt,
             coalesce(r.results, '[]') AS results
        FROM assignment_students ast
        JOIN users s ON s.id = ast.student_id
        LEFT JOIN LATERAL (
-         SELECT count(*)::int AS answered, sum(l.awarded)::int AS earned, max(l.created_at) AS last_attempt,
+         SELECT count(*)::int AS answered, count(l.checked_at)::int AS checked, sum(l.awarded)::int AS earned, max(l.created_at) AS last_attempt,
                 json_agg(json_build_object('question_id', l.question_id, 'awarded', l.awarded, 'marks', l.marks)) AS results
            FROM first_assignment_attempts l
           WHERE l.assignment_id = ast.assignment_id AND l.user_id = s.id
@@ -240,20 +241,90 @@ router.delete('/:id', wrap(async (req, res) => {
   res.json({ deleted: true });
 }));
 
+// ---- Homework: the teacher checks the answers ----
+// A student's score is their first try, so that is the answer the teacher sees and marks. The student sees the
+// teacher's mark and comment as soon as it is saved.
+
+// One student's homework: every question with its mark scheme, their first answer, and the mark so far.
+router.get('/:id/students/:studentId/check', wrap(async (req, res) => {
+  const found = await findStudent(req, res, 'practice');
+  if (!found) return;
+  const { rows } = await query(
+    `SELECT ${MARKING_COLUMNS}, p.label AS paper_label, aq.position,
+            l.id AS attempt_id, l.answer, l.ticked, l.awarded, l.marked_by, l.ai_feedback, l.teacher_comment, l.checked_at,
+            l.first_mark, l.first_marked_by, l.created_at AS answered_at
+       FROM assignment_questions aq
+       JOIN questions q ON q.id = aq.question_id
+       JOIN papers p ON p.number = q.paper
+       LEFT JOIN subjects sub ON sub.id = p.subject_id
+       LEFT JOIN exam_papers e ON e.code = q.exam_code
+       LEFT JOIN first_assignment_attempts l ON l.assignment_id = aq.assignment_id AND l.question_id = q.id AND l.user_id = $2
+      WHERE aq.assignment_id = $1
+      ORDER BY aq.position`,
+    [found.assignment.id, found.student.id],
+  );
+  res.json({ ...found, questions: rows });
+}));
+
+// Saves the teacher's mark on an attempt. The mark it had before is kept once, so the teacher can always see it.
+const CHECKED = `first_mark = CASE WHEN checked_at IS NULL THEN awarded ELSE first_mark END,
+       first_marked_by = CASE WHEN checked_at IS NULL THEN marked_by ELSE first_marked_by END,
+       marked_by = 'teacher', checked_at = now(), feedback_seen_at = coalesce(feedback_seen_at, now())`;
+
+// The teacher's mark for one homework answer: { mark, ticked?, comment? }
+router.put('/:id/students/:studentId/check/:questionId', wrap(async (req, res) => {
+  const found = await findStudent(req, res, 'practice');
+  if (!found) return;
+  const { rows: [answer] } = await query(
+    `SELECT l.id, q.marks, q.criteria
+       FROM assignment_questions aq
+       JOIN questions q ON q.id = aq.question_id
+       LEFT JOIN first_assignment_attempts l ON l.assignment_id = aq.assignment_id AND l.question_id = q.id AND l.user_id = $2
+      WHERE aq.assignment_id = $1 AND q.id = $3`,
+    [found.assignment.id, found.student.id, req.params.questionId],
+  );
+  if (!answer) return res.status(404).json({ error: 'That question is not part of this assignment.' });
+  if (!answer.id) return res.status(409).json({ error: 'The student has not answered this question.' });
+  const { error, mark, ticked, comment } = readMark(req.body, answer.marks, answer.criteria);
+  if (error) return res.status(400).json({ error });
+  await query(`UPDATE attempts SET ${CHECKED}, awarded = $2, ticked = $3, teacher_comment = $4 WHERE id = $1`, [answer.id, mark, ticked, comment]);
+  res.json({ saved: true });
+}));
+
+// Agree with the marks of every answer the teacher has not checked yet.
+router.post('/:id/students/:studentId/check-all', wrap(async (req, res) => {
+  const found = await findStudent(req, res, 'practice');
+  if (!found) return;
+  const { rowCount } = await query(
+    `UPDATE attempts SET ${CHECKED} WHERE checked_at IS NULL AND id IN (
+       SELECT l.id FROM first_assignment_attempts l
+         JOIN assignment_questions aq ON aq.assignment_id = l.assignment_id AND aq.question_id = l.question_id
+        WHERE l.assignment_id = $1 AND l.user_id = $2)`,
+    [found.assignment.id, found.student.id],
+  );
+  res.json({ checked: rowCount });
+}));
+
 // ---- Mock exams: marking and releasing results ----
 
-async function findMockStudent(req, res) {
+const findMockStudent = async (req, res) => findStudent(req, res, 'mock');
+
+// The assignment and one of its students, or null once the error is sent. kind: 'mock', 'practice', or any when left out.
+async function findStudent(req, res, kind) {
   const assignment = await findAssignment(req, Number(req.params.id));
   if (!assignment) { res.status(404).json({ error: 'Assignment not found.' }); return null; }
-  if (assignment.kind !== 'mock') { res.status(400).json({ error: 'This assignment is not a mock exam.' }); return null; }
-  await settleExpired(assignment.id);
+  if (kind && assignment.kind !== kind) {
+    res.status(400).json({ error: kind === 'mock' ? 'This assignment is not a mock exam.' : 'This is a mock exam: mark it on its own page.' });
+    return null;
+  }
+  if (assignment.kind === 'mock') await settleExpired(assignment.id);
   const { rows } = await query(
     `SELECT s.id, s.name, s.username, s.class_name, ast.started_at, ast.submitted_at, ast.teacher_comment
        FROM assignment_students ast JOIN users s ON s.id = ast.student_id
       WHERE ast.assignment_id = $1 AND ast.student_id = $2`,
     [assignment.id, Number(req.params.studentId)],
   );
-  if (!rows[0]) { res.status(404).json({ error: 'That student does not have this mock exam.' }); return null; }
+  if (!rows[0]) { res.status(404).json({ error: 'That student does not have this assignment.' }); return null; }
   return { assignment, student: rows[0] };
 }
 
@@ -293,6 +364,15 @@ router.post('/:id/students/:studentId/suggest', wrap(async (req, res) => {
   res.json({ done: true });
 }));
 
+// The mark a teacher sent for one answer → { mark, ticked, comment } or { error }.
+function readMark(body, marks, criteria) {
+  const { mark } = body;
+  if (!Number.isInteger(mark) || mark < 0 || mark > marks) return { error: `The mark must be a whole number from 0 to ${marks}.` };
+  const ticked = [...new Set((Array.isArray(body.ticked) ? body.ticked : [])
+    .map(Number).filter((i) => Number.isInteger(i) && i >= 0 && i < criteria.length))].sort((a, b) => a - b);
+  return { mark, ticked, comment: String(body.comment || '').trim().slice(0, 2000) };
+}
+
 // The teacher's mark for one answer: { mark, ticked?, comment? }
 router.put('/:id/students/:studentId/mock/:questionId', wrap(async (req, res) => {
   const found = await findMockStudent(req, res);
@@ -305,11 +385,8 @@ router.put('/:id/students/:studentId/mock/:questionId', wrap(async (req, res) =>
   );
   if (!q.rows[0]) return res.status(404).json({ error: 'That question is not part of this mock exam.' });
   const { marks, criteria } = q.rows[0];
-  const mark = Number(req.body.mark);
-  if (!Number.isInteger(mark) || mark < 0 || mark > marks) return res.status(400).json({ error: `The mark must be a whole number from 0 to ${marks}.` });
-  const ticked = [...new Set((Array.isArray(req.body.ticked) ? req.body.ticked : [])
-    .map(Number).filter((i) => Number.isInteger(i) && i >= 0 && i < criteria.length))].sort((a, b) => a - b);
-  const comment = String(req.body.comment || '').slice(0, 2000);
+  const { error, mark, ticked, comment } = readMark(req.body, marks, criteria);
+  if (error) return res.status(400).json({ error });
   await query(
     `INSERT INTO mock_answers (assignment_id, student_id, question_id, mark, ticked, comment, marked_at)
      VALUES ($1, $2, $3, $4, $5, $6, now())
@@ -334,7 +411,7 @@ router.post('/:id/students/:studentId/accept-ai', wrap(async (req, res) => {
 
 // The teacher's overall comment for one student: { comment }
 router.put('/:id/students/:studentId/comment', wrap(async (req, res) => {
-  const found = await findMockStudent(req, res);
+  const found = await findStudent(req, res);
   if (!found) return;
   await query(
     'UPDATE assignment_students SET teacher_comment = $3 WHERE assignment_id = $1 AND student_id = $2',

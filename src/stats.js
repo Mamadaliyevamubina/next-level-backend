@@ -148,3 +148,8 @@ export async function mocks(userId) {
   );
   return rows;
 }
+
+// The start of a question for lists. A part such as "a diatomic molecule" finishes a sentence in the introduction
+// ("State which formula represents:"), so that sentence comes first.
+export const PREVIEW = `left(CASE WHEN q.prompt ~ '^[a-z]' AND q.context_note ~ ':\\s*$'
+  THEN regexp_replace(q.context_note, '^.*(\\n|[.?!]\\s)', '') || ' ' ELSE '' END || q.prompt, 220)`;

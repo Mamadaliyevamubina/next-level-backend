@@ -127,7 +127,10 @@ function letterAnswer(text) {
 
 // Questions the free AI marks: 1 or 2 marks, answered in words or a short calculation, with no picture to look at.
 const SIMPLE_TYPES = new Set(['text', 'calculation', 'equation', 'expression']);
-export const isSimple = (q) => q.marks <= 2 && SIMPLE_TYPES.has(q.answer_type) && !q.figures?.length && !q.answer_figures?.length;
+// The pictures of A Level Computer Science show the original question to the student; the text in the bank already says
+// all of it, so the marker does not need them.
+const neededFigures = (q) => (q.figures || []).filter((f) => !f.startsWith('figures/alevel/'));
+export const isSimple = (q) => q.marks <= 2 && SIMPLE_TYPES.has(q.answer_type) && !neededFigures(q).length && !q.answer_figures?.length;
 
 // Turns whatever the model returned into a clean result, never trusting numbers it made up.
 function toResult(data, question) {
@@ -269,7 +272,7 @@ export async function markAnswer(question, rawAnswer) {
   const free = isSimple(question) && await askGroq(system, text);
   if (free) return remember(key, toResult(free, question));
 
-  const images = (await Promise.all([...(question.figures || []), ...(question.answer_figures || [])].slice(0, LIMITS.figures).map(loadImage))).filter(Boolean);
+  const images = (await Promise.all([...neededFigures(question), ...(question.answer_figures || [])].slice(0, LIMITS.figures).map(loadImage))).filter(Boolean);
   let result;
   try {
     result = toResult(await slot(() => askClaude(system, text, images)), question);
@@ -294,5 +297,5 @@ export function underLimit(userId) {
 }
 
 // Columns markAnswer needs, for a query that joins questions q, papers p, subjects sub and exam_papers e.
-export const MARKING_COLUMNS = `q.id, q.marks, q.criteria, q.prompt, q.context_note, q.max_note, q.rejects, q.final_answer,
+export const MARKING_COLUMNS = `q.id, q.marks, q.criteria, q.prompt, q.context_note, q.context_text, q.max_note, q.rejects, q.final_answer,
   q.answer_type, q.figures, q.answer_figures, q.label, e.label AS exam_label, sub.name AS subject_name`;
