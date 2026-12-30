@@ -78,10 +78,12 @@ app.use(cors((req, done) => done(null, { origin: isLocal(req) ? [...corsOrigins,
 app.use('/api', limitPerAddress(3000, 1, 'Too many requests from this network. Wait a minute, then try again.'));
 app.use(express.json({ limit: '200kb' }));
 
+// Shows from outside which version is running. Change it with a release the website has to wait for.
+const VERSION = '2026-12-30';
 app.get('/api/health', async (req, res) => {
   try {
     await pool.query('SELECT 1 FROM users LIMIT 1');
-    res.json({ ok: true, database: 'connected', ai: aiStatus() });
+    res.json({ ok: true, version: VERSION, database: 'connected', ai: aiStatus() });
   } catch (err) {
     console.error('Health check:', databaseProblem(err) || err.message);
     res.status(503).json({ ok: false, database: isLocal(req) ? databaseProblem(err) || err.message || err.code : 'not connected' });
