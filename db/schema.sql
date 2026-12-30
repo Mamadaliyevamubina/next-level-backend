@@ -118,6 +118,8 @@ ALTER TABLE questions ADD COLUMN IF NOT EXISTS figures JSONB NOT NULL DEFAULT '[
 ALTER TABLE questions ADD COLUMN IF NOT EXISTS answer_figures JSONB NOT NULL DEFAULT '[]';
 -- The part of context_note that the question's pictures do not show, so the site prints it beside them.
 ALTER TABLE questions ADD COLUMN IF NOT EXISTS context_text TEXT NOT NULL DEFAULT '';
+-- Number and unit boxes with the accepted answers (src/numbers.js). Never sent to students: they get the names only.
+ALTER TABLE questions ADD COLUMN IF NOT EXISTS answer_key JSONB;
 
 -- Roles: student, teacher, admin, super_admin.
 -- Super admins appoint admins; admins manage teachers and students.

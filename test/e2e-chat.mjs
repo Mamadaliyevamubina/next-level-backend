@@ -7,7 +7,7 @@ const host = new URL(process.env.DATABASE_URL || 'postgres://none').hostname;
 if (!['localhost', '127.0.0.1'].includes(host)) { console.log('Skipped: set DATABASE_URL to a local test database.'); process.exit(0); }
 const db = new pg.Client(process.env.DATABASE_URL);
 await db.connect();
-const B = 'http://localhost:4000/api/chat';
+const B = `${process.env.API || 'http://localhost:4000'}/api/chat`;
 let fails = 0;
 const check = (name, r, status, extra = true) => {
   const good = r.status === status && Boolean(extra);

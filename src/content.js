@@ -7,7 +7,7 @@ import { upsertCards, upsertNotes } from '../scripts/lib/notes.js';
 import { upsertReports } from '../scripts/lib/reports.js';
 import { PAPERS as SETUP_PAPERS } from './papers.js';
 
-// Business, Economics, and every subject's notes and flashcards. The server loads them itself when it starts, but
+// Business, Economics, IGCSE Physics, and every subject's notes and flashcards. The server loads them itself when it starts, but
 // only the files that changed since the last start (content_files remembers each file's fingerprint), so publishing
 // new questions or notes needs no command on the server. "npm run seed:content" does the same by hand.
 // It only adds or refreshes rows: it never deletes, never touches students' work, and leaves notes that a teacher
@@ -19,6 +19,7 @@ const seedDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '../seed
 const SUBJECTS = {
   9609: { name: 'Business (9609)', allGrades: true },
   9708: { name: 'Economics (9708)', allGrades: true },
+  '0625': { name: 'Physics IGCSE (0625)', allGrades: false },
 };
 const PAPERS = [
   { number: 61, subject: '9609', prefix: 'bu-', label: 'Business Paper 1', title: 'Business Concepts 1', description: 'AS Level Business: short answers and essays from Cambridge papers, 2021 to 2026.', source: 'business-paper1.json' },
@@ -26,8 +27,10 @@ const PAPERS = [
   { number: 63, subject: '9609', prefix: 'bu-', label: 'Business Topic practice', title: 'Topic practice', description: 'Quick school-made questions on each topic: multiple choice and calculations.', source: 'business-practice.json' },
   { number: 71, subject: '9708', prefix: 'ec-', label: 'Economics Paper 1', title: 'Multiple Choice', description: 'AS Level Economics: 30 multiple-choice questions per paper, marked at once.', source: 'economics-paper1.json' },
   { number: 72, subject: '9708', prefix: 'ec-', label: 'Economics Paper 2', title: 'Data Response and Essays', description: 'AS Level Economics: data response questions and essays from Cambridge papers.', source: 'economics-paper2.json' },
+  { number: 32, subject: '0625', prefix: 'ph-', label: 'Physics Paper 2', title: 'Multiple Choice (Extended)', description: 'IGCSE Physics: 40 multiple-choice questions per paper across the whole syllabus.', source: 'physics-paper2.json' },
+  { number: 34, subject: '0625', prefix: 'ph-', label: 'Physics Paper 4', title: 'Theory (Extended)', description: 'IGCSE Physics structured questions: explanations and calculations with working, number and unit.', source: 'physics-paper4.json' },
 ];
-// Examiner reports for these two subjects.
+// Examiner reports for Business and Economics.
 const REPORTS = 'as-examiner-reports.json';
 // Change this when the loading itself changes, so that every file is loaded once more.
 const VERSION = 1;
@@ -59,7 +62,7 @@ export async function loadContent(pool) {
     for (const [code, s] of Object.entries(SUBJECTS)) {
       const { rows } = await client.query(
         `INSERT INTO subjects (code, name, all_grades) VALUES ($1, $2, $3)
-         ON CONFLICT (code) DO UPDATE SET all_grades = EXCLUDED.all_grades RETURNING id`, [code, s.name, s.allGrades]);
+         ON CONFLICT (code) DO UPDATE SET all_grades = subjects.all_grades OR EXCLUDED.all_grades RETURNING id`, [code, s.name, s.allGrades]);
       subjectIds[code] = rows[0].id;
     }
     const loaded = [];

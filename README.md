@@ -1,6 +1,6 @@
-# Next Level backend · IGCSE 0478 and 0620, A Level 9618 and 9701
+# Next Level backend · IGCSE 0478, 0620 and 0625, A Level 9618 and 9701
 
-Express + PostgreSQL API for the Dombit International School past-paper practice site (Cambridge IGCSE Computer Science 0478 and Chemistry 0620, and AS & A Level Computer Science 9618 and Chemistry 9701). The React website lives in the [Next-Level](https://github.com/Mamadaliyevamubina/Next-Level) repository.
+Express + PostgreSQL API for the Dombit International School past-paper practice site (Cambridge IGCSE Computer Science 0478, Chemistry 0620 and Physics 0625, and AS & A Level Computer Science 9618 and Chemistry 9701). The React website lives in the [Next-Level](https://github.com/Mamadaliyevamubina/Next-Level) repository.
 
 **Students on the school list** log in with their full name and DIS number, and a 6-digit PIN they choose at the first login. A teacher or admin can reset a forgotten PIN. A super admin loads the list on the Admin page.
 
@@ -78,6 +78,8 @@ Nobody can change their own role or status through the admin API, so a super adm
 | `seed/chemistry-alevel-paper3.json` | A Level Chemistry 9701 Paper 3 – Advanced Practical Skills (AS) (paper number 43) | 615 |
 | `seed/chemistry-alevel-paper4.json` | A Level Chemistry 9701 Paper 4 – A Level Structured Questions (paper number 44) | 1,425 |
 | `seed/chemistry-alevel-paper5.json` | A Level Chemistry 9701 Paper 5 – Planning, Analysis and Evaluation (paper number 45) | 551 |
+| `seed/physics-paper2.json` | IGCSE Physics 0625 Paper 2 – Multiple Choice, Extended (paper number 32) | 839 |
+| `seed/physics-paper4.json` | IGCSE Physics 0625 Paper 4 – Theory, Extended (paper number 34) | 857 |
 | `seed/business-paper1.json` | AS Level Business 9609 Paper 1 (paper number 61) | 452 |
 | `seed/business-paper2.json` | AS Level Business 9609 Paper 2, with case studies (paper number 62) | 467 |
 | `seed/business-practice.json` | Business topic practice written by the school (paper number 63) | 41 |
@@ -85,6 +87,8 @@ Nobody can change their own role or status through the admin API, so a super adm
 | `seed/economics-paper2.json` | AS Level Economics 9708 Paper 2 – Data Response and Essays (paper number 72) | 461 |
 
 Every IGCSE and A Level Chemistry question comes from an official Cambridge (CAIE) question paper and its published mark scheme, Feb/March 2023 to May/June 2026. A Level Chemistry topics follow the 9701 syllabus (1–22 AS Level, 23–37 A Level). `db:setup` checks this before loading: it stops if a seed file contains a paper that is not a Cambridge paper of that syllabus.
+
+**Calculations:** a question with an `answer_key` is checked by `src/numbers.js` before any AI: number (2 significant figures or more), unit and power of 10. A right answer gets full marks at once, without AI and without using the daily limit. When it is not right, the AI reads the working, and a wrong answer or unit never gets full marks. Students receive only the names of the boxes (`answer_boxes`), never the key.
 
 Every file has the shape `{ items, papers, skipped, chapters }`.
 
@@ -189,7 +193,7 @@ In pgAdmin open **Servers → PostgreSQL 16 → Databases → next_level → Sch
 
 | Table | What it holds |
 |---|---|
-| `papers`, `chapters`, `exam_papers` | Paper titles, chapter names and each past paper sitting. IGCSE Computer Science papers are numbers 11 and 12 (subject 0478); IGCSE Chemistry papers are 21–26 (subject 0620); A Level Chemistry papers are 41–45 (subject 9701) |
+| `papers`, `chapters`, `exam_papers` | Paper titles, chapter names and each past paper sitting. IGCSE Computer Science papers are numbers 11 and 12 (subject 0478); IGCSE Chemistry papers are 21–26 (subject 0620); IGCSE Physics papers are 32 and 34 (subject 0625); A Level Chemistry papers are 41–45 (subject 9701) |
 | `questions` | Every question with its mark scheme (`criteria` is JSON). IGCSE ids start with `ig-`; `figures` / `answer_figures` list the images |
 | `users` | Every account: `username` (login name), `role` (student/teacher/admin), `status` (pending/approved/rejected), `class_name`, `subject_id`, `teacher_id`, `settings` (JSON). Passwords are stored hashed, never as plain text |
 | `subjects`, `teacher_subjects` | Subjects, and which teacher teaches which subject |
@@ -312,6 +316,7 @@ example on a second copy of the server: only one copy can read a bot's messages.
 Start the server against an empty local database (never the live one), then run the checks in `test/`. The first one expects a database with only the teacher `t.test`; each file says what it needs at the top.
 
 ```bash
+node test/numbers.mjs          # needs no server or database
 node test/e2e-api.mjs
 node test/e2e-chat.mjs
 node test/e2e-roster.mjs

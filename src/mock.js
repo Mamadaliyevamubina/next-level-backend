@@ -1,5 +1,5 @@
 import { query } from './db.js';
-import { MARKING_COLUMNS, MarkingError, aiEnabled, markAnswer } from './ai.js';
+import { MARKING_COLUMNS, MarkingError, aiEnabled, byRules, markAnswer } from './ai.js';
 
 // Mock exams: assignments of kind 'mock'. The student presses Start, the clock runs for time_limit_min minutes,
 // answers are saved to mock_answers (no mark scheme, no marking), and the exam is handed in by the student or
@@ -68,7 +68,7 @@ export async function suggestMarks(assignmentId, studentId) {
       let feedback = null;
       let error = null;
       if (row.answer.trim()) {
-        if (!aiEnabled()) {
+        if (!aiEnabled() && !byRules(row, row.answer)) {
           error = 'AI marking is not set up on the server.';
         } else {
           try {

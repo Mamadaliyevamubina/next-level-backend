@@ -5,7 +5,8 @@
 // gets the full feedback (points made and missed, misconceptions) with the saved attempt.
 //
 // The key comes from the "AI settings" page (src/aiKeys.js). Multiple choice is marked with the official key, and
-// src/explain.js explains its options. The student's name is never sent.
+// src/explain.js explains its options. Calculations with number and unit boxes are checked by src/numbers.js first: the AI only
+// reads the working when the final answer is not right. The student's name is never sent.
 //
 // Question images (diagrams, tables, the question itself when it is a crop of the paper) are read from FIGURES_DIR
 // (folder on this computer holding the figures/ folder) or FIGURES_URL (the website; default https://next-level.uz).
@@ -16,6 +17,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { PROVIDERS, countUse, keyOf, ready, reportProblem } from './aiKeys.js';
 import { explainEnabled } from './explain.js';
 import { askFree, freeReady } from './freeAi.js';
+import { checkNumbers, losesMark, markNumbers } from './numbers.js';
 
 const SYSTEM = `You are an experienced Cambridge International examiner. You mark one student answer to one past-paper question part, using only the official mark scheme you are given.
 
@@ -123,6 +125,23 @@ export const isLetterQuestion = (q) => q.answer_type === 'multiple-choice' && LE
 function letterAnswer(text) {
   const letters = String(text).toUpperCase().match(/\b[A-D]\b/g);
   return letters && new Set(letters).size === 1 ? letters[0] : null;
+}
+
+// A calculation that the rules settle without AI, or null.
+export function byRules(question, answer) {
+  const r = markNumbers(question.answer_key, answer, question.marks, question.prompt);
+  if (!r) return null;
+  const right = r.mark >= question.marks;
+  const all = question.criteria.map((_, i) => i);
+  return {
+    mark: r.mark, correct: right, marked_by: 'auto', feedback: right ? null : r.note, hint: `${right ? 'Good' : 'Improve'}: ${r.note}`,
+    ticked: !right ? [] : all.length <= question.marks ? all : all.filter((i) => /^Final answer/.test(question.criteria[i].point)),
+  };
+}
+// What a student may know about the boxes before answering: their names and printed units.
+export function hideKey(question) {
+  if (question.answer_key) question.answer_boxes = question.answer_key.boxes.map(({ name, unit }) => ({ name, unit }));
+  delete question.answer_key;
 }
 
 // Questions the free AI marks: 1 or 2 marks, answered in words or a short calculation, with no picture to look at.
@@ -245,8 +264,13 @@ export async function markAnswer(question, rawAnswer) {
       hint: null,
     };
   }
+  const counted = byRules(question, answer);
+  if (counted) return counted;
+  const numbers = question.answer_key && checkNumbers(question.answer_key, answer);
+  const boxes = numbers && !numbers.isPlain ? numbers : null;
   if (!question.criteria.length) throw new MarkingError('This question has no mark scheme points to mark against.', 400);
 
+  if (!aiEnabled() && boxes) throw new MarkingError(`${boxes.notes.join(' ') || 'Your final answer is right.'} Compare your working with the mark scheme and mark it yourself.`, 503);
   if (!aiEnabled()) throw new MarkingError('AI marking is not set up on the server yet. Ask your teacher.', 503);
 
   const key = cacheKey(question, answer);
@@ -266,16 +290,22 @@ export async function markAnswer(question, rawAnswer) {
     question.rejects.length && `<examiner_notes>\n${question.rejects.map((r) => clip(r, 400)).join('\n')}\n</examiner_notes>`,
     showModel && `<model_answer>\n${clip(question.final_answer, LIMITS.field)}\n</model_answer>`,
     `<student_answer>\n${answer}\n</student_answer>`,
+    boxes && `<checked_by_program>\nA program compared the final answer with the scheme, with units and rounding. Trust it: ${boxes.right ? 'the final answer is right, with its unit.' : boxes.notes.join(' ')}\n${boxes.right ? 'Decide the marks for the working or explanation.' : 'The mark for the final answer is lost, unless the only fault is a missing unit that the working shows correctly, or the scheme allows an error carried forward. Give the marks that the working earns, and help the student find the first wrong step without only repeating the answer.'}\n</checked_by_program>`,
     'Mark the student answer.',
   ].filter(Boolean).join('\n\n');
 
+  // A wrong final answer or unit cannot get full marks, whatever the AI says.
+  const wrong = boxes && question.answer_key.full && losesMark(question.answer_key, answer)
+    && !/\becf\b|carried forward|candidate/i.test(`${question.max_note} ${question.rejects.join(' ')} ${question.criteria.map((c) => c.point).join(' ')}`);
+  const capped = (r) => (wrong && r.mark >= marks ? { ...r, mark: marks - 1, correct: false } : r);
+
   const free = isSimple(question) && await askGroq(system, text);
-  if (free) return remember(key, toResult(free, question));
+  if (free) return remember(key, capped(toResult(free, question)));
 
   const images = (await Promise.all([...neededFigures(question), ...(question.answer_figures || [])].slice(0, LIMITS.figures).map(loadImage))).filter(Boolean);
   let result;
   try {
-    result = toResult(await slot(() => askClaude(system, text, images)), question);
+    result = capped(toResult(await slot(() => askClaude(system, text, images)), question));
   } catch (err) {
     throw explainFailure(err);
   }
@@ -298,4 +328,4 @@ export function underLimit(userId) {
 
 // Columns markAnswer needs, for a query that joins questions q, papers p, subjects sub and exam_papers e.
 export const MARKING_COLUMNS = `q.id, q.marks, q.criteria, q.prompt, q.context_note, q.context_text, q.max_note, q.rejects, q.final_answer,
-  q.answer_type, q.figures, q.answer_figures, q.label, e.label AS exam_label, sub.name AS subject_name`;
+  q.answer_type, q.answer_key, q.figures, q.answer_figures, q.label, e.label AS exam_label, sub.name AS subject_name`;

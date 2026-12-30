@@ -5,7 +5,7 @@ import * as stats from '../stats.js';
 import { PREVIEW } from '../stats.js';
 import { visiblePapers } from '../scope.js';
 import { examinerReport } from '../examiner.js';
-import { MARKING_COLUMNS, aiEnabled, isLetterQuestion } from '../ai.js';
+import { MARKING_COLUMNS, aiEnabled, hideKey, isLetterQuestion } from '../ai.js';
 import { HIDDEN, answerLocked, checkWithAi, saveSelfMarked } from '../attempts.js';
 import { explain } from '../explain.js';
 
@@ -131,7 +131,7 @@ router.get('/papers/:paper/next', wrap(async (req, res) => {
 router.get('/questions/:id', wrap(async (req, res) => {
   const { rows } = await query(
     `SELECT q.*, e.label AS exam_label, e.qp_url, e.ms_url, c.name AS chapter_name,
-            p.label AS paper_label, p.subject_id, (b.user_id IS NOT NULL) AS bookmarked
+            p.label AS paper_label, p.subject_id, EXISTS (SELECT 1 FROM notes n WHERE n.subject_id = p.subject_id) AS has_notes, (b.user_id IS NOT NULL) AS bookmarked
        FROM questions q
        LEFT JOIN exam_papers e ON e.code = q.exam_code
        LEFT JOIN chapters c ON c.paper = q.paper AND c.number = q.chapter
@@ -144,6 +144,7 @@ router.get('/questions/:id', wrap(async (req, res) => {
   if (!question) return res.status(404).json({ error: 'Question not found.' });
 
   question.choice = isLetterQuestion(question); // the site shows A–D buttons
+  hideKey(question);
 
   const nav = await query(
     `SELECT prev_id, next_id FROM (

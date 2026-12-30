@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { query } from '../db.js';
 import { requireApproved, requireAuth, requireStudent, wrap } from '../auth.js';
-import { MARKING_COLUMNS, aiEnabled, isLetterQuestion } from '../ai.js';
+import { MARKING_COLUMNS, aiEnabled, hideKey, isLetterQuestion } from '../ai.js';
 import { HIDDEN, checkWithAi, saveSelfMarked } from '../attempts.js';
 import { GRACE_MS, deadlineOf, fillBlankAnswers, queueSuggestions, settleExpired } from '../mock.js';
 
@@ -104,7 +104,7 @@ router.get('/:id', wrap(async (req, res) => {
       ORDER BY aq.position`,
     [assignment.id, req.userId],
   );
-  for (const q of rows) q.choice = isLetterQuestion(q); // the site shows A–D buttons
+  for (const q of rows) { q.choice = isLetterQuestion(q); hideKey(q); } // the site shows A–D buttons, or number and unit boxes
   // The answer to a question is shown after the first try. Without the AI, students need it to mark themselves.
   for (const q of rows) {
     q.self_marking = !q.choice && !aiEnabled();
@@ -229,7 +229,7 @@ async function mockPaper(req, assignment) {
   const released = Boolean(assignment.results_released_at);
   const showQuestions = Boolean(assignment.started_at);
   const { rows } = await query(
-    `SELECT q.id, q.paper, q.label, q.marks, q.prompt, q.context_note, q.context_text, q.figures, q.answer_type,
+    `SELECT q.id, q.paper, q.label, q.marks, q.prompt, q.context_note, q.context_text, q.figures, q.answer_type, q.answer_key,
             (q.answer_type = 'multiple-choice' AND trim(q.final_answer) ~ '^[A-D]$') AS choice,
             p.label AS paper_label, e.label AS exam_label, aq.position,
             ${released ? 'q.criteria, q.max_note, q.final_answer, q.answer_figures,' : ''}
@@ -244,6 +244,7 @@ async function mockPaper(req, assignment) {
       ORDER BY aq.position`,
     [assignment.id, req.userId],
   );
+  rows.forEach(hideKey);
   const marks = rows.reduce((t, q) => t + q.marks, 0);
   const questions = showQuestions || released ? rows : rows.map((q) => ({ id: q.id, marks: q.marks, position: q.position }));
   return {
