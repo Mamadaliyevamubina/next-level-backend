@@ -202,7 +202,9 @@ export function writeAnswer(boxes, { working = '', values = [] }) {
     const unit = b.unit || String(v.unit ?? '').replace(/\n/g, ' ');
     return value.trim() || (!b.unit && unit.trim()) ? `${lineName(b)} = ${value}${unit ? `${GAP}${unit}` : ''}` : `${lineName(b)} =`;
   });
-  if (!working.trim() && lines.every((l) => l.endsWith(' ='))) return working;
+  // Asked of the boxes, not of the lines: somebody who types "x =" on the way to "x = 5" must not lose it.
+  const empty = boxes.every((b, i) => !String(values[i]?.value ?? '').trim() && (b.unit || !String(values[i]?.unit ?? '').trim()));
+  if (!working.trim() && empty) return working;
   return `Working:\n${working}\n\n${HEAD}\n${lines.join('\n')}`;
 }
 export function readAnswer(boxes, text) {

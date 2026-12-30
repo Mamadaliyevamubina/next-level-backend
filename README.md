@@ -260,8 +260,9 @@ All routes except `/api/catalog`, `/api/auth/register`, `/api/auth/login`, `/api
 | GET | `/api/assignments/:id` | Student: the questions (with mark scheme for self-marking) and my first try at each |
 | POST | `/api/assignments/:id/questions/:questionId/attempts` | Student: save a marked answer `{ answer, ticked, awarded }` |
 | POST | `/api/assignments/:id/start` | Student: start the clock of a mock exam or of homework with a time limit; the work is handed in when time is up |
-| POST | `/api/assignments/:id/disqualify` | Student's page: the student left timed homework; it is handed in at once and marked for the teacher (Reopen undoes it) |
-| GET | `/api/teacher/news` | Teacher: first place this week, homework of the last day, disqualified students, sign-ups waiting |
+| POST | `/api/assignments/:id/left` | Student's page: the student left timed homework. It is only counted; the student goes on |
+| POST | `/api/teacher/assignments/:id/students/:studentId/disqualify` | Teacher: stop a student's timed homework (Reopen undoes it) |
+| GET | `/api/teacher/news` | Teacher: first place this week, homework of the last day, students who left timed homework, sign-ups waiting |
 | POST | `/api/assignments/:id/submit` | Student: hand it in (answers lock until the teacher reopens it) |
 | GET | `/api/account/security` | Devices that are logged in, recent security events, two-step login |
 | DELETE | `/api/account/sessions`, `/:id` | Log out all other devices, or one |
