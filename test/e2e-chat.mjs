@@ -89,6 +89,27 @@ check('writing too fast is stopped', await call(a, 'POST', M, { body: 'fast' }),
 await db.query(`INSERT INTO class_messages (class_id, user_id, author_name, body) SELECT $1, $2, 'A', 'n' || g FROM generate_series(1, 60) g`, [c1, a.id]);
 r = await call(b, 'GET', M); check('the newest 50 come first', r, 200, r.data.messages.length === 50 && r.data.more && r.data.messages.at(-1).body === 'n60');
 r = await call(b, 'GET', `${M}?before=${r.data.messages[0].id}`); check('older messages load', r, 200, r.data.messages.at(-1).body === 'n10' && !r.data.more);
+// Replies, the pinned message, who has seen a message, and the list of chats. (Written straight into the database: 8 messages in 30 seconds is the limit.)
+const write = async (u, body, extra = {}) => (await db.query('INSERT INTO class_messages (class_id, user_id, author_name, by_teacher, body, reply_to) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id', [extra.room || c1, u.id, 'N', u === t1, body, extra.reply || null])).rows[0].id;
+await db.query('DELETE FROM class_chat_reads WHERE class_id = $1', [c1]);
+const ask = await write(a, 'my question'), foreign = await write(other, 'other class', { room: c2 });
+r = await call(t1, 'GET', '/rooms'); let mine1 = r.data.rooms.find((x) => x.id === c1);
+check('the list shows the last message and the unread count', r, 200, mine1.last.body === 'my question' && mine1.unread > 0 && mine1.students === 2);
+r = await call(t1, 'POST', M, { body: 'my answer', reply_to: ask }); check('the teacher replies', r, 201); const reply = r.data.id;
+r = await call(t1, 'POST', M, { body: 'sneaky reply', reply_to: foreign }); const bad = r.data.id;
+r = await call(b, 'GET', M); const got = (id) => r.data.messages.find((x) => x.id === id);
+check('the reply shows the question', r, 200, got(reply).reply.body === 'my question' && !('user_id' in got(reply)));
+check('a reply never shows another class', r, 200, got(bad).reply === null);
+r = await call(t1, 'GET', M); check('the teacher sees how many have seen it, and may mute the writer', r, 200, got(reply).seen === 1 && got(ask).user_id === a.id && r.data.read_to < ask);
+check('a student cannot pin', await call(a, 'PUT', `/${c1}/pin/${reply}`), 403);
+check('a message of another class cannot be pinned', await call(t1, 'PUT', `/${c1}/pin/${foreign}`), 404);
+check('the teacher pins', await call(t1, 'PUT', `/${c1}/pin/${ask}`), 200); await call(t1, 'PUT', `/${c1}/pin/${reply}`);
+r = await call(b, 'GET', M); check('one message is pinned, the newest choice', r, 200, r.data.pinned.id === reply);
+await call(t1, 'DELETE', `${M}/${ask}`);
+r = await call(b, 'GET', M); check('students do not see a removed message inside a reply', r, 200, got(reply).reply.body === null);
+await call(t1, 'DELETE', `/${c1}/pin`);
+r = await call(b, 'GET', M); check('unpinned', r, 200, r.data.pinned === null);
+
 check('the teacher closes the chat', await call(t1, 'PATCH', `/${c1}`, { open: false }), 200);
 check('then students cannot write', await call(b, 'POST', M, { body: 'hi' }), 409);
 await db.query('DELETE FROM student_subjects WHERE student_id = $1', [b.id]);

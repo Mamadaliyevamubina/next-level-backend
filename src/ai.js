@@ -14,6 +14,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import Anthropic from '@anthropic-ai/sdk';
 import { PROVIDERS, countUse, keyOf, ready, reportProblem } from './aiKeys.js';
+import { query } from './db.js';
 import { explainEnabled } from './explain.js';
 import { askFree, freeReady } from './freeAi.js';
 
@@ -76,6 +77,10 @@ const SIMPLE_SCHEMA = {
 
 const LIMITS = { answer: 8000, field: 6000, figures: 12, imageBytes: 4_000_000 };
 const FIGURE_PATH = /^figures\/[\w-]+(\/[\w.-]+)*\.(jpg|jpeg|png)$/;
+// A page of a teacher's own file (routes/uploads.js). The name ends like a picture of a question's introduction, so the
+// website shows the page above the text of the question.
+export const uploadFigure = (upload, page) => `upload/${upload}/${page}-stem-1.jpg`;
+export const UPLOAD_FIGURE = /^upload\/(\d+)\/(\d+)-stem-1\.jpg$/;
 const MEDIA = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png' };
 const env = (name) => (process.env[name] || '').trim();
 
@@ -99,6 +104,11 @@ const clip = (s, n) => {
 
 // One picture as { media, data (base64) }, from this computer (FIGURES_DIR) or the public site (FIGURES_URL).
 async function loadImage(figure) {
+  const own = UPLOAD_FIGURE.exec(figure);
+  if (own) {
+    const { rows: [page] } = await query("SELECT media, image FROM upload_pages WHERE upload_id = $1 AND part = 'q' AND number = $2", [own[1], own[2]]);
+    return page ? { media: page.media, data: page.image.toString('base64') } : null;
+  }
   if (!FIGURE_PATH.test(figure) || figure.includes('..')) return null;
   const media = MEDIA[path.extname(figure).slice(1).toLowerCase()];
   try {
@@ -155,13 +165,17 @@ function toResult(data, question) {
 // Asking Claude
 
 let client;
-async function askClaude(system, text, images) {
+function claude() {
   const apiKey = keyOf('claude');
   if (client?.apiKey !== apiKey) client = new Anthropic({ apiKey, timeout: 90_000, maxRetries: 1 });
+  return client;
+}
+
+async function askClaude(system, text, images) {
   const content = [];
   if (images.length) content.push({ type: 'text', text: 'Images from the question paper and mark scheme:' }, ...images.map((im) => ({ type: 'image', source: { type: 'base64', media_type: im.media, data: im.data } })));
   content.push({ type: 'text', text });
-  const message = await client.beta.messages.create({
+  const message = await claude().beta.messages.create({
     model: PROVIDERS.claude.model(),
     max_tokens: 16000,
     output_config: { effort: 'medium', format: { type: 'json_schema', schema: SCHEMA } },
@@ -202,17 +216,51 @@ function explainFailure(err) {
 }
 
 // At most a few AI calls at once, so a class pressing "Check" together does not trip the per-minute limit.
-const MAX_PARALLEL = Number(env('AI_MAX_PARALLEL')) || 3;
-let running = 0;
-const waiting = [];
-async function slot(fn) {
-  if (running >= MAX_PARALLEL) await new Promise((resolve) => waiting.push(resolve));
-  running += 1;
+function atMost(max) {
+  let running = 0;
+  const waiting = [];
+  return async (fn) => {
+    if (running >= max) await new Promise((resolve) => waiting.push(resolve));
+    running += 1;
+    try {
+      return await fn();
+    } finally {
+      running -= 1;
+      waiting.shift()?.();
+    }
+  };
+}
+const slot = atMost(Number(env('AI_MAX_PARALLEL')) || 3);
+// Reading a whole file takes minutes, so it has its own places and never keeps students waiting for a mark.
+const fileSlot = atMost(2);
+
+// One long answer from Claude about a teacher's file, as data in the shape of the schema. The answer is streamed, because it can take
+// several minutes. An answer that does not fit the schema is asked for once more.
+export async function askAboutFile(system, content, schema) {
   try {
-    return await fn();
-  } finally {
-    running -= 1;
-    waiting.shift()?.();
+    return await fileSlot(async () => {
+      for (let attempt = 1; ; attempt += 1) {
+        const message = await claude().beta.messages.stream({
+          model: PROVIDERS.claude.model(),
+          max_tokens: 64000,
+          output_config: { effort: 'medium', format: { type: 'json_schema', schema } },
+          betas: ['server-side-fallback-2026-07-01'],
+          fallbacks: 'default',
+          system,
+          messages: [{ role: 'user', content }],
+        }, { timeout: 15 * 60_000 }).finalMessage();
+        countUse('claude', message.usage?.input_tokens, message.usage?.output_tokens);
+        if (message.stop_reason === 'max_tokens') throw new MarkingError('This file is too long to read at once. Split it into two files.', 422);
+        if (message.stop_reason === 'end_turn') return JSON.parse(message.content.filter((b) => b.type === 'text').at(-1).text);
+        if (message.stop_reason !== 'schema_enforcement_failed' || attempt === 2) throw new Error(`stopped with ${message.stop_reason}`);
+      }
+    });
+  } catch (err) {
+    if (err instanceof MarkingError) throw err;
+    const { status } = explainFailure(err);
+    if (status === 503) throw new MarkingError('The AI is switched off: there is no working key, or no credit left. The super admin can fix it in AI settings.', 503);
+    if (status === 429) throw new MarkingError('The AI is busy. Wait a minute, then try again.', 429);
+    throw new MarkingError('The AI could not read this file. Try again, or try a clearer copy.');
   }
 }
 

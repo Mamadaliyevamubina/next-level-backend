@@ -285,8 +285,8 @@ function readSubject(body, current = {}) {
 router.get('/subjects', wrap(async (req, res) => {
   const { rows } = await query(
     `SELECT s.id, s.code, s.name, s.level, s.all_grades,
-            (SELECT count(*)::int FROM papers p WHERE p.subject_id = s.id) AS papers,
-            (SELECT count(*)::int FROM questions q JOIN papers p ON p.number = q.paper WHERE p.subject_id = s.id) AS questions,
+            (SELECT count(*)::int FROM papers p WHERE p.subject_id = s.id AND NOT p.hidden) AS papers,
+            (SELECT count(*)::int FROM questions q JOIN papers p ON p.number = q.paper WHERE p.subject_id = s.id AND NOT p.hidden) AS questions,
             (SELECT count(*)::int FROM student_subjects ss JOIN users u ON u.id = ss.student_id
               WHERE ss.subject_id = s.id AND u.status <> 'rejected') AS students,
             coalesce((SELECT json_agg(json_build_object('id', t.id, 'name', t.name) ORDER BY t.name)
@@ -308,7 +308,7 @@ router.post('/subjects', wrap(async (req, res) => {
 // { name?, code? }. The code of a subject with past papers stays fixed: the question bank is loaded by code.
 router.patch('/subjects/:id', wrap(async (req, res) => {
   const { rows: [current] } = await query(
-    'SELECT s.*, (SELECT count(*)::int FROM papers p WHERE p.subject_id = s.id) AS papers FROM subjects s WHERE s.id = $1',
+    'SELECT s.*, (SELECT count(*)::int FROM papers p WHERE p.subject_id = s.id AND NOT p.hidden) AS papers FROM subjects s WHERE s.id = $1',
     [Number(req.params.id)],
   );
   if (!current) return res.status(404).json({ error: 'Subject not found.' });
@@ -327,13 +327,15 @@ router.patch('/subjects/:id', wrap(async (req, res) => {
 router.delete('/subjects/:id', wrap(async (req, res) => {
   const { rows: [s] } = await query(
     `SELECT s.id, s.name,
-            (SELECT count(*)::int FROM papers p WHERE p.subject_id = s.id) AS papers,
+            (SELECT count(*)::int FROM papers p WHERE p.subject_id = s.id AND NOT p.hidden) AS papers,
+            (SELECT count(*)::int FROM uploads u WHERE u.subject_id = s.id) AS uploads,
             (SELECT count(*)::int FROM student_subjects ss WHERE ss.subject_id = s.id) AS students
        FROM subjects s WHERE s.id = $1`,
     [Number(req.params.id)],
   );
   if (!s) return res.status(404).json({ error: 'Subject not found.' });
   if (s.papers) return res.status(409).json({ error: `${s.name} has past papers, so it cannot be removed.` });
+  if (s.uploads) return res.status(409).json({ error: `Teachers made their own questions for ${s.name}, so it cannot be removed.` });
   if (s.students) return res.status(409).json({ error: `${s.students} student${s.students === 1 ? '' : 's'} take ${s.name}. Take them off it first.` });
   await query('DELETE FROM subjects WHERE id = $1', [s.id]);
   res.json({ deleted: true });

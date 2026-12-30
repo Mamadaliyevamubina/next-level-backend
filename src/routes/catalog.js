@@ -11,7 +11,7 @@ router.get('/', wrap(async (req, res) => {
     `SELECT p.number, p.label, p.title, p.description, p.subject_id,
             (SELECT count(*)::int FROM questions q WHERE q.paper = p.number) AS questions,
             (SELECT count(*)::int FROM exam_papers e WHERE e.paper = p.number) AS sittings
-       FROM papers p ORDER BY p.number`,
+       FROM papers p WHERE NOT p.hidden ORDER BY p.number`,
   );
   const chapters = await query(
     `SELECT c.paper, c.number, c.name, count(q.id)::int AS questions

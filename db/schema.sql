@@ -420,6 +420,9 @@ CREATE TABLE IF NOT EXISTS class_message_reports (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   PRIMARY KEY (message_id, user_id)
 );
+-- A message can answer another one, and the teacher can pin one message at the top of the chat.
+ALTER TABLE class_messages ADD COLUMN IF NOT EXISTS reply_to INTEGER;
+ALTER TABLE class_messages ADD COLUMN IF NOT EXISTS pinned_at TIMESTAMPTZ;
 CREATE TABLE IF NOT EXISTS class_chat_mutes (
   class_id   INTEGER NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
   user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -526,3 +529,33 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS totp_enc TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS totp_pending TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS totp_last BIGINT NOT NULL DEFAULT 0;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS backup_codes TEXT[] NOT NULL DEFAULT '{}';
+
+-- Questions a teacher made from their own file (src/routes/uploads.js). Once approved they are ordinary questions, kept in
+-- one hidden paper per subject, so homework, mock exams and marking work as usual, while the question bank, the
+-- competition and the public pages leave them out.
+ALTER TABLE papers ADD COLUMN IF NOT EXISTS hidden BOOLEAN NOT NULL DEFAULT false;
+CREATE TABLE IF NOT EXISTS uploads (
+  id          SERIAL PRIMARY KEY,
+  teacher_id  INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  subject_id  INTEGER NOT NULL REFERENCES subjects(id) ON DELETE CASCADE,
+  title       TEXT NOT NULL,
+  -- new: pictures are being sent; reading: the AI works on it; review: the teacher checks; ready: approved; failed: see error
+  status      TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('new', 'reading', 'review', 'ready', 'failed')),
+  error       TEXT NOT NULL DEFAULT '',
+  words       JSONB NOT NULL DEFAULT '{}',  -- the text of the file { q, a }, until the questions are approved
+  draft       JSONB NOT NULL DEFAULT '[]',  -- the questions as the teacher sees them
+  note        TEXT NOT NULL DEFAULT '',     -- what the AI wants to tell the teacher about the file
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  reading_at  TIMESTAMPTZ,
+  approved_at TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS uploads_teacher_idx ON uploads (teacher_id, id DESC);
+-- The pages as pictures: q = the question file, a = the mark scheme file. Students can only ever get q pages.
+CREATE TABLE IF NOT EXISTS upload_pages (
+  upload_id INTEGER NOT NULL REFERENCES uploads(id) ON DELETE CASCADE,
+  part      TEXT NOT NULL CHECK (part IN ('q', 'a')),
+  number    INTEGER NOT NULL,
+  media     TEXT NOT NULL,
+  image     BYTEA NOT NULL,
+  PRIMARY KEY (upload_id, part, number)
+);

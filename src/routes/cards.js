@@ -31,7 +31,7 @@ router.get('/', wrap(async (req, res) => {
   // A topic is called by its note's title, or by its chapter name in the subject's papers.
   const titles = await query(
     `SELECT p.subject_id, c.number AS chapter, min(c.name) AS title FROM chapters c JOIN papers p ON p.number = c.paper
-      WHERE p.subject_id = ANY($1) GROUP BY 1, 2
+      WHERE p.subject_id = ANY($1) AND NOT p.hidden GROUP BY 1, 2
      UNION ALL SELECT subject_id, chapter, title FROM notes WHERE subject_id = ANY($1)`,
     [[...new Set(rows.map((r) => r.subject_id))]],
   );

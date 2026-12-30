@@ -48,7 +48,13 @@ async function checkQuestions(req, ids) {
   if (!wanted.length) return { error: 'Pick at least one question.' };
   if (wanted.length > MAX_QUESTIONS) return { error: `An assignment can have at most ${MAX_QUESTIONS} questions.` };
   const papers = await visiblePapers(req.userId, req.role);
-  const { rows } = await query('SELECT id FROM questions WHERE id = ANY($1) AND paper = ANY($2)', [wanted, papers]);
+  // Also the questions this teacher made from their own files.
+  const { rows } = await query(
+    `SELECT q.id FROM questions q
+      WHERE q.id = ANY($1) AND (q.paper = ANY($2) OR EXISTS (
+        SELECT 1 FROM uploads u WHERE q.exam_code = 'up-' || u.id AND ($3::boolean OR u.teacher_id = $4)))`,
+    [wanted, papers, isStaff(req.role), req.userId],
+  );
   const found = new Set(rows.map((r) => r.id));
   const missing = wanted.filter((id) => !found.has(id));
   if (missing.length) return { error: `These questions were not found or are not in your subjects: ${missing.slice(0, 5).join(', ')}` };
@@ -145,7 +151,7 @@ router.get('/:id', wrap(async (req, res) => {
   if (!assignment) return res.status(404).json({ error: 'Assignment not found.' });
   if (assignment.time_limit_min) await settleExpired(assignment.id);
   const questions = await query(
-    `SELECT q.id, q.paper, p.label AS paper_label, q.label, q.marks, q.chapter, q.subtopic, e.label AS exam_label,
+    `SELECT q.id, q.paper, p.label AS paper_label, p.hidden AS own, q.exam_code, q.label, q.marks, q.chapter, q.subtopic, e.label AS exam_label,
             ${PREVIEW} AS preview, aq.position
        FROM assignment_questions aq
        JOIN questions q ON q.id = aq.question_id

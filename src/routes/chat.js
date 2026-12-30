@@ -54,7 +54,10 @@ router.get('/rooms', wrap(async (req, res) => {
     `SELECT q.*,
             (SELECT count(*)::int FROM class_messages m WHERE m.class_id = q.id AND m.removed_at IS NULL AND m.user_id IS DISTINCT FROM $1
                 AND m.id > coalesce((SELECT last_id FROM class_chat_reads d WHERE d.class_id = q.id AND d.user_id = $1), 0)) AS unread,
-            CASE WHEN q.supervisor THEN (SELECT count(*)::int FROM class_messages m WHERE m.class_id = q.id AND ${OPEN_REPORTS_SQL} > 0) ELSE 0 END AS reports
+            CASE WHEN q.supervisor THEN (SELECT count(*)::int FROM class_messages m WHERE m.class_id = q.id AND ${OPEN_REPORTS_SQL} > 0) ELSE 0 END AS reports,
+            (SELECT count(*)::int FROM classes c JOIN users u ON ${MEMBER_SQL} WHERE c.id = q.id) AS students,
+            (SELECT json_build_object('id', m.id, 'author', m.author_name, 'mine', coalesce(m.user_id = $1, false), 'body', left(m.body, 120), 'created_at', m.created_at)
+               FROM class_messages m WHERE m.class_id = q.id AND m.removed_at IS NULL ORDER BY m.id DESC LIMIT 1) AS last
        FROM (${ROOMS_SQL}) q ORDER BY q.grade NULLS LAST, q.name, q.subject_name`,
     [req.userId, isStaff(req.role)],
   );
@@ -67,12 +70,19 @@ router.get('/:classId/messages', room, wrap(async (req, res) => {
   const before = wholeId(req.query.before);
   const { rows } = await query(
     `SELECT m.id, m.user_id, m.author_name, m.by_teacher, m.body, m.created_at, m.removed_at, m.removed_by_teacher,
+            r.id AS reply_id, r.author_name AS reply_author, r.body AS reply_body, r.removed_at AS reply_removed,
+            CASE WHEN m.user_id = $2 THEN (SELECT count(*)::int FROM class_chat_reads d WHERE d.class_id = m.class_id AND d.user_id <> $2 AND d.last_id >= m.id) END AS seen,
             ${OPEN_REPORTS_SQL} AS reports,
             EXISTS (SELECT 1 FROM class_message_reports r WHERE r.message_id = m.id AND r.user_id = $2) AS reported
-       FROM class_messages m WHERE m.class_id = $1 AND ($3 = 0 OR m.id < $3) ORDER BY m.id DESC LIMIT ${PAGE + 1}`,
+       FROM class_messages m LEFT JOIN class_messages r ON r.id = m.reply_to AND r.class_id = m.class_id
+      WHERE m.class_id = $1 AND ($3 = 0 OR m.id < $3) ORDER BY m.id DESC LIMIT ${PAGE + 1}`,
     [req.room.id, req.userId, before],
   );
   const page = rows.slice(0, PAGE);
+  const { rows: [read] } = await query('SELECT last_id FROM class_chat_reads WHERE class_id = $1 AND user_id = $2', [req.room.id, req.userId]);
+  const { rows: [pinned] } = await query(
+    `SELECT id, author_name AS author, body FROM class_messages
+      WHERE class_id = $1 AND pinned_at IS NOT NULL AND removed_at IS NULL ORDER BY pinned_at DESC LIMIT 1`, [req.room.id]);
   if (!before && page[0]) {
     await query(
       `INSERT INTO class_chat_reads (class_id, user_id, last_id) VALUES ($1, $2, $3)
@@ -91,11 +101,15 @@ router.get('/:classId/messages', room, wrap(async (req, res) => {
   res.json({
     room: req.room,
     more: rows.length > PAGE,
+    read_to: read?.last_id || 0, // the newest message this person had seen before this request
+    pinned: pinned || null,
     messages: page.reverse().map((m) => ({
       id: m.id, author: m.author_name, by_teacher: m.by_teacher, mine: m.user_id === req.userId, created_at: m.created_at,
       removed: Boolean(m.removed_at), removed_by_teacher: m.removed_by_teacher,
       body: m.removed_at && !supervisor ? null : m.body,
-      ...(supervisor ? { reports: m.reports } : { reported: m.reported }),
+      reply: m.reply_id ? { id: m.reply_id, author: m.reply_author, body: m.reply_removed && !supervisor ? null : m.reply_body.slice(0, 160) } : null,
+      ...(m.user_id === req.userId ? { seen: m.seen } : {}),
+      ...(supervisor ? { reports: m.reports, user_id: m.by_teacher ? null : m.user_id } : { reported: m.reported }),
     })),
     ...(supervisor ? { students } : {}),
   });
@@ -113,9 +127,10 @@ router.post('/:classId/messages', room, wrap(async (req, res) => {
     `SELECT count(*)::int AS n FROM class_messages WHERE user_id = $1 AND created_at > now() - interval '30 seconds'`, [req.userId]);
   if (n >= BURST) return res.status(429).json({ error: 'You are writing very fast. Wait a few seconds, then send it again.' });
   const { rows } = await query(
-    `INSERT INTO class_messages (class_id, user_id, author_name, by_teacher, body)
-     SELECT $1, id, name, $3, $4 FROM users WHERE id = $2 RETURNING id`,
-    [r.id, req.userId, r.supervisor, body],
+    `INSERT INTO class_messages (class_id, user_id, author_name, by_teacher, body, reply_to)
+     SELECT $1, id, name, $3, $4, (SELECT m.id FROM class_messages m WHERE m.id = $5 AND m.class_id = $1 AND m.removed_at IS NULL)
+       FROM users WHERE id = $2 RETURNING id`,
+    [r.id, req.userId, r.supervisor, body, wholeId(req.body.reply_to)],
   );
   res.status(201).json({ id: rows[0].id });
 }));
@@ -144,6 +159,17 @@ router.post('/:classId/messages/:id/report', room, message, wrap(async (req, res
 router.post('/:classId/messages/:id/keep', room, supervisorOnly, message, wrap(async (req, res) => {
   await query('UPDATE class_messages SET reviewed_at = now() WHERE id = $1', [req.message.id]);
   res.json({ ok: true });
+}));
+
+// One message stays at the top of the chat. Pinning another one replaces it.
+router.put('/:classId/pin/:id', room, supervisorOnly, message, wrap(async (req, res) => {
+  if (req.message.removed_at) return res.status(409).json({ error: 'This message has been removed.' });
+  await query('UPDATE class_messages SET pinned_at = CASE WHEN id = $2 THEN now() END WHERE class_id = $1 AND (id = $2 OR pinned_at IS NOT NULL)', [req.room.id, req.message.id]);
+  res.json({ pinned: true });
+}));
+router.delete('/:classId/pin', room, supervisorOnly, wrap(async (req, res) => {
+  await query('UPDATE class_messages SET pinned_at = NULL WHERE class_id = $1 AND pinned_at IS NOT NULL', [req.room.id]);
+  res.json({ pinned: false });
 }));
 
 router.patch('/:classId', room, supervisorOnly, wrap(async (req, res) => {
