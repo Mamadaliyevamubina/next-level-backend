@@ -1,5 +1,5 @@
 // End-to-end API checks against the LOCAL test backend (never the live site).
-const B = 'http://localhost:4000/api';
+const B = `${process.env.API || 'http://localhost:4000'}/api`;
 let fails = 0;
 async function call(method, path, { body, token, origin } = {}) {
   const headers = {};

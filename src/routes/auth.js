@@ -1,9 +1,11 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import { inTransaction, pool, query } from '../db.js';
-import { requireAuth, signToken, wrap } from '../auth.js';
+import { requireAuth, wrap } from '../auth.js';
 import { googleClientId, verifyGoogleToken } from '../google.js';
-import { clearLoginAttempts, countLoginAttempt, limitPerAddress, passwordMatches, passwordProblem, pinProblem, savePin } from '../security.js';
+import { PIN_PAUSE, clearLoginAttempts, limitPerAddress, ownPasswordOk, passwordMatches, passwordProblem, paused, pinProblem, savePin } from '../security.js';
+import { endSession, logEvent, sessionInfo, startSession } from '../sessions.js';
+import { checkCode } from '../twoStep.js';
 import { EMAIL_RE, GRADES, PLACES_TAKEN_SQL, USERNAME_RE, checkClass, checkStudentChoices, choicesFromBody, loadProfile, nameKey, setStudentSubjects } from '../users.js';
 
 const router = Router();
@@ -67,7 +69,7 @@ router.post('/setup', wrap(async (req, res) => {
   } finally {
     client.release();
   }
-  res.status(201).json({ token: signToken({ id }), user: await loadProfile(id) });
+  await sendLogin({ id }, req, res, 201);
 }));
 
 // Grades, subjects (with their level: igcse or alevel) and teachers for the sign-up form.
@@ -136,7 +138,7 @@ router.post('/register', registerLimit, wrap(async (req, res) => {
     await setStudentSubjects(client, rows[0].id, choices.pairs);
     return rows[0].id;
   });
-  res.status(201).json({ token: signToken({ id }), user: await loadProfile(id) });
+  await sendLogin({ id }, req, res, 201);
 }));
 
 // Log in with student ID, login name or email, and password.
@@ -144,7 +146,7 @@ router.post('/login', loginLimit, wrap(async (req, res) => {
   const login = String(req.body.username || '').trim().toLowerCase().slice(0, 200);
   const password = String(req.body.password || '');
   const { rows } = await query(
-    'SELECT id, password_hash, status, role, token_version FROM users WHERE lower(student_id) = $1 OR lower(username) = $1 OR lower(email) = $1 ' +
+    'SELECT id, password_hash, status, role, totp_enc IS NOT NULL AS two_step FROM users WHERE lower(student_id) = $1 OR lower(username) = $1 OR lower(email) = $1 ' +
     'ORDER BY (lower(student_id) = $1) DESC, (lower(username) = $1) DESC, id LIMIT 1',
     [login],
   );
@@ -152,18 +154,13 @@ router.post('/login', loginLimit, wrap(async (req, res) => {
   // Counted per account, so its ID, login name and email share the same tries. Names that do not exist
   // are counted too: otherwise a pause would show that an account is real.
   const key = user ? `user:${user.id}` : `name:${login}`;
-  const wait = await countLoginAttempt(key);
-  if (wait) {
-    const minutes = Math.ceil(wait / 60);
-    return res.status(429).set('Retry-After', String(wait)).json({
-      error: `Too many wrong tries. Wait ${minutes} minute${minutes === 1 ? '' : 's'}, then try again, or ask your teacher for a new password.`,
-    });
-  }
+  if (await paused(res, key, { help: ', or ask your teacher for a new password' })) return;
   if (!(await passwordMatches(password, user?.password_hash))) {
+    if (user) await logEvent(user.id, 'wrong', req);
     return res.status(401).json({ error: 'Wrong student ID, login name or password.' });
   }
   await clearLoginAttempts(key);
-  await finishLogin(user, req.body.as, res);
+  await finishLogin(user, req.body.as, req, res);
 }));
 
 // Students on the school's list log in with their full name, their school ID and a PIN they chose:
@@ -175,21 +172,14 @@ router.post('/student', loginLimit, wrap(async (req, res) => {
   const name = nameKey(String(req.body.name ?? '').slice(0, 200));
   const studentId = String(req.body.student_id ?? '').replace(/\s/g, '').toLowerCase().slice(0, 40);
   if (!name || !studentId) return res.status(400).json({ error: 'Write your full name and your DIS number.' });
-  const paused = async (key, help) => {
-    const wait = await countLoginAttempt(key);
-    if (!wait) return false;
-    const minutes = Math.ceil(wait / 60);
-    res.status(429).set('Retry-After', String(wait)).json({ error: `Too many wrong tries. Wait ${minutes} minute${minutes === 1 ? '' : 's'}, then try again${help}.` });
-    return true;
-  };
 
   const { rows: [user] } = await query(
-    `SELECT id, name, student_id, status, role, token_version, pin_hash FROM users
+    `SELECT id, name, student_id, status, role, pin_hash FROM users
       WHERE role = 'student' AND id_login AND lower(student_id) = ANY($1)`,
     [/^\d+$/.test(studentId) ? [studentId, `dis${studentId}`] : [studentId]],
   );
   const nameTries = user ? `student-name:${user.id}` : `name:${studentId}`;
-  if (await paused(nameTries, '')) return;
+  if (await paused(res, nameTries)) return;
   if (!user || nameKey(user.name) !== name) {
     return res.status(401).json({ error: 'That name and DIS number do not match. Write your surname and first name as on the school list, or ask your teacher.' });
   }
@@ -200,34 +190,35 @@ router.post('/student', loginLimit, wrap(async (req, res) => {
     const pin = String(req.body.new_pin);
     const weak = pinProblem(pin, user.student_id);
     if (weak) return res.status(400).json({ error: weak, field: 'pin' });
-    if (user.status === 'rejected') return finishLogin(user, 'student', res);
+    if (user.status === 'rejected') return finishLogin(user, 'student', req, res);
     // Two people choosing at the same moment: the first one counts, the other is asked for the PIN.
-    const version = await savePin(user.id, pin, { onlyIfEmpty: true });
-    if (version === null) return res.json({ next: 'pin' });
-    return finishLogin({ ...user, token_version: version }, 'student', res);
+    if (!(await savePin(user.id, pin, { onlyIfEmpty: true }))) return res.json({ next: 'pin' });
+    await logEvent(user.id, 'pin_set', req);
+    return finishLogin(user, 'student', req, res);
   }
   if (req.body.pin === undefined) return res.json({ next: 'pin' });
-  if (await paused(`user:${user.id}`, ', or ask your teacher to reset your PIN')) return;
+  if (await paused(res, `user:${user.id}`, { max: PIN_PAUSE, help: ', or ask your teacher to reset your PIN' })) return;
   if (!(await passwordMatches(String(req.body.pin), user.pin_hash))) {
+    await logEvent(user.id, 'wrong', req);
     return res.status(401).json({ error: 'Wrong PIN. If you forgot it, ask your teacher to reset it.', field: 'pin' });
   }
   await clearLoginAttempts(`user:${user.id}`);
-  await finishLogin(user, 'student', res);
+  await finishLogin(user, 'student', req, res);
 }));
 
 // Log in with a Google account that was connected earlier (Account & settings). { credential, as? }
 router.post('/google', loginLimit, wrap(async (req, res) => {
   const sub = await verifyGoogleToken(req.body.credential);
   if (!sub) return res.status(401).json({ error: 'Google sign-in did not work. Try again, or use your password.' });
-  const { rows: [user] } = await query('SELECT id, status, role, token_version FROM users WHERE google_sub = $1', [sub]);
+  const { rows: [user] } = await query('SELECT id, status, role, totp_enc IS NOT NULL AS two_step FROM users WHERE google_sub = $1', [sub]);
   if (!user) {
     return res.status(404).json({ error: 'This Google account is not connected yet. Log in with your password once, then connect Google in Account & settings.' });
   }
-  await finishLogin(user, req.body.as, res);
+  await finishLogin(user, req.body.as, req, res);
 }));
 
 // The checks every way of logging in shares, once we know who it is.
-async function finishLogin(user, as, res) {
+async function finishLogin(user, as, req, res) {
   if (user.status === 'rejected') {
     return res.status(403).json({ error: 'This account has been blocked. Speak to your teacher.' });
   }
@@ -238,13 +229,46 @@ async function finishLogin(user, as, res) {
   if (as === 'teacher' && user.role === 'student') {
     return res.status(403).json({ error: 'This is a student account. Choose "Student" above.' });
   }
+  // Two-step login: the website asks for the code and sends everything again with it. Codes have their own tries, so
+  // knowing the password does not give more of them.
+  if (user.two_step) {
+    if (req.body.code === undefined) return res.json({ next: 'code' });
+    const key = `code:${user.id}`;
+    if (await paused(res, key)) return;
+    if (!(await checkCode(user.id, req.body.code))) {
+      await logEvent(user.id, 'wrong', req);
+      return res.status(401).json({ error: 'That code is not right, or it was already used. Wait for the next one, then try again.', field: 'code' });
+    }
+    await clearLoginAttempts(key);
+  }
   await query('UPDATE users SET last_seen_at = now() WHERE id = $1', [user.id]);
-  res.json({ token: signToken(user), user: await loadProfile(user.id) });
+  await sendLogin(user, req, res);
 }
+
+// { shared: true } is "This is a shared computer": the login ends much sooner.
+async function sendLogin({ id }, req, res, status = 200) {
+  const shared = req.body.shared === true;
+  const token = await startSession(id, req, { shared });
+  const user = await loadProfile(id);
+  res.status(status).json({ token, user, session: sessionInfo(user.role, shared) });
+}
+
+// Ends this login on the server, so its token is worth nothing from now on, even to somebody who copied it.
+router.post('/logout', requireAuth, wrap(async (req, res) => {
+  await endSession(req.sessionId);
+  res.json({ ok: true });
+}));
+
+// "Type your password again" before an action that could do real harm (requireConfirmed). { password }
+router.post('/confirm', requireAuth, wrap(async (req, res) => {
+  if (!(await ownPasswordOk(req, res, req.body.password))) return;
+  await query('UPDATE user_sessions SET confirmed_at = now() WHERE id = $1', [req.sessionId]);
+  res.json({ ok: true });
+}));
 
 router.get('/me', requireAuth, wrap(async (req, res) => {
   await query('UPDATE users SET last_seen_at = now() WHERE id = $1', [req.userId]);
-  res.json({ user: await loadProfile(req.userId) });
+  res.json({ user: await loadProfile(req.userId), session: sessionInfo(req.role, req.shared) });
 }));
 
 export default router;

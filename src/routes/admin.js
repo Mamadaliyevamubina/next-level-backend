@@ -1,9 +1,10 @@
 import crypto from 'node:crypto';
 import { Router } from 'express';
 import { passwordProblem, savePassword } from '../security.js';
+import { logEvent } from '../sessions.js';
 import bcrypt from 'bcryptjs';
 import { inTransaction, query } from '../db.js';
-import { ROLES, requireAdmin, requireAuth, requireSuperAdmin, wrap } from '../auth.js';
+import { ROLES, isStaff, requireAdmin, requireAuth, requireConfirmed, requireSuperAdmin, wrap } from '../auth.js';
 import {
   EMAIL_RE, STUDENT_SUBJECTS_SQL, checkClass, checkStudentId, ensureStudentId, newStudentLogin, setStudentId, USERNAME_RE, checkStudentChoices, choicesFromBody, currentPairs, loadProfile, setStudentSubjects,
 } from '../users.js';
@@ -128,7 +129,9 @@ router.post('/users', wrap(async (req, res) => {
     return res.status(400).json({ error: 'Login name must be 3–30 characters: letters, numbers, dots, dashes or underscores.' });
   }
   if (email && !EMAIL_RE.test(email)) return res.status(400).json({ error: 'Enter a valid email address, or leave it empty.' });
-  if (password.length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters.' });
+  const weak = passwordProblem(password, { name, username });
+  if (weak) return res.status(400).json({ error: weak });
+  if (isStaff(role) && !req.confirmed) return requireConfirmed(req, res);
 
   let className = '';
   let choices = null;
@@ -228,6 +231,7 @@ router.post('/users/:id/role', wrap(async (req, res) => {
   const role = String(req.body.role || '');
   if (!ROLES.includes(role)) return res.status(400).json({ error: `Role must be one of: ${ROLES.join(', ')}.` });
   if (!manageableRoles(req.role).includes(role)) return res.status(403).json({ error: 'Only a super admin can give admin rights.' });
+  if (!req.confirmed) return requireConfirmed(req, res);
 
   await inTransaction(async (client) => {
     await client.query(
@@ -240,6 +244,7 @@ router.post('/users/:id/role', wrap(async (req, res) => {
     // Only teachers (and staff) teach subjects.
     if (role === 'student') await client.query('DELETE FROM teacher_subjects WHERE teacher_id = $1', [target.id]);
   });
+  await logEvent(target.id, 'role', req, req.userId);
   res.json({ user: await loadProfile(target.id) });
 }));
 
@@ -250,12 +255,14 @@ router.post('/users/:id/password', wrap(async (req, res) => {
   const password = String(req.body.password || '');
   const weak = passwordProblem(password, target);
   if (weak) return res.status(400).json({ error: weak });
+  if (target.role !== 'student' && !req.confirmed) return requireConfirmed(req, res);
   await savePassword(target.id, password);
+  await logEvent(target.id, 'password_reset', req, req.userId);
   res.json({ ok: true });
 }));
 
 // Permanently delete an account and everything it owns. Super admins only; admins block accounts instead.
-router.delete('/users/:id', requireSuperAdmin, wrap(async (req, res) => {
+router.delete('/users/:id', requireSuperAdmin, requireConfirmed, wrap(async (req, res) => {
   const target = await loadTarget(req, res);
   if (!target) return;
   await query('DELETE FROM users WHERE id = $1', [target.id]);

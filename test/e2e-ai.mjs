@@ -4,7 +4,7 @@
 // DATABASE_URL=<local db> JWT_SECRET=<same as the server> node test/e2e-ai.mjs
 import http from 'node:http';
 import pg from 'pg';
-import jwt from 'jsonwebtoken';
+import { loginAs } from './login.mjs';
 
 const host = new URL(process.env.DATABASE_URL || 'postgres://none').hostname;
 if (!['localhost', '127.0.0.1'].includes(host)) { console.log('Skipped: set DATABASE_URL to a local test database.'); process.exit(0); }
@@ -43,11 +43,11 @@ await new Promise((r) => services.listen(4998, '127.0.0.1', r));
 const tag = Date.now().toString(36);
 const login = async (role, name = role) => {
   const { rows: [u] } = await db.query("INSERT INTO users (name, username, password_hash, role, status, grade) VALUES ('Secret Name', $2, 'x', $1, 'approved', 10) RETURNING id", [role, `${name}.${tag}`.replace('_', '.')]);
-  return jwt.sign({ sub: u.id, v: 0 }, process.env.JWT_SECRET, { expiresIn: '1h' });
+  return loginAs(db, u.id);
 };
 const boss = await login('super_admin'); const admin = await login('admin'); const pupil = await login('student');
 const call = async (method, path, body, token = pupil) => {
-  const res = await fetch(`http://localhost:4000/api${path}`, { method, headers: { ...(token && { Authorization: `Bearer ${token}` }), 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) });
+  const res = await fetch(`${process.env.API || 'http://localhost:4000'}/api${path}`, { method, headers: { ...(token && { Authorization: `Bearer ${token}` }), 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) });
   return { status: res.status, data: await res.json().catch(() => null) };
 };
 await db.query('TRUNCATE ai_keys, ai_usage, choice_explanations');
@@ -122,7 +122,7 @@ let page = await pageOf(); check('answer: shown after the first try, with the po
 claudeSays = claude({ ...marked, mark: 3 }); r = await S('POST', `/questions/${w2.id}/check`, { answer: 'Second words' });
 check('score: a second try is saved but does not change it', r.data.try_no === 2 && r.data.attempt.awarded === 3 && r.data.first.awarded === 1, r);
 page = await pageOf(); r = await totals(); check('score: progress and the question list keep the first try', page.strip.find((s) => s.id === w2.id).awarded === 1 && r.earned === 1 && r.answered === 1 && page.attempts.length === 2, r);
-r = await S('GET', '/leaderboard?period=all&subject=all'); const { sub } = jwt.decode(scored); check('score: the competition counts the first try', Object.values(r.data).flat().find((x) => x?.id === sub && 'earned' in x)?.earned === 1, r);
+r = await S('GET', '/leaderboard?period=all&subject=all'); const sub = (await S('GET', '/auth/me')).data.user.id; check('score: the competition counts the first try', Object.values(r.data).flat().find((x) => x?.id === sub && 'earned' in x)?.earned === 1, r);
 r = await S('DELETE', '/progress'); check('score: a student cannot delete it', r.status === 403 && (await totals()).earned === 1, r);
 const bossList = (await call('GET', '/teacher/feedback', undefined, boss)).data.feedback.filter((f) => f.question_id === w2.id);
 check('score: staff see both tries and which one counts', bossList.map((f) => `${f.try_no}:${f.awarded}`).join() === '2:3,1:1', bossList);

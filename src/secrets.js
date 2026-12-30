@@ -2,7 +2,10 @@ import crypto from 'node:crypto';
 
 // Keys and tokens are only ever kept in the database encrypted, with a key made from JWT_SECRET. `purpose` keeps the
 // different kinds apart. A new JWT_SECRET means that they must be entered again.
-const keyFor = (purpose) => crypto.createHash('sha256').update(`${purpose}:${process.env.JWT_SECRET}`).digest();
+const keyFor = (purpose) => {
+  if (!process.env.JWT_SECRET) throw new Error('JWT_SECRET is not set');
+  return crypto.createHash('sha256').update(`${purpose}:${process.env.JWT_SECRET}`).digest();
+};
 
 export function encrypt(purpose, text) {
   const iv = crypto.randomBytes(12);

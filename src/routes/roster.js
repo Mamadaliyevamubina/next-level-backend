@@ -2,8 +2,8 @@ import crypto from 'node:crypto';
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import { inTransaction, query } from '../db.js';
-import { requireAuth, requireSuperAdmin, wrap } from '../auth.js';
-import { clearLoginAttempts, countLoginAttempt, passwordMatches } from '../security.js';
+import { requireAuth, requireConfirmed, requireSuperAdmin, wrap } from '../auth.js';
+import { clearLoginAttempts, passwordMatches, paused } from '../security.js';
 import { STUDENT_ID_RE, USERNAME_RE, fitsGrade, levelForGrade, setStudentSubjects } from '../users.js';
 
 // Start the school again from a list: deletes every account, class, answer and message, then creates the
@@ -74,7 +74,7 @@ router.get('/', wrap(async (req, res) => {
 }));
 
 // A copy of the school's records to keep. Without password hashes, so it is a record, not a way to undo.
-router.get('/copy', wrap(async (req, res) => {
+router.get('/copy', requireConfirmed, wrap(async (req, res) => {
   const tables = ['classes', 'teacher_subjects', 'student_subjects', 'assignments', 'assignment_questions', 'assignment_students',
     'attempts', 'mock_answers', 'bookmarks', 'card_progress', 'class_messages', 'class_message_reports', 'class_chat_mutes'];
   const copy = { made_at: new Date().toISOString() };
@@ -92,8 +92,7 @@ router.post('/', wrap(async (req, res) => {
   if (error) return res.status(400).json({ error });
 
   const { rows: [me] } = await query('SELECT username, password_hash FROM users WHERE id = $1', [req.userId]);
-  const wait = await countLoginAttempt(`user:${req.userId}`);
-  if (wait) return res.status(429).json({ error: `Too many wrong tries. Wait ${Math.ceil(wait / 60)} minutes, then try again.` });
+  if (await paused(res, `user:${req.userId}`)) return;
   if (!(await passwordMatches(String(req.body.password || ''), me.password_hash))) return res.status(403).json({ error: 'That is not your password.' });
   await clearLoginAttempts(`user:${req.userId}`);
   if (roster.teachers.some((t) => t.username === me.username.toLowerCase())) {

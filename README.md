@@ -41,7 +41,15 @@ On this computer both are on the Desktop: `~/Desktop/9618-practice` (the Next-Le
 
 Nobody can change their own role or status through the admin API, so a super admin can never lock themselves out.
 
-**Sign-in protection** (`src/security.js`): PINs and passwords are kept only as hashes, and easy PINs are refused. After 5 wrong tries an account pauses for 1 minute, then 2, 4, 8 and at most 15 (a teacher or admin setting a new password lifts it). Passwords need 8+ characters, not only numbers, and not the student's name or a common password. Changing or resetting a password logs the account out on every device. Sign-ups and log-ins are also limited per network address.
+### Security
+
+- **Logins** (`src/sessions.js`): a login is a long random token. The database keeps only its SHA-256, so tokens cannot be forged, and a copy of the database cannot be used to log in. Logging out deletes the login on the server. Students stay logged in for 7 days (2 days without use), teachers for 7 days (12 hours without use), admins for 12 hours (2 hours without use), and anybody on a "shared computer" for 8 hours (1 hour without use).
+- **Guessing** (`src/security.js`): after 5 wrong tries an account pauses for 1 minute, and the pause doubles with every further try, up to 1 hour for passwords and 8 hours for PINs. That is about 15 PIN tries a day. A teacher or admin setting a new password or PIN lifts it. Every place that asks for a password shares the same count. PINs have 6 digits (older ones with 4 still work), and easy ones and birthdays are refused. Passwords need 8+ characters, not only numbers, and not the person's name or a common password.
+- **Two-step login** (`src/twoStep.js`): teachers and admins can turn on codes from an authenticator app under Account > Security, with 8 backup codes. A lost phone: an admin (for an admin, a super admin) sets a new password, which turns it off. On the server, `npm run create-user -- --username NAME --role ROLE --password NEW` does the same.
+- **Harmful actions** (`requireConfirmed` in `src/auth.js`): deleting accounts, giving roles, setting staff passwords, copying the school's records, AI keys, the bot, and changing one's own email, login name or Google account need the password typed within the last 15 minutes.
+- **Account > Security** lists the devices that are logged in and the last security events. Only browser and system names are kept, no network addresses, for 90 days.
+- **Requests** are limited per account (300 a minute) and per network. The visitor's address is taken from Cloudflare's header only when the request came through Cloudflare.
+- `node test/e2e-security.mjs` tries to break all of this on a local test server.
 
 **Accounts:** students sign up themselves (pending until approved), teachers are created by an admin or super admin (or with the script), admins are appointed by a super admin. Each student has an Account page with profile, class details, appearance (light/dark, accent colour, text size, readable font, compact layout, reduced motion), study preferences (daily goal, main paper, streak) and security (change password, delete account).
 
@@ -103,7 +111,7 @@ You need [Node.js](https://nodejs.org) 20+ and PostgreSQL (the installer from po
    | Variable | Meaning |
    |---|---|
    | `DATABASE_URL` | Your PostgreSQL connection, with the `postgres` password you chose when installing |
-   | `JWT_SECRET` | Any long random text. It signs login tokens, so keep it secret |
+   | `JWT_SECRET` | Any long random text, 32 characters or more. It protects the saved AI keys, the bot token and two-step login, so keep it secret |
    | `PORT` | Port the API listens on (default `4000`) |
    | `CORS_ORIGINS` | Comma-separated list of browser origins allowed to call the API (default `http://localhost:5173`) |
 
@@ -220,7 +228,9 @@ All routes except `/api/catalog`, `/api/auth/register`, `/api/auth/login`, `/api
 | GET | `/api/catalog` | Public: courses with their papers, chapters and live question counts (the frontend's home page) |
 | GET | `/api/auth/options` | Subjects and teachers for the sign-up form |
 | POST | `/api/auth/register` | Student sign-up `{ name, username, email?, password, subject_id, teacher_id, class_name }` |
-| POST | `/api/auth/login` | Log in with login name (or email) and password, returns a token |
+| POST | `/api/auth/login` | Log in with login name (or email) and password `{ username, password, shared?, code? }`, returns a token, or `{ next: 'code' }` for two-step login |
+| POST | `/api/auth/logout` | Ends this login on the server |
+| POST | `/api/auth/confirm` | Password again before a harmful action `{ password }` (after a 403 with `code: 'confirm'`) |
 | POST | `/api/auth/student` | Student login `{ name, student_id, pin? or new_pin? }`; answers `{ next: 'pin' }` or `{ next: 'new_pin' }` when it needs one |
 | GET | `/api/auth/me` | Current user, with subject, teacher and settings |
 | PATCH | `/api/account/profile` | Change name, login name, email, class, subject or teacher (a new teacher means re-approval) |
@@ -241,6 +251,9 @@ All routes except `/api/catalog`, `/api/auth/register`, `/api/auth/login`, `/api
 | GET | `/api/assignments/:id` | Student: the questions (with mark scheme for self-marking) and my first try at each |
 | POST | `/api/assignments/:id/questions/:questionId/attempts` | Student: save a marked answer `{ answer, ticked, awarded }` |
 | POST | `/api/assignments/:id/submit` | Student: hand it in (answers lock until the teacher reopens it) |
+| GET | `/api/account/security` | Devices that are logged in, recent security events, two-step login |
+| DELETE | `/api/account/sessions`, `/:id` | Log out all other devices, or one |
+| POST | `/api/account/two-step`, `/on`, `/off` | Staff: set up two-step login |
 | POST | `/api/account/pin` | Student: change own PIN `{ current, next }` |
 | DELETE | `/api/teacher/students/:id/pin` | Teacher: reset a forgotten PIN |
 | GET, POST | `/api/admin/roster` | Super admin: replace every account with the school list |
