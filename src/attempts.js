@@ -1,5 +1,5 @@
 import { query } from './db.js';
-import { MarkingError, byRules, isLetterQuestion, markAnswer, underLimit } from './ai.js';
+import { MarkingError, byRules, isDrawing, isLetterQuestion, markAnswer, underLimit } from './ai.js';
 
 // Marking and saving one answer, for free practice (routes/practice.js) and assignments (routes/assignments.js).
 // Both send the reply themselves. assignmentId is null for free practice.
@@ -44,6 +44,7 @@ export async function answerLocked(userId, questionId) {
 export async function checkWithAi(req, res, question, assignmentId = null) {
   const answer = answerText(req.body);
   if (!answer.trim()) return res.status(400).json({ error: 'Write your answer first.' });
+  if (isDrawing(question)) return res.status(400).json({ error: 'Draw this answer on paper, then mark it with the mark scheme.' });
   // A–D questions and most right calculations are marked without the AI, so they do not use up the student's checks.
   if (!isLetterQuestion(question) && !byRules(question, answer) && !underLimit(req.userId)) return res.status(429).json({ error: 'You have checked a lot of answers today. Wait a while and try again.' });
   let result;

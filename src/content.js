@@ -7,7 +7,7 @@ import { upsertCards, upsertNotes } from '../scripts/lib/notes.js';
 import { upsertReports } from '../scripts/lib/reports.js';
 import { PAPERS as SETUP_PAPERS } from './papers.js';
 
-// Business, Economics, IGCSE Physics, and every subject's notes and flashcards. The server loads them itself when it starts, but
+// Business, Economics, IGCSE Physics and Mathematics, and every subject's notes and flashcards. The server loads them itself when it starts, but
 // only the files that changed since the last start (content_files remembers each file's fingerprint), so publishing
 // new questions or notes needs no command on the server. "npm run seed:content" does the same by hand.
 // It only adds or refreshes rows: it never deletes, never touches students' work, and leaves notes that a teacher
@@ -20,6 +20,7 @@ const SUBJECTS = {
   9609: { name: 'Business (9609)', allGrades: true },
   9708: { name: 'Economics (9708)', allGrades: true },
   '0625': { name: 'Physics IGCSE (0625)', allGrades: false },
+  '0580': { name: 'Mathematics IGCSE (0580)', allGrades: false },
 };
 const PAPERS = [
   { number: 61, subject: '9609', prefix: 'bu-', label: 'Business Paper 1', title: 'Business Concepts 1', description: 'AS Level Business: short answers and essays from Cambridge papers, 2021 to 2026.', source: 'business-paper1.json' },
@@ -29,6 +30,8 @@ const PAPERS = [
   { number: 72, subject: '9708', prefix: 'ec-', label: 'Economics Paper 2', title: 'Data Response and Essays', description: 'AS Level Economics: data response questions and essays from Cambridge papers.', source: 'economics-paper2.json' },
   { number: 32, subject: '0625', prefix: 'ph-', label: 'Physics Paper 2', title: 'Multiple Choice (Extended)', description: 'IGCSE Physics: 40 multiple-choice questions per paper across the whole syllabus.', source: 'physics-paper2.json' },
   { number: 34, subject: '0625', prefix: 'ph-', label: 'Physics Paper 4', title: 'Theory (Extended)', description: 'IGCSE Physics structured questions: explanations and calculations with working, number and unit.', source: 'physics-paper4.json' },
+  { number: 82, subject: '0580', prefix: 'ma-', label: 'Mathematics Paper 2', title: 'Short questions (Extended)', description: 'IGCSE Mathematics: short questions across the whole Extended syllabus, 2023 to 2025.', source: 'maths-paper2.json' },
+  { number: 84, subject: '0580', prefix: 'ma-', label: 'Mathematics Paper 4', title: 'Structured questions (Extended)', description: 'IGCSE Mathematics: longer questions in parts, with a box for the working and the final answer, 2023 to 2025.', source: 'maths-paper4.json' },
 ];
 // Examiner reports for Business and Economics.
 const REPORTS = 'as-examiner-reports.json';

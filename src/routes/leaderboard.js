@@ -41,6 +41,7 @@ router.get('/', wrap(async (req, res) => {
          JOIN questions q ON q.id = a.question_id
          JOIN papers p ON p.number = q.paper
         WHERE NOT p.hidden AND ($1::int IS NULL OR p.subject_id = $1)
+          AND NOT (q.answer_type = 'drawing' AND a.marked_by = 'self') -- a mark students gave themselves is no fair score
           ${since ? `AND a.created_at >= ${since}` : ''}
      )
      SELECT u.id, u.name, u.class_name,

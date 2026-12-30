@@ -5,6 +5,7 @@ import { visiblePapers } from '../scope.js';
 import { PREVIEW } from '../stats.js';
 import { scope } from './teacher.js';
 import { MARKING_COLUMNS } from '../ai.js';
+import { COMPLETED, FINISHED } from '../finished.js';
 import { deadlineOf, fillBlankAnswers, queueSuggestions, settleExpired, suggestMarks } from '../mock.js';
 
 // Teachers create assignments (quizzes) for their own students and follow the results.
@@ -110,6 +111,7 @@ router.get('/', wrap(async (req, res) => {
             (SELECT count(*)::int FROM assignment_students WHERE assignment_id = a.id) AS students,
             (SELECT count(*)::int FROM assignment_students WHERE assignment_id = a.id AND submitted_at IS NOT NULL) AS submitted,
             (SELECT count(DISTINCT user_id)::int FROM attempts WHERE assignment_id = a.id) AS started,
+            (SELECT count(*)::int FROM assignment_students ast WHERE ast.assignment_id = a.id AND NOT ${FINISHED}) AS unfinished,
             a.kind, a.time_limit_min, a.results_released_at
        FROM assignments a JOIN users t ON t.id = a.teacher_id
       WHERE $1::boolean OR a.teacher_id = $2
@@ -164,8 +166,9 @@ router.get('/:id', wrap(async (req, res) => {
     `SELECT s.id, s.name, s.username, s.class_name, ast.assigned_at, ast.submitted_at, ast.started_at, ast.disqualified_at,
             mk.mock_answered, mk.mock_marked, mk.mock_total, mk.mock_ai_pending,
             coalesce(r.answered, 0) AS answered, coalesce(r.checked, 0) AS checked, coalesce(r.earned, 0) AS earned, r.last_attempt,
-            coalesce(r.results, '[]') AS results
+            coalesce(r.results, '[]') AS results, ${COMPLETED} AS completed, ${FINISHED} AS finished
        FROM assignment_students ast
+       JOIN assignments a ON a.id = ast.assignment_id
        JOIN users s ON s.id = ast.student_id
        LEFT JOIN LATERAL (
          SELECT count(*)::int AS answered, count(l.checked_at)::int AS checked, sum(l.awarded)::int AS earned, max(l.created_at) AS last_attempt,

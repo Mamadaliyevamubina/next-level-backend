@@ -187,6 +187,40 @@ check('calculation: the AI is told what the program found', /power of 10/.test(J
 calls = asks(); r = await tryIt('It is 0.077 kg because m = W / g'); check('calculation: ordinary text is marked by the AI as before', r.data.attempt?.marked_by === 'ai' && asks() === calls + 1, r);
 r = await C('GET', `/questions/${sum}`); check('calculation: the key stays hidden after the answer too', r.data.question?.criteria.length && !/answer_key|accept"/.test(JSON.stringify(r.data)), r);
 
+// Mathematics: equal forms of an answer are right, and answers drawn on paper are marked by people
+const half = 'ma-s23-43-7bii'; // x = 1/2 or -1/2
+const maths = (working, value) => `Working:\n${working}\n\nFinal answer:\nx = ${value}`;
+r = await C('GET', `/questions/${half}`);
+check('maths: the student gets the box but not the accepted answers', r.data.question?.answer_boxes?.[0].maths && r.data.question.answer_boxes[0].many === true && !/roots|accept|answer_key/.test(JSON.stringify(r.data)), r);
+calls = asks(); r = await tryIt(maths('(2x - 1)(2x + 1) = 0', '-0.5 or 1/2'), half);
+check('maths: an equal form in another order gets full marks, no AI', r.data.attempt?.awarded === r.data.attempt?.marks && r.data.attempt.marked_by === 'auto' && asks() === calls, r);
+r = await tryIt(maths('x^2 = 1/4', '1/2'), half); check('maths: one of two values with working goes to the AI, never full marks', r.data.attempt?.marked_by === 'ai' && r.data.attempt.awarded < r.data.attempt.marks && asks() === calls + 1, r);
+check('maths: the AI knows the Mathematics mark codes', /special case/.test(JSON.stringify([...seen.claude, ...seen.groq].at(-1))) || /special case/.test(JSON.stringify(seen.claude.at(-1))));
+
+const { rows: paper } = await db.query("SELECT id, marks FROM questions WHERE answer_type = 'drawing' ORDER BY id LIMIT 3");
+const calcId = (await C('GET', '/auth/me')).data.user.id;
+const earnedNow = async () => Object.values((await C('GET', '/leaderboard?period=all&subject=all')).data).flat().find((x) => x?.id === calcId && 'earned' in x)?.earned;
+r = await C('GET', `/questions/${paper[0].id}`); check('drawing: the student marks it, also while the AI is on', r.data.self_marking && r.data.question.criteria.length > 0, r);
+calls = asks(); r = await tryIt('Drawn on paper.', paper[0].id); check('drawing: never sent to the AI', r.status === 400 && asks() === calls, r);
+let points = await earnedNow(); r = await C('POST', `/questions/${paper[0].id}/attempts`, { answer: 'Drawn on paper.', awarded: 99 });
+check('drawing: saved, never above the maximum, and not in the competition', r.status === 201 && r.data.attempt.awarded === paper[0].marks && await earnedNow() === points, r);
+const giveCalc = async (kind, id) => {
+  const { rows: [a] } = await db.query("INSERT INTO assignments (teacher_id, title, kind, time_limit_min) VALUES ($1, 'T', $2, $3) RETURNING id", [t.id, kind, kind === 'mock' ? 30 : null]);
+  await db.query('INSERT INTO assignment_questions (assignment_id, question_id) VALUES ($1, $2)', [a.id, id]);
+  await db.query('INSERT INTO assignment_students (assignment_id, student_id) VALUES ($1, $2)', [a.id, calcId]);
+  return a.id;
+};
+const drawHome = await giveCalc('practice', paper[1].id); const drawMock = await giveCalc('mock', paper[2].id);
+r = await C('GET', `/questions/${paper[1].id}`); check('drawing: practice does not show the answer before the homework is done', r.data.question.answer_locked && !r.data.self_marking && !r.data.question.criteria.length && !r.data.question.answer_figures.length, r);
+r = await C('POST', `/questions/${paper[1].id}/attempts`, { answer: 'x', awarded: 1 }); check('drawing: and cannot be marked there', r.status === 409, r);
+r = await C('POST', `/assignments/${drawHome}/questions/${paper[1].id}/attempts`, { answer: 'Drawn on paper.', awarded: 1 }); check('drawing: in homework the student marks it', r.status === 201 && r.data.attempt.marked_by === 'self', r);
+r = await call('PUT', `/teacher/assignments/${drawHome}/students/${calcId}/check/${paper[1].id}`, { mark: 0, comment: 'I saw your paper' }, boss); const seenBy = (await C('GET', `/assignments/${drawHome}`)).data.questions[0].my_attempt;
+check('drawing: the teacher can change it', r.status === 200 && seenBy.awarded === 0 && seenBy.marked_by === 'teacher', seenBy);
+await C('POST', `/assignments/${drawMock}/start`); r = await C('GET', `/assignments/${drawMock}`); check('drawing: a mock exam shows no answer', !r.data.questions[0].criteria && !r.data.questions[0].answer_figures, r);
+await C('PUT', `/assignments/${drawMock}/answers/${paper[2].id}`, { answer: 'Drawn on paper.' }); calls = asks(); await C('POST', `/assignments/${drawMock}/submit`); await new Promise((done) => setTimeout(done, 300));
+r = await call('GET', `/teacher/assignments/${drawMock}/students/${calcId}/mock`, undefined, boss); check('drawing: in a mock exam the teacher is asked to mark the paper, not the AI', r.data.questions[0].ai_mark === null && /paper/.test(r.data.questions[0].ai_error) && asks() === calls, r);
+await db.query('DELETE FROM assignments WHERE id = ANY($1)', [[drawHome, drawMock]]);
+
 r = await call('DELETE', '/admin/ai/claude', undefined, boss); r = await call('GET', '/health'); check('remove: AI marking is off again', r.data.ai.enabled === false && r.data.ai.explain === true, r);
 
 // Without the AI, calculations are still checked

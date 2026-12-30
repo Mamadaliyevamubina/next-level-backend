@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { query } from '../db.js';
 import { requireApproved, requireAuth, requireStudent, wrap } from '../auth.js';
-import { MARKING_COLUMNS, aiEnabled, hideKey, isLetterQuestion } from '../ai.js';
+import { MARKING_COLUMNS, aiEnabled, hideKey, isDrawing, isLetterQuestion } from '../ai.js';
 import { HIDDEN, checkWithAi, saveSelfMarked } from '../attempts.js';
 import { GRACE_MS, deadlineOf, fillBlankAnswers, queueSuggestions, settleExpired } from '../mock.js';
 
@@ -107,7 +107,7 @@ router.get('/:id', wrap(async (req, res) => {
   for (const q of rows) { q.choice = isLetterQuestion(q); hideKey(q); } // the site shows A–D buttons, or number and unit boxes
   // The answer to a question is shown after the first try. Without the AI, students need it to mark themselves.
   for (const q of rows) {
-    q.self_marking = !q.choice && !aiEnabled();
+    q.self_marking = !q.choice && (isDrawing(q) || !aiEnabled()); // the teacher can change a mark the student gave
     if (!q.self_marking && !q.my_attempt) Object.assign(q, HIDDEN);
   }
   res.json({ assignment, questions: rows, ai_marking: aiEnabled(), server_time: new Date() });
@@ -118,18 +118,18 @@ router.post('/:id/questions/:questionId/attempts', wrap(async (req, res) => {
   const assignment = await findMine(req, Number(req.params.id));
   if (!assignment) return res.status(404).json({ error: 'Assignment not found.' });
   if (assignment.kind === 'mock') return mockOnly(res);
-  if (aiEnabled()) return res.status(403).json({ error: 'Use "Check my answer": the AI marks it and your teacher sees the feedback.' });
   if (assignment.submitted_at) {
     return res.status(409).json({ error: 'You have already handed this assignment in. Ask your teacher to reopen it.' });
   }
   if (notStarted(res, assignment)) return;
   const { rows } = await query(
-    `SELECT q.id, q.marks, q.criteria FROM assignment_questions aq JOIN questions q ON q.id = aq.question_id
+    `SELECT q.id, q.marks, q.criteria, q.answer_type FROM assignment_questions aq JOIN questions q ON q.id = aq.question_id
       WHERE aq.assignment_id = $1 AND q.id = $2`,
     [assignment.id, req.params.questionId],
   );
   const question = rows[0];
   if (!question) return res.status(404).json({ error: 'That question is not part of this assignment.' });
+  if (aiEnabled() && !isDrawing(question)) return res.status(403).json({ error: 'Use "Check my answer": the AI marks it and your teacher sees the feedback.' });
   return saveSelfMarked(req, res, question, assignment.id);
 }));
 

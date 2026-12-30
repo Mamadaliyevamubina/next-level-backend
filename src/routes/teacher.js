@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { Router } from 'express';
+import { FINISHED } from '../finished.js';
 import { passwordProblem, savePassword, savePin } from '../security.js';
 import { logEvent } from '../sessions.js';
 import bcrypt from 'bcryptjs';
@@ -43,7 +44,7 @@ router.get('/news', wrap(async (req, res) => {
   const { sql, params } = scope(req);
   const n = params.length;
   const mine = '($1::boolean OR a.teacher_id = $2)';
-  const [first, waiting, work, out] = await Promise.all([
+  const [first, waiting, work, out, missed] = await Promise.all([
     // Solved = full marks at the first try, as in the competition.
     query(
       `WITH week AS (
@@ -71,8 +72,16 @@ router.get('/news', wrap(async (req, res) => {
         ORDER BY ast.disqualified_at DESC LIMIT 20`,
       [isStaff(req.role), req.userId],
     ),
+    // Work whose due date passed in the last day, with the number of students who did not finish it.
+    query(
+      `SELECT a.id, a.title, count(*)::int AS students
+         FROM assignment_students ast JOIN assignments a ON a.id = ast.assignment_id
+        WHERE ${mine} AND a.due_at BETWEEN now() - interval '1 day' AND now() AND NOT ${FINISHED}
+        GROUP BY a.id ORDER BY a.due_at DESC LIMIT 5`,
+      [isStaff(req.role), req.userId],
+    ),
   ]);
-  res.json({ first: first.rows, waiting: waiting.rows[0].n, handed_in: work.rows, disqualified: out.rows });
+  res.json({ first: first.rows, waiting: waiting.rows[0].n, handed_in: work.rows, disqualified: out.rows, unfinished: missed.rows });
 }));
 
 // Every student with their headline numbers.

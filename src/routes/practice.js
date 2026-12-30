@@ -5,7 +5,7 @@ import * as stats from '../stats.js';
 import { PREVIEW } from '../stats.js';
 import { visiblePapers } from '../scope.js';
 import { examinerReport } from '../examiner.js';
-import { MARKING_COLUMNS, aiEnabled, hideKey, isLetterQuestion } from '../ai.js';
+import { MARKING_COLUMNS, aiEnabled, hideKey, isDrawing, isLetterQuestion } from '../ai.js';
 import { HIDDEN, answerLocked, checkWithAi, saveSelfMarked } from '../attempts.js';
 import { explain } from '../explain.js';
 
@@ -171,9 +171,10 @@ router.get('/questions/:id', wrap(async (req, res) => {
   );
   // Students see the answer after their first try. When they mark themselves (no AI), the site shows it as they mark.
   const examiner = await examinerReport(question.exam_code, question.label);
-  const page = { question, ...nav.rows[0], strip: strip.rows, attempts: attempts.rows, examiner, ai_marking: aiEnabled(), self_marking: !question.choice && !aiMarksFor(req) };
+  const page = { question, ...nav.rows[0], strip: strip.rows, attempts: attempts.rows, examiner, ai_marking: aiEnabled(), self_marking: !question.choice && (isDrawing(question) || !aiMarksFor(req)) };
+  const locked = req.role === 'student' && (aiEnabled() || !page.self_marking) && await answerLocked(req.userId, question.id);
+  if (locked) page.self_marking = false;
   if (req.role === 'student' && !page.self_marking) {
-    const locked = await answerLocked(req.userId, question.id);
     if (locked) for (const a of attempts.rows) Object.assign(a, { ticked: [], ai_hint: null });
     if (locked || !attempts.rowCount) {
       Object.assign(question, HIDDEN, { ms_url: null, answer_locked: locked });
@@ -186,12 +187,15 @@ router.get('/questions/:id', wrap(async (req, res) => {
 
 // Save a self-marked attempt. The mark is checked against the question's maximum.
 // Students cannot mark themselves while AI marking is on (they do not see the mark scheme, and a self-given
-// mark would count in the competition).
+// mark would count in the competition). Answers drawn on paper are the exception: they never count there.
 router.post('/questions/:id/attempts', wrap(async (req, res) => {
-  if (aiMarksFor(req)) return res.status(403).json({ error: 'Use "Check my answer": the AI marks it and your teacher sees the feedback.' });
-  const { rows } = await query('SELECT id, marks, criteria FROM questions WHERE id = $1 AND paper = ANY($2)', [req.params.id, req.papers]);
+  const { rows } = await query('SELECT id, marks, criteria, answer_type FROM questions WHERE id = $1 AND paper = ANY($2)', [req.params.id, req.papers]);
   const question = rows[0];
   if (!question) return res.status(404).json({ error: 'Question not found.' });
+  if (aiMarksFor(req)) {
+    if (!isDrawing(question)) return res.status(403).json({ error: 'Use "Check my answer": the AI marks it and your teacher sees the feedback.' });
+    if (await answerLocked(req.userId, question.id)) return res.status(409).json({ error: 'This question is in your homework or mock exam. Do it there first.' });
+  }
   return saveSelfMarked(req, res, question);
 }));
 
