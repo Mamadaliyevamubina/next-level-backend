@@ -5,6 +5,7 @@ import { MARKING_COLUMNS, MarkingError, aiEnabled, markAnswer } from './ai.js';
 // answers are saved to mock_answers (no mark scheme, no marking), and the exam is handed in by the student or
 // automatically when time runs out. The AI then suggests a mark for every answer; the teacher confirms or changes
 // each mark and releases the results.
+// Homework (kind 'practice') may have a time limit too: the same clock, but its answers are in attempts.
 
 // Answers saved up to this long after the clock ends still count (slow connections, the final autosave).
 export const GRACE_MS = 30 * 1000;
@@ -13,21 +14,21 @@ export const deadlineOf = (row) => (row.started_at && row.time_limit_min
   ? new Date(new Date(row.started_at).getTime() + row.time_limit_min * 60000)
   : null);
 
-// Hands in every mock exam on this assignment whose time has run out, then asks the AI for suggested marks.
-// Returns the students that were handed in now.
-export async function settleExpired(assignmentId) {
+// Hands in all timed work whose time has run out: of one assignment, of one student, or (without either) of everybody.
+// For mock exams it then asks the AI for suggested marks.
+export async function settleExpired(assignmentId = null, studentId = null) {
   const { rows } = await query(
     `UPDATE assignment_students ast
         SET submitted_at = ast.started_at + make_interval(mins => a.time_limit_min)
        FROM assignments a
-      WHERE a.id = ast.assignment_id AND a.id = $1 AND a.kind = 'mock'
+      WHERE a.id = ast.assignment_id AND a.time_limit_min IS NOT NULL
+        AND ($1::int IS NULL OR a.id = $1) AND ($2::int IS NULL OR ast.student_id = $2)
         AND ast.started_at IS NOT NULL AND ast.submitted_at IS NULL
         AND now() > ast.started_at + make_interval(mins => a.time_limit_min) + interval '30 seconds'
-      RETURNING ast.student_id`,
-    [assignmentId],
+      RETURNING ast.student_id, a.id AS assignment_id, a.kind`,
+    [assignmentId, studentId],
   );
-  for (const r of rows) queueSuggestions(assignmentId, r.student_id);
-  return rows.map((r) => r.student_id);
+  for (const r of rows) if (r.kind === 'mock') queueSuggestions(r.assignment_id, r.student_id);
 }
 
 // Every question on the assignment gets a mock_answers row once the exam is handed in, so blank answers

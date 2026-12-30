@@ -28,10 +28,10 @@ async function findAssignment(req, id) {
 function parseKind(body, current = {}) {
   const kind = body.kind === undefined ? (current.kind || 'practice') : String(body.kind);
   if (!['practice', 'mock'].includes(kind)) return { error: 'Choose practice or mock exam.' };
-  if (kind === 'practice') return { kind, minutes: null };
   const raw = body.time_limit_min === undefined ? current.time_limit_min : body.time_limit_min;
+  if (kind === 'practice' && (raw === undefined || raw === null || raw === '')) return { kind, minutes: null }; // no timer
   const minutes = Number(raw);
-  if (!Number.isInteger(minutes) || minutes < 5 || minutes > 300) return { error: 'A mock exam needs a time limit between 5 and 300 minutes.' };
+  if (!Number.isInteger(minutes) || minutes < 5 || minutes > 300) return { error: `${kind === 'mock' ? 'A mock exam needs a' : 'The'} time limit ${kind === 'mock' ? '' : 'must be '}between 5 and 300 minutes.` };
   return { kind, minutes };
 }
 
@@ -95,6 +95,7 @@ async function addStudents(client, assignmentId, ids) {
 
 // Every assignment with how many students have started and handed it in.
 router.get('/', wrap(async (req, res) => {
+  await settleExpired();
   const { rows } = await query(
     `SELECT a.id, a.title, a.instructions, a.due_at, a.created_at, a.teacher_id, t.name AS teacher_name,
             (SELECT count(*)::int FROM assignment_questions WHERE assignment_id = a.id) AS questions,
@@ -112,7 +113,7 @@ router.get('/', wrap(async (req, res) => {
   res.json({ assignments: rows });
 }));
 
-// Create an assignment: { title, instructions?, due_at?, question_ids: [...], student_ids?: [...], class_names?: [...] }
+// Create an assignment: { title, instructions?, due_at?, kind?, time_limit_min?, question_ids: [...], student_ids?: [...], class_names?: [...] }
 router.post('/', wrap(async (req, res) => {
   const title = String(req.body.title || '').trim();
   if (!title) return res.status(400).json({ error: 'Give the assignment a title.' });
@@ -142,7 +143,7 @@ router.post('/', wrap(async (req, res) => {
 router.get('/:id', wrap(async (req, res) => {
   const assignment = await findAssignment(req, Number(req.params.id));
   if (!assignment) return res.status(404).json({ error: 'Assignment not found.' });
-  if (assignment.kind === 'mock') await settleExpired(assignment.id);
+  if (assignment.time_limit_min) await settleExpired(assignment.id);
   const questions = await query(
     `SELECT q.id, q.paper, p.label AS paper_label, q.label, q.marks, q.chapter, q.subtopic, e.label AS exam_label,
             ${PREVIEW} AS preview, aq.position
@@ -223,9 +224,8 @@ router.post('/:id/students/:studentId/reopen', wrap(async (req, res) => {
   const assignment = await findAssignment(req, Number(req.params.id));
   if (!assignment) return res.status(404).json({ error: 'Assignment not found.' });
   const { rowCount } = await query(
-    // A reopened mock exam starts again with a fresh clock; the answers so far are kept.
-    `UPDATE assignment_students SET submitted_at = NULL,
-            started_at = CASE WHEN (SELECT kind FROM assignments WHERE id = $1) = 'mock' THEN NULL ELSE started_at END
+    // Reopened work with a time limit starts again with a fresh clock; the answers so far are kept.
+    `UPDATE assignment_students SET submitted_at = NULL, started_at = NULL
       WHERE assignment_id = $1 AND student_id = $2`,
     [assignment.id, Number(req.params.studentId)],
   );
@@ -317,7 +317,7 @@ async function findStudent(req, res, kind) {
     res.status(400).json({ error: kind === 'mock' ? 'This assignment is not a mock exam.' : 'This is a mock exam: mark it on its own page.' });
     return null;
   }
-  if (assignment.kind === 'mock') await settleExpired(assignment.id);
+  if (assignment.time_limit_min) await settleExpired(assignment.id);
   const { rows } = await query(
     `SELECT s.id, s.name, s.username, s.class_name, ast.started_at, ast.submitted_at, ast.teacher_comment
        FROM assignment_students ast JOIN users s ON s.id = ast.student_id

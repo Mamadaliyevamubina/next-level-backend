@@ -79,6 +79,36 @@ check('overall comment', r.data.assignment.teacher_comment === 'Well done', r.da
 r = await call('GET', '/assignments', undefined, pupil.token);
 check('the list has the new score', r.data.assignments.find((x) => x.id === a.id).earned === 2, r);
 
+console.log('--- homework with a timer');
+r = await call('POST', '/teacher/assignments', { title: 'Timed', question_ids: qs.map((x) => x.id), time_limit_min: 2 }, teacher.token); check('2 minutes is refused', r.status === 400, r);
+r = await call('POST', '/teacher/assignments', { title: 'Untimed', question_ids: qs.map((x) => x.id) }, admin.token); check('no timer is allowed', r.status === 201, r);
+r = await call('GET', `/teacher/assignments/${r.data.id}`, undefined, admin.token); check('and stays empty', r.data.assignment.time_limit_min === null, r);
+r = await call('PATCH', `/teacher/assignments/${a.id}`, { time_limit_min: 70 }, admin.token); check('a timer can be added to homework that is already set', r.status === 200, r);
+r = await call('PATCH', `/teacher/assignments/${a.id}`, { title: 'Homework' }, admin.token);
+const work = `/assignments/${a.id}`; const try_ = (x) => call('POST', `${work}/questions/${x.id}/attempts`, { answer: 'timed', awarded: 1 }, pupil.token);
+r = await call('GET', work, undefined, pupil.token);
+check('before Start: 70 minutes, no questions, no clock', r.data.assignment.time_limit_min === 70 && r.data.questions.length === 0 && r.data.to_start.questions === 3 && !r.data.assignment.deadline, r);
+r = await try_(qs[2]); check('no answer before Start', r.status === 409, r);
+r = await call('POST', `${work}/start`, undefined, outsider.token); check('another student cannot start it', r.status === 404, r);
+r = await call('POST', `${work}/start`, undefined, pupil.token);
+const ends = r.data.deadline; check('Start gives 70 minutes', Math.abs(new Date(ends) - Date.now() - 70 * 60000) < 5000, r);
+r = await call('POST', `${work}/start`, undefined, pupil.token); check('Start again does not restart the clock', r.data.deadline === ends, r);
+r = await call('GET', work, undefined, pupil.token); check('the questions and earlier answers are there', r.data.questions.length === 3 && r.data.questions[0].my_attempt && r.data.server_time, r);
+r = await try_(qs[2]); check('an answer in time is saved', r.status === 201, r);
+const ago = (sql) => db.query(`UPDATE assignment_students SET started_at = now() - interval '${sql}' WHERE assignment_id = $1 AND student_id = $2`, [a.id, pupil.id]);
+await ago('70 minutes 10 seconds'); r = await try_(qs[2]); check('the last answer may arrive a few seconds late', r.status === 201, r);
+await ago('71 minutes'); r = await try_(qs[2]); check('after that it is refused', r.status === 409, r);
+r = await call('GET', work, undefined, pupil.token);
+check('handed in by itself, at the end of the time', r.data.assignment.submitted_at && Math.abs(new Date(r.data.assignment.submitted_at) - Date.now() + 60000) < 5000, r.data.assignment);
+r = await call('POST', `/teacher/assignments/${a.id}/students/${pupil.id}/reopen`, undefined, admin.token);
+r = await call('GET', work, undefined, pupil.token); check('reopened: a fresh clock', !r.data.assignment.submitted_at && !r.data.assignment.started_at, r);
+await ago('80 minutes'); r = await call('GET', '/teacher/assignments', undefined, admin.token);
+check("the teacher's list counts it as handed in, though the student is away", r.data.assignments.find((x) => x.id === a.id).submitted === 1, r);
+r = await db.query('SELECT 1 FROM mock_answers WHERE assignment_id = $1', [a.id]); check('homework never gets mock exam answers', r.rowCount === 0, r);
+await call('POST', `/teacher/assignments/${a.id}/students/${pupil.id}/reopen`, undefined, admin.token);
+await call('PATCH', `/teacher/assignments/${a.id}`, { time_limit_min: null }, admin.token);
+r = await call('GET', work, undefined, pupil.token); check('timer removed: open as before', r.data.questions.length === 3 && !r.data.assignment.deadline, r);
+
 await db.end();
 console.log(fails ? `\n${fails} FAILED` : '\nAll passed');
 process.exit(fails ? 1 : 0);

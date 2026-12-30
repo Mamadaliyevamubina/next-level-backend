@@ -23,7 +23,7 @@ async function findMine(req, id) {
   );
   const a = rows[0];
   if (!a) return null;
-  if (a.kind === 'mock') {
+  if (a.time_limit_min) {
     // Time ran out while the student was away: hand it in now, then read the row again.
     if (!a.submitted_at && a.started_at && Date.now() > deadlineOf(a).getTime() + GRACE_MS) {
       await settleExpired(a.id);
@@ -34,10 +34,18 @@ async function findMine(req, id) {
   return a;
 }
 
+// Homework with a time limit: true once the refusal is sent, because the student has not started the clock.
+function notStarted(res, a) {
+  if (!a.time_limit_min || a.started_at || a.submitted_at) return false;
+  res.status(409).json({ error: 'This homework has a timer. Open it again and press Start.' });
+  return true;
+}
+
 const mockOnly = (res) => res.status(409).json({ error: 'This is a mock exam: there is no marking until your teacher has marked it.' });
 
 // All my assignments, newest first, with how far I have got.
 router.get('/', wrap(async (req, res) => {
+  await settleExpired(null, req.userId);
   const { rows } = await query(
     `SELECT a.id, a.title, a.instructions, a.due_at, a.created_at, t.name AS teacher_name,
             a.kind, a.time_limit_min, a.results_released_at,
@@ -69,6 +77,15 @@ router.get('/:id', wrap(async (req, res) => {
   const assignment = await findMine(req, Number(req.params.id));
   if (!assignment) return res.status(404).json({ error: 'Assignment not found.' });
   if (assignment.kind === 'mock') return res.json(await mockPaper(req, assignment));
+  // The questions stay hidden until the clock runs; the start screen only needs to know how much there is.
+  if (assignment.time_limit_min && !assignment.started_at && !assignment.submitted_at) {
+    const { rows: [size] } = await query(
+      `SELECT count(*)::int AS questions, coalesce(sum(q.marks), 0)::int AS marks
+         FROM assignment_questions aq JOIN questions q ON q.id = aq.question_id WHERE aq.assignment_id = $1`,
+      [assignment.id],
+    );
+    return res.json({ assignment, questions: [], to_start: size, ai_marking: aiEnabled() });
+  }
   const { rows } = await query(
     `SELECT q.*, p.label AS paper_label, c.name AS chapter_name, e.label AS exam_label, aq.position,
             CASE WHEN l.id IS NULL THEN NULL ELSE json_build_object(
@@ -93,7 +110,7 @@ router.get('/:id', wrap(async (req, res) => {
     q.self_marking = !q.choice && !aiEnabled();
     if (!q.self_marking && !q.my_attempt) Object.assign(q, HIDDEN);
   }
-  res.json({ assignment, questions: rows, ai_marking: aiEnabled() });
+  res.json({ assignment, questions: rows, ai_marking: aiEnabled(), server_time: new Date() });
 }));
 
 // Save a self-marked answer to one question of the assignment: { answer, ticked, awarded }
@@ -105,6 +122,7 @@ router.post('/:id/questions/:questionId/attempts', wrap(async (req, res) => {
   if (assignment.submitted_at) {
     return res.status(409).json({ error: 'You have already handed this assignment in. Ask your teacher to reopen it.' });
   }
+  if (notStarted(res, assignment)) return;
   const { rows } = await query(
     `SELECT q.id, q.marks, q.criteria FROM assignment_questions aq JOIN questions q ON q.id = aq.question_id
       WHERE aq.assignment_id = $1 AND q.id = $2`,
@@ -123,6 +141,7 @@ router.post('/:id/questions/:questionId/check', wrap(async (req, res) => {
   if (assignment.submitted_at) {
     return res.status(409).json({ error: 'You have already handed this assignment in. Ask your teacher to reopen it.' });
   }
+  if (notStarted(res, assignment)) return;
   const { rows } = await query(
     `SELECT ${MARKING_COLUMNS}
        FROM assignment_questions aq
@@ -156,12 +175,12 @@ router.post('/:id/submit', wrap(async (req, res) => {
   res.json({ submitted_at: rows[0].submitted_at, late });
 }));
 
-// Mock exam: start the clock. Pressing Start again later does not restart it.
+// Mock exam, or homework with a time limit: start the clock. Pressing Start again later does not restart it.
 router.post('/:id/start', wrap(async (req, res) => {
   const assignment = await findMine(req, Number(req.params.id));
   if (!assignment) return res.status(404).json({ error: 'Assignment not found.' });
-  if (assignment.kind !== 'mock') return res.status(400).json({ error: 'Only mock exams have a start.' });
-  if (assignment.submitted_at) return res.status(409).json({ error: 'This mock exam is already handed in.' });
+  if (!assignment.time_limit_min) return res.status(400).json({ error: 'This assignment has no timer.' });
+  if (assignment.submitted_at) return res.status(409).json({ error: 'This assignment is already handed in.' });
   const { rows } = await query(
     `UPDATE assignment_students SET started_at = coalesce(started_at, now())
       WHERE assignment_id = $1 AND student_id = $2 RETURNING started_at`,

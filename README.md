@@ -242,9 +242,9 @@ All routes except `/api/catalog`, `/api/auth/register`, `/api/auth/login`, `/api
 | GET | `/api/teacher/students/:id` | Teacher: one student in detail |
 | POST | `/api/teacher/students/:id/status` | Teacher: approve / reject a student `{ status }` |
 | GET | `/api/teacher/assignments` | Teacher: their assignments with counts (admins see all) |
-| POST | `/api/teacher/assignments` | Teacher: create `{ title, instructions?, due_at?, question_ids, student_ids?, class_names? }` |
+| POST | `/api/teacher/assignments` | Teacher: create `{ title, instructions?, due_at?, kind?, time_limit_min?, question_ids, student_ids?, class_names? }` |
 | GET | `/api/teacher/assignments/:id` | Teacher: questions and each student's score and submission |
-| PATCH | `/api/teacher/assignments/:id` | Teacher: change `{ title?, instructions?, due_at?, question_ids?, add_student_ids?, add_class_names?, remove_student_ids? }` |
+| PATCH | `/api/teacher/assignments/:id` | Teacher: change `{ title?, instructions?, due_at?, time_limit_min?, question_ids?, add_student_ids?, add_class_names?, remove_student_ids? }` |
 | POST | `/api/teacher/assignments/:id/students/:studentId/reopen` | Teacher: let a student change a handed-in assignment |
 | GET | `/api/teacher/assignments/:id/students/:studentId/check` | Teacher: one student's homework answers with the mark schemes |
 | PUT | `/api/teacher/assignments/:id/students/:studentId/check/:questionId` | Teacher: mark one homework answer `{ mark, ticked?, comment? }` |
@@ -253,6 +253,7 @@ All routes except `/api/catalog`, `/api/auth/register`, `/api/auth/login`, `/api
 | GET | `/api/assignments` | Student: my assignments with progress |
 | GET | `/api/assignments/:id` | Student: the questions (with mark scheme for self-marking) and my first try at each |
 | POST | `/api/assignments/:id/questions/:questionId/attempts` | Student: save a marked answer `{ answer, ticked, awarded }` |
+| POST | `/api/assignments/:id/start` | Student: start the clock of a mock exam or of homework with a time limit; the work is handed in when time is up |
 | POST | `/api/assignments/:id/submit` | Student: hand it in (answers lock until the teacher reopens it) |
 | GET | `/api/account/security` | Devices that are logged in, recent security events, two-step login |
 | DELETE | `/api/account/sessions`, `/:id` | Log out all other devices, or one |
