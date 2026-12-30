@@ -5,7 +5,10 @@
 //
 // A question's answer_key: { full, boxes: [{ name, unit, accept: [{ v: "0.077", u: "kg", opt } or { min, max, u, opt }] }] }
 //   unit: printed on the paper, so the student does not write it.  opt: the scheme does not ask for the unit.
+//   part: the scheme gives marks for some wrong final answers.  maths: a Maths answer, checked by maths.js.
 //   full: right boxes earn every mark. Without it the marks also need something else (a reason, a tangent).
+
+import { checkMaths } from './maths.js';
 
 const SUPER = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '-', '⁺': '' };
 const plain = (s) => String(s ?? '').replace(/[⁰¹²³⁴-⁹⁻⁺]+/g, (m) => `^${[...m].map((c) => SUPER[c]).join('')}`).replace(/[−–—]/g, '-').trim();
@@ -136,6 +139,7 @@ const close = (value, a) => {
 // One box: { value: "0.0765", unit: "kg" } → { state, value }.
 // state: right | empty | unread (not one number) | unit-unread | no-unit | wrong-unit | power (of ten) | sign | rounded | wrong
 export function checkBox(box, given) {
+  if (box.maths) return checkMaths(box, given);
   const raw = String(given?.value ?? '').trim();
   if (!raw) return { state: 'empty' };
   let text = raw;
@@ -224,7 +228,13 @@ const SAY = {
   power: 'The digits are right, but the size is wrong by a power of 10. Check your units (cm or m, g or kg, minutes or seconds) and the power of 10.',
   sign: 'The size is right. Check the sign: plus or minus.',
   rounded: 'You rounded too much. Give at least 2 significant figures.',
+  form: 'The final answer is equal to the right one. Check that it is in the form that the question asks for.',
   wrong: 'The final answer is not right.',
+};
+const SAY_MATHS = {
+  unread: 'The checker could not read the final answer.',
+  power: 'The digits are right, but the size is wrong by a power of 10.',
+  rounded: 'You rounded too much. Give 3 significant figures, or what the question asks for.',
 };
 
 // The whole answer → { right, states, notes }. notes explain what is wrong without giving the answer away.
@@ -234,7 +244,7 @@ export function checkNumbers(key, text) {
   const many = key.boxes.length > 1;
   return {
     right: results.every((r) => r.state === 'right'), working, isPlain, states: results.map((r) => r.state),
-    notes: results.map((r, i) => (r.state === 'right' ? null : `${many ? `${key.boxes[i].name}: ` : ''}${SAY[r.state]}`)).filter(Boolean),
+    notes: results.map((r, i) => (r.state === 'right' ? null : `${many ? `${key.boxes[i].name}: ` : ''}${(key.boxes[i].maths && SAY_MATHS[r.state]) || SAY[r.state]}`)).filter(Boolean),
   };
 }
 
@@ -255,10 +265,11 @@ export function markNumbers(key, text, marks, prompt = '') {
   const r = checkNumbers(key, text);
   if (r.isPlain) return null; // written as ordinary text, not in the boxes
   const worked = Boolean(r.working.trim());
-  if (r.right) return key.full && (worked || !/show (all )?your working/i.test(prompt)) ? { mark: marks, note: 'Right number and right unit.' } : null;
+  if (r.right) return key.full && (worked || !/show (all )?your working/i.test(prompt)) ? { mark: marks, note: key.boxes[0].maths ? 'Right final answer.' : 'Right number and right unit.' } : null;
   if (!key.full || worked || key.boxes.length > 1) return null;
   // One number and no working. The right number without its unit shows the method, so it loses only the last mark.
   const state = r.states[0];
-  if (state === 'unread' || state === 'unit-unread') return null;
+  if (['unread', 'unit-unread', 'form'].includes(state)) return null;
+  if (key.part || (key.boxes[0].maths && state === 'rounded')) return null;
   return { mark: ['no-unit', 'wrong-unit'].includes(state) ? marks - 1 : 0, note: r.notes[0] + (marks > 1 ? ' Write your working: it can earn marks even when the final answer is wrong.' : '') };
 }

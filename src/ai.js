@@ -52,6 +52,19 @@ Business 9609 and Economics 9708 (AS Level):
 - Do not require the examples in the scheme: it lists what answers may include. Credit any valid, relevant point.
 - A one-sided answer to a question that asks for a judgement cannot earn full marks.`;
 
+// The codes that Cambridge writes in Mathematics mark schemes.
+const MATHS_NOTE = `
+
+IGCSE Mathematics 0580:
+- "Final answer: ..." is the answer that earns every mark, unless the question asks for working and none is shown. The other lines give marks for the working when the final answer is wrong.
+- M = method mark, A = accuracy mark that needs the method mark before it, B = mark that needs no method, SC = special case. "oe" or "or equivalent" = any equal form, "FT" = follow through from the student's own earlier value, "soi" = seen or implied, "nfww" = not from wrong working, "dep" = depends on the mark before.
+- The numbers after the letters are marks (M2 = two marks). B2, B1 or M2, M1 on one line of thought are alternatives: give the highest one the working earns, never the sum of them.
+- Answers must be exact or correct to 3 significant figures (angles to 1 decimal place), unless the question says something else.
+- The student types on a keyboard: 3/4 is a fraction, x^2 is x squared, * is times and sqrt or √ is a square root. Do not take marks away for this way of writing.`;
+
+// Drawn or shaded on paper: neither the rules nor the AI can see it. Students mark it themselves, teachers can change it.
+export const isDrawing = (q) => q.answer_type === 'drawing';
+
 // The API makes sure that the reply matches this schema.
 const SCHEMA = {
   type: 'object',
@@ -148,9 +161,10 @@ export function byRules(question, answer) {
     ticked: !right ? [] : all.length <= question.marks ? all : all.filter((i) => /^Final answer/.test(question.criteria[i].point)),
   };
 }
-// What a student may know about the boxes before answering: their names and printed units.
+// What a student may know about the boxes before answering: their names and printed units, whether it is Maths, and whether
+// the paper asks for several values.
 export function hideKey(question) {
-  if (question.answer_key) question.answer_boxes = question.answer_key.boxes.map(({ name, unit }) => ({ name, unit }));
+  if (question.answer_key) question.answer_boxes = question.answer_key.boxes.map(({ name, unit, maths, roots }) => ({ name, unit, ...(maths && { maths, many: Boolean(roots) }) }));
   delete question.answer_key;
 }
 
@@ -312,6 +326,7 @@ export async function markAnswer(question, rawAnswer) {
       hint: null,
     };
   }
+  if (isDrawing(question)) throw new MarkingError('This answer is on paper, so it is marked by a person.', 400);
   const counted = byRules(question, answer);
   if (counted) return counted;
   const numbers = question.answer_key && checkNumbers(question.answer_key, answer);
@@ -325,7 +340,7 @@ export async function markAnswer(question, rawAnswer) {
   const hit = cache.get(key);
   if (hit && hit.at > Date.now() - CACHE_MS) return { ...hit.result };
 
-  const system = /9609|9708/.test(question.subject_name || '') ? SYSTEM + LEVELS_NOTE : SYSTEM;
+  const system = SYSTEM + (/9609|9708/.test(question.subject_name || '') ? LEVELS_NOTE : /0580/.test(`${question.subject_name} ${question.exam_label}`) ? MATHS_NOTE : '');
   const scheme = question.criteria.map((c, i) => `${i + 1}. ${clip(c.point, 600)}`).join('\n');
   const showModel = question.final_answer && !/^Answer matches the mark scheme answer shown/.test(question.final_answer);
   const text = [

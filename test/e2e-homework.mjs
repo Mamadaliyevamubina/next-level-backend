@@ -49,6 +49,29 @@ check('an unanswered question has no attempt', r.data.questions[2].attempt_id ==
 r = await call('GET', `/teacher/assignments/${mock.id}/students/${pupil.id}/check`, undefined, teacher.token); check('a mock exam is refused here', r.status === 400, r);
 r = await call('GET', `/teacher/assignments/${a.id}/students/${pupil.id}/mock`, undefined, teacher.token); check('homework is refused on the mock page', r.status === 400, r);
 
+console.log('--- who did not finish');
+const seen = async (id = a.id) => (await call('GET', `/teacher/assignments/${id}`, undefined, teacher.token)).data.students.map((s) => [s.completed, s.finished]).join('|');
+const listed = async (id = a.id) => (await call('GET', '/teacher/assignments', undefined, teacher.token)).data.assignments.find((x) => x.id === id).unfinished;
+const inNews = async () => (await call('GET', '/teacher/news', undefined, teacher.token)).data.unfinished;
+const set = (sql) => db.query(`UPDATE assignment_students SET ${sql} WHERE assignment_id = $1`, [a.id]);
+check('two of three answered, not handed in: not finished', await seen() === '2,false' && await listed() === 1, await seen());
+await set('submitted_at = now()'); check('handed in with a question empty: still not finished', await seen() === '2,false' && await listed() === 1, await seen());
+check('no due date: not in the news', (await inNews()).length === 0, await inNews());
+await db.query("UPDATE assignments SET due_at = now() + interval '1 hour' WHERE id = $1", [a.id]); check('not due yet: not in the news', (await inNews()).length === 0, await inNews());
+await db.query("UPDATE assignments SET due_at = now() - interval '1 hour' WHERE id = $1", [a.id]);
+check('due and not finished: in the news of that teacher', JSON.stringify((await inNews()).map((x) => [x.id, x.students])) === JSON.stringify([[a.id, 1]]), await inNews());
+r = await call('GET', '/teacher/news', undefined, other.token); check('another teacher does not see it', r.data.unfinished.length === 0, r);
+const { rows: [extra] } = await db.query('INSERT INTO attempts (user_id, question_id, answer, awarded, marks, assignment_id) VALUES ($1, $2, $3, 0, $4, $5) RETURNING id', [pupil.id, qs[2].id, 'third', qs[2].marks, a.id]);
+check('everything answered and handed in: finished', await seen() === '3,true' && await listed() === 0 && (await inNews()).length === 0, await seen());
+await set('disqualified_at = now()'); check('disqualified: not finished', await seen() === '3,false', await seen());
+await set('disqualified_at = NULL, submitted_at = NULL'); check('all answered but not handed in: not finished', await seen() === '3,false', await seen());
+await db.query('DELETE FROM attempts WHERE id = $1', [extra.id]); await db.query('UPDATE assignments SET due_at = NULL WHERE id = $1', [a.id]);
+check('mock exam not started: not finished', await seen(mock.id) === '0,false' && await listed(mock.id) === 1, await seen(mock.id));
+for (const q of qs) await db.query('INSERT INTO assignment_questions VALUES ($1, $2, $3)', [mock.id, q.id, qs.indexOf(q)]);
+for (const [i, q] of qs.entries()) await db.query('INSERT INTO mock_answers (assignment_id, student_id, question_id, answer) VALUES ($1, $2, $3, $4)', [mock.id, pupil.id, q.id, i ? 'x' : ' ']);
+check('mock exam: a blank answer does not count', await seen(mock.id) === '2,false', await seen(mock.id));
+await db.query('DELETE FROM mock_answers WHERE assignment_id = $1', [mock.id]); await db.query('DELETE FROM assignment_questions WHERE assignment_id = $1', [mock.id]);
+
 console.log('--- marking');
 for (const [what, mark] of [['above the maximum', qs[0].marks + 1], ['negative', -1], ['half', 0.5], ['empty', null], ['text', '1']]) {
   r = await put(qs[0], { mark }); check(`a mark that is ${what} is refused`, r.status === 400, r);

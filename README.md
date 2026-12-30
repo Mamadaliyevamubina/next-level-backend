@@ -80,6 +80,8 @@ Nobody can change their own role or status through the admin API, so a super adm
 | `seed/chemistry-alevel-paper5.json` | A Level Chemistry 9701 Paper 5 – Planning, Analysis and Evaluation (paper number 45) | 551 |
 | `seed/physics-paper2.json` | IGCSE Physics 0625 Paper 2 – Multiple Choice, Extended (paper number 32) | 839 |
 | `seed/physics-paper4.json` | IGCSE Physics 0625 Paper 4 – Theory, Extended (paper number 34) | 857 |
+| `seed/maths-paper2.json` | IGCSE Mathematics 0580 Paper 2 – Short questions, Extended (paper number 82) | 753 |
+| `seed/maths-paper4.json` | IGCSE Mathematics 0580 Paper 4 – Structured questions, Extended (paper number 84) | 989 |
 | `seed/business-paper1.json` | AS Level Business 9609 Paper 1 (paper number 61) | 452 |
 | `seed/business-paper2.json` | AS Level Business 9609 Paper 2, with case studies (paper number 62) | 467 |
 | `seed/business-practice.json` | Business topic practice written by the school (paper number 63) | 41 |
@@ -193,7 +195,7 @@ In pgAdmin open **Servers → PostgreSQL 16 → Databases → next_level → Sch
 
 | Table | What it holds |
 |---|---|
-| `papers`, `chapters`, `exam_papers` | Paper titles, chapter names and each past paper sitting. IGCSE Computer Science papers are numbers 11 and 12 (subject 0478); IGCSE Chemistry papers are 21–26 (subject 0620); IGCSE Physics papers are 32 and 34 (subject 0625); A Level Chemistry papers are 41–45 (subject 9701) |
+| `papers`, `chapters`, `exam_papers` | Paper titles, chapter names and each past paper sitting. IGCSE Computer Science papers are numbers 11 and 12 (subject 0478); IGCSE Chemistry papers are 21–26 (subject 0620); IGCSE Physics papers are 32 and 34 (subject 0625); IGCSE Mathematics papers are 82 and 84 (subject 0580); A Level Chemistry papers are 41–45 (subject 9701) |
 | `questions` | Every question with its mark scheme (`criteria` is JSON). IGCSE ids start with `ig-`; `figures` / `answer_figures` list the images |
 | `users` | Every account: `username` (login name), `role` (student/teacher/admin), `status` (pending/approved/rejected), `class_name`, `subject_id`, `teacher_id`, `settings` (JSON). Passwords are stored hashed, never as plain text |
 | `subjects`, `teacher_subjects` | Subjects, and which teacher teaches which subject |

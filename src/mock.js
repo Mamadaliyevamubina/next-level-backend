@@ -1,5 +1,5 @@
 import { query } from './db.js';
-import { MARKING_COLUMNS, MarkingError, aiEnabled, byRules, markAnswer } from './ai.js';
+import { MARKING_COLUMNS, MarkingError, aiEnabled, byRules, isDrawing, markAnswer } from './ai.js';
 
 // Mock exams: assignments of kind 'mock'. The student presses Start, the clock runs for time_limit_min minutes,
 // answers are saved to mock_answers (no mark scheme, no marking), and the exam is handed in by the student or
@@ -67,7 +67,9 @@ export async function suggestMarks(assignmentId, studentId) {
       let ticked = [];
       let feedback = null;
       let error = null;
-      if (row.answer.trim()) {
+      if (isDrawing(row)) {
+        error = row.answer.trim() ? 'Drawn on paper: mark it from the student’s sheet.' : 'To draw on paper, but the student did not say that they drew it. Check their sheet.';
+      } else if (row.answer.trim()) {
         if (!aiEnabled() && !byRules(row, row.answer)) {
           error = 'AI marking is not set up on the server.';
         } else {
