@@ -14,7 +14,7 @@ async function findMine(req, id) {
   const { rows } = await query(
     `SELECT a.id, a.title, a.instructions, a.due_at, a.created_at, t.name AS teacher_name,
             a.kind, a.time_limit_min, a.results_released_at,
-            ast.assigned_at, ast.submitted_at, ast.started_at, ast.disqualified_at, ast.teacher_comment
+            ast.assigned_at, ast.submitted_at, ast.started_at, ast.disqualified_at, ast.left_count, ast.teacher_comment
        FROM assignment_students ast
        JOIN assignments a ON a.id = ast.assignment_id
        JOIN users t ON t.id = a.teacher_id
@@ -49,7 +49,7 @@ router.get('/', wrap(async (req, res) => {
   const { rows } = await query(
     `SELECT a.id, a.title, a.instructions, a.due_at, a.created_at, t.name AS teacher_name,
             a.kind, a.time_limit_min, a.results_released_at,
-            ast.assigned_at, ast.submitted_at, ast.started_at, ast.disqualified_at,
+            ast.assigned_at, ast.submitted_at, ast.started_at, ast.disqualified_at, ast.left_count,
             (SELECT count(*)::int FROM assignment_questions WHERE assignment_id = a.id) AS questions,
             (SELECT count(*)::int FROM mock_answers m
               WHERE m.assignment_id = a.id AND m.student_id = $1 AND m.answer <> '') AS mock_answered,
@@ -175,16 +175,18 @@ router.post('/:id/submit', wrap(async (req, res) => {
   res.json({ submitted_at: rows[0].submitted_at, late });
 }));
 
-// Homework with a timer: the website saw the student leave the page. The work is handed in as it is, and the teacher
-// sees why. Only the teacher can undo it, with Reopen.
-router.post('/:id/disqualify', wrap(async (req, res) => {
+// Homework with a timer: the website saw the student leave the page. It is only noted: the student is warned and goes on, and
+// the teacher decides (teacherAssignments.js). Repeats within half a minute are one time: a page that reloads reports twice.
+// Browsers with an older copy of the website call it /disqualify.
+router.post(['/:id/left', '/:id/disqualify'], wrap(async (req, res) => {
   const assignment = await findMine(req, Number(req.params.id));
   if (!assignment) return res.status(404).json({ error: 'Assignment not found.' });
   if (assignment.kind === 'mock' || !assignment.time_limit_min) return res.status(400).json({ error: 'This assignment has no timer.' });
   const { rows } = await query(
-    `UPDATE assignment_students SET submitted_at = now(), disqualified_at = now()
+    `UPDATE assignment_students
+        SET left_count = left_count + CASE WHEN left_at > now() - interval '30 seconds' THEN 0 ELSE 1 END, left_at = now()
       WHERE assignment_id = $1 AND student_id = $2 AND started_at IS NOT NULL AND submitted_at IS NULL
-      RETURNING disqualified_at`,
+      RETURNING left_count`,
     [assignment.id, req.userId],
   );
   if (!rows[0]) return res.status(409).json({ error: 'The clock of this assignment is not running.' });

@@ -163,7 +163,7 @@ router.get('/:id', wrap(async (req, res) => {
     [assignment.id],
   );
   const students = await query(
-    `SELECT s.id, s.name, s.username, s.class_name, ast.assigned_at, ast.submitted_at, ast.started_at, ast.disqualified_at,
+    `SELECT s.id, s.name, s.username, s.class_name, ast.assigned_at, ast.submitted_at, ast.started_at, ast.disqualified_at, ast.left_count, ast.left_at,
             mk.mock_answered, mk.mock_marked, mk.mock_total, mk.mock_ai_pending,
             coalesce(r.answered, 0) AS answered, coalesce(r.checked, 0) AS checked, coalesce(r.earned, 0) AS earned, r.last_attempt,
             coalesce(r.results, '[]') AS results, ${COMPLETED} AS completed, ${FINISHED} AS finished
@@ -234,12 +234,27 @@ router.post('/:id/students/:studentId/reopen', wrap(async (req, res) => {
   if (!assignment) return res.status(404).json({ error: 'Assignment not found.' });
   const { rowCount } = await query(
     // Reopened work with a time limit starts again with a fresh clock; the answers so far are kept.
-    `UPDATE assignment_students SET submitted_at = NULL, started_at = NULL, disqualified_at = NULL
+    `UPDATE assignment_students SET submitted_at = NULL, started_at = NULL, disqualified_at = NULL, left_count = 0, left_at = NULL
       WHERE assignment_id = $1 AND student_id = $2`,
     [assignment.id, Number(req.params.studentId)],
   );
   if (!rowCount) return res.status(404).json({ error: 'That student does not have this assignment.' });
   res.json({ reopened: true });
+}));
+
+// The teacher stops a student's timed homework, for example because they kept leaving the page. The answers so far are kept,
+// and Reopen undoes it. Nothing disqualifies a student by itself.
+router.post('/:id/students/:studentId/disqualify', wrap(async (req, res) => {
+  const assignment = await findAssignment(req, Number(req.params.id));
+  if (!assignment) return res.status(404).json({ error: 'Assignment not found.' });
+  if (assignment.kind === 'mock' || !assignment.time_limit_min) return res.status(400).json({ error: 'Only homework with a timer can be stopped this way.' });
+  const { rowCount } = await query(
+    `UPDATE assignment_students SET submitted_at = coalesce(submitted_at, now()), disqualified_at = now()
+      WHERE assignment_id = $1 AND student_id = $2 AND started_at IS NOT NULL`,
+    [assignment.id, Number(req.params.studentId)],
+  );
+  if (!rowCount) return res.status(409).json({ error: 'That student has not started this homework.' });
+  res.json({ disqualified: true });
 }));
 
 // Deletes the assignment. The students' answers stay in their practice history.

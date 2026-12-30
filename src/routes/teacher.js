@@ -66,10 +66,10 @@ router.get('/news', wrap(async (req, res) => {
       [isStaff(req.role), req.userId],
     ),
     query(
-      `SELECT a.id, a.title, s.name
+      `SELECT a.id, a.title, s.name, ast.left_count
          FROM assignment_students ast JOIN assignments a ON a.id = ast.assignment_id JOIN users s ON s.id = ast.student_id
-        WHERE ${mine} AND ast.disqualified_at > now() - interval '1 day'
-        ORDER BY ast.disqualified_at DESC LIMIT 20`,
+        WHERE ${mine} AND ast.left_at > now() - interval '1 day' AND ast.disqualified_at IS NULL
+        ORDER BY ast.left_at DESC LIMIT 20`,
       [isStaff(req.role), req.userId],
     ),
     // Work whose due date passed in the last day, with the number of students who did not finish it.
@@ -81,7 +81,7 @@ router.get('/news', wrap(async (req, res) => {
       [isStaff(req.role), req.userId],
     ),
   ]);
-  res.json({ first: first.rows, waiting: waiting.rows[0].n, handed_in: work.rows, disqualified: out.rows, unfinished: missed.rows });
+  res.json({ first: first.rows, waiting: waiting.rows[0].n, handed_in: work.rows, disqualified: [], left: out.rows, unfinished: missed.rows });
 }));
 
 // Every student with their headline numbers.
