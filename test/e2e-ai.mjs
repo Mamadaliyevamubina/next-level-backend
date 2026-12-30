@@ -38,7 +38,7 @@ const services = http.createServer((req, res) => {
 const claude = (data, stop = 'end_turn') => (reply) => reply(200, { id: 'm', type: 'message', role: 'assistant', model: 'claude-sonnet-5-6', stop_reason: stop, content: [{ type: 'thinking', thinking: '', signature: 'x' }, { type: 'text', text: JSON.stringify(data) }], usage: { input_tokens: 100000, output_tokens: 10000 } });
 const groq = (data) => (reply) => reply(200, { choices: [{ message: { content: JSON.stringify(data) } }], usage: { prompt_tokens: 5, completion_tokens: 5 } });
 claudeSays = claude(marked); groqSays = groq(good);
-await new Promise((r) => services.listen(4998, '127.0.0.1', r));
+await new Promise((r) => services.listen(Number(process.env.FAKE_PORT) || 4998, '127.0.0.1', r));
 
 const tag = Date.now().toString(36);
 const login = async (role, name = role) => {
@@ -168,7 +168,33 @@ groqSays = (reply) => reply(429, { error: 'limit' }, { 'retry-after': '600' });
 r = await call('GET', `/questions/${mc[3].id}/explain?letter=A`); await call('GET', `/questions/${mc[4].id}/explain?letter=A`);
 check('choice: at its limit, Groq rests and OpenRouter answers', r.data.why === good.A && seen.groq.length === 4 && seen.or.length === 3, [seen.groq.length, seen.or.length]);
 check('choice: nothing about the student is sent', !JSON.stringify([seen.groq, seen.or]).includes('Secret Name'));
+// Calculations: number and unit are checked without AI, the AI reads the working only when they are not right
+const sum = 'ph-s24-42-1a'; const calc = await login('student', 'calc'); const C = as(calc);
+const asks = () => seen.claude.length + seen.groq.length;
+const boxed = (working, value, unit) => `Working:\n${working}\n\nFinal answer:\nmass = ${value}\u2002${unit}`;
+const tryIt = (text, id = sum) => C('POST', `/questions/${id}/check`, { answer: text });
+r = await C('GET', `/questions/${sum}`);
+check('calculation: the student gets the boxes but not the accepted answers', r.data.question?.answer_boxes?.[0].name === 'mass' && !/0\.077|accept|answer_key/.test(JSON.stringify(r.data)), r);
+let calls = asks(); r = await tryIt(boxed('m = W / g', '76.5', 'g'));
+check('calculation: right in another unit, full marks, no AI', r.data.attempt?.awarded === 2 && r.data.attempt.marked_by === 'auto' && asks() === calls, r);
+r = await tryIt(boxed('', '0.077', '')); check('calculation: no unit and no working loses one mark, no AI', r.data.attempt?.awarded === 1 && /unit is missing/.test(r.data.attempt.ai_hint) && asks() === calls, r);
+r = await tryIt(boxed('', '5', 'kg')); check('calculation: wrong and no working is 0, no AI', r.data.attempt?.awarded === 0 && asks() === calls, r);
+claudeSays = claude({ ...marked, mark: 2 }); groqSays = groq({ ...marked, mark: 2, sure: true });
+r = await tryIt(boxed('m = W / g = 0.75 / 9.8', '0.77', 'kg'));
+check('calculation: wrong with working goes to the AI, never full marks', r.data.attempt?.awarded === 1 && r.data.attempt.marked_by === 'ai' && asks() === calls + 1, r);
+r = await tryIt(boxed('m = W / g = 0.75 / 9.8', '0.077', 'N')); check('calculation: the wrong unit never gets full marks, whatever the AI says', r.data.attempt?.awarded === 1 && r.data.attempt.marked_by === 'ai', r);
+check('calculation: the AI is told what the program found', /power of 10/.test(JSON.stringify([...seen.claude, ...seen.groq].filter((b) => /checked_by_program/.test(JSON.stringify(b))))), asks());
+calls = asks(); r = await tryIt('It is 0.077 kg because m = W / g'); check('calculation: ordinary text is marked by the AI as before', r.data.attempt?.marked_by === 'ai' && asks() === calls + 1, r);
+r = await C('GET', `/questions/${sum}`); check('calculation: the key stays hidden after the answer too', r.data.question?.criteria.length && !/answer_key|accept"/.test(JSON.stringify(r.data)), r);
+
 r = await call('DELETE', '/admin/ai/claude', undefined, boss); r = await call('GET', '/health'); check('remove: AI marking is off again', r.data.ai.enabled === false && r.data.ai.explain === true, r);
+
+// Without the AI, calculations are still checked
+{
+  let t = await tryIt(boxed('', '0.077', 'kg')); check('no AI: a right calculation is marked', t.status === 201 && t.data.attempt.awarded === 2, t);
+  t = await tryIt(boxed('m = W / g', '5', 'kg')); check('no AI: a wrong one with working is left to the student', t.status === 503 && /mark it yourself/.test(t.data.error), t);
+  t = await tryIt('words'); check('no AI: ordinary text says that marking is off', t.status === 503, t);
+}
 
 if (process.env.KEEP) { // stay open to look at the pages: the pretend services keep answering
   await call('PUT', '/admin/ai/claude', { key: KEY.claude }, boss);

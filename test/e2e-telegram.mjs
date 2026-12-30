@@ -59,7 +59,7 @@ const login = async (role) => {
 };
 const boss = await login('super_admin'); const admin = await login('admin');
 const call = async (method, path, body, token = boss) => {
-  const res = await fetch(`http://localhost:4000/api/admin/requests${path}`, { method, headers: { ...(token && { Authorization: `Bearer ${token}` }), 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) });
+  const res = await fetch(`${process.env.API || 'http://localhost:4000'}/api/admin/requests${path}`, { method, headers: { ...(token && { Authorization: `Bearer ${token}` }), 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) });
   return { status: res.status, data: await res.json().catch(() => null) };
 };
 const row = async (id) => (await db.query('SELECT * FROM change_requests WHERE id = $1', [id])).rows[0];
