@@ -52,7 +52,7 @@ export async function weakest(userId, limit = 6) {
     `SELECT q.paper, p.label AS paper_label, q.chapter, q.subtopic,
             sum(la.awarded)::int AS earned, sum(la.marks)::int AS available, count(*)::int AS answered
        FROM first_attempts la JOIN questions q ON q.id = la.question_id JOIN papers p ON p.number = q.paper
-      WHERE la.user_id = $1
+      WHERE la.user_id = $1 AND NOT p.hidden
       GROUP BY q.paper, p.label, q.chapter, q.subtopic
      HAVING sum(la.marks) > 0 AND sum(la.awarded) < sum(la.marks)
       ORDER BY sum(la.awarded)::float / sum(la.marks), sum(la.marks) DESC

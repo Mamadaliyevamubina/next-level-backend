@@ -21,7 +21,7 @@ router.get('/', wrap(async (req, res) => {
   const className = typeof req.query.class === 'string' ? req.query.class.trim().slice(0, 40) : '';
 
   const subjects = (await query(
-    `SELECT DISTINCT s.id, s.code, s.name FROM subjects s JOIN papers p ON p.subject_id = s.id ORDER BY s.name`,
+    `SELECT DISTINCT s.id, s.code, s.name FROM subjects s JOIN papers p ON p.subject_id = s.id AND NOT p.hidden ORDER BY s.name`,
   )).rows;
 
   // Students start on their own (first) subject, so they compete with classmates doing the same papers.
@@ -40,7 +40,7 @@ router.get('/', wrap(async (req, res) => {
          FROM first_attempts a
          JOIN questions q ON q.id = a.question_id
          JOIN papers p ON p.number = q.paper
-        WHERE ($1::int IS NULL OR p.subject_id = $1)
+        WHERE NOT p.hidden AND ($1::int IS NULL OR p.subject_id = $1)
           ${since ? `AND a.created_at >= ${since}` : ''}
      )
      SELECT u.id, u.name, u.class_name,

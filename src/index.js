@@ -16,6 +16,7 @@ import requestRoutes from './routes/requests.js';
 import aiRoutes from './routes/ai.js';
 import practiceRoutes from './routes/practice.js';
 import leaderboardRoutes from './routes/leaderboard.js';
+import uploadRoutes, { uploadPictures } from './routes/uploads.js';
 import classesRoutes from './routes/classes.js';
 import chatRoutes from './routes/chat.js';
 import { pool } from './db.js';
@@ -76,10 +77,11 @@ app.use((req, res, next) => {
 app.use(cors((req, done) => done(null, { origin: isLocal(req) ? [...corsOrigins, ...DEV_ORIGINS] : corsOrigins, maxAge: 600 })));
 // A whole school shares one address, so this only stops floods.
 app.use('/api', limitPerAddress(3000, 1, 'Too many requests from this network. Wait a minute, then try again.'));
+app.use('/api/teacher/uploads', express.json({ limit: '1mb' })); // the text of a whole exam paper
 app.use(express.json({ limit: '200kb' }));
 
 // Shows from outside which version is running. Change it with a release the website has to wait for.
-const VERSION = '2026-12-30 fair homework';
+const VERSION = '2026-12-30 chat and own questions';
 app.get('/api/health', async (req, res) => {
   try {
     await pool.query('SELECT 1 FROM users LIMIT 1');
@@ -95,6 +97,8 @@ app.use('/api/catalog', catalogRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/account', accountRoutes);
 app.use('/api/teacher/assignments', teacherAssignmentRoutes);
+app.use('/api/teacher/uploads', uploadRoutes);
+app.use('/api/uploads', uploadPictures);
 app.use('/api/teacher', teacherRoutes);
 app.use('/api/assignments', assignmentRoutes);
 app.use('/api/admin/roster', rosterRoutes);

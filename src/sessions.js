@@ -99,4 +99,6 @@ export async function cleanUp() {
   await query("DELETE FROM user_sessions WHERE created_at < now() - interval '7 days'");
   await query("DELETE FROM security_events WHERE at < now() - interval '90 days'");
   await query("DELETE FROM login_attempts WHERE last_at < now() - interval '2 days' AND (locked_until IS NULL OR locked_until < now())");
+  // Files a teacher sent but never approved.
+  await query("DELETE FROM uploads WHERE approved_at IS NULL AND created_at < now() - interval '30 days'");
 }
