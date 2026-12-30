@@ -3,7 +3,7 @@
 // DATABASE_URL=<local db> JWT_SECRET=<same as the server> node test/e2e-telegram.mjs
 import http from 'node:http';
 import pg from 'pg';
-import jwt from 'jsonwebtoken';
+import { loginAs } from './login.mjs';
 
 const host = new URL(process.env.DATABASE_URL || 'postgres://none').hostname;
 if (!['localhost', '127.0.0.1'].includes(host)) { console.log('Skipped: set DATABASE_URL to a local test database.'); process.exit(0); }
@@ -55,7 +55,7 @@ const to = (chat) => sent.filter((m) => m.method === 'sendMessage' && m.chat_id 
 const tag = Date.now().toString(36);
 const login = async (role) => {
   const { rows: [u] } = await db.query("INSERT INTO users (name, username, password_hash, role, status) VALUES ($1, $2, 'x', $1, 'approved') RETURNING id", [role, `${role}.${tag}`.replace('_', '.')]);
-  return jwt.sign({ sub: u.id, v: 0 }, process.env.JWT_SECRET, { expiresIn: '1h' });
+  return loginAs(db, u.id);
 };
 const boss = await login('super_admin'); const admin = await login('admin');
 const call = async (method, path, body, token = boss) => {

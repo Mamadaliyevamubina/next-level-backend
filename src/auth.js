@@ -1,42 +1,46 @@
-import jwt from 'jsonwebtoken';
-import { query } from './db.js';
-
-const secret = () => {
-  if (!process.env.JWT_SECRET) throw new Error('JWT_SECRET is not set in .env');
-  return process.env.JWT_SECRET;
-};
-
-// v is the account's token_version: it goes up when the password changes, which ends every older session.
-export function signToken(user) {
-  return jwt.sign({ sub: user.id, v: user.token_version ?? 0 }, secret(), { expiresIn: '7d' });
-}
+import { CONFIRM_MINUTES, findSession } from './sessions.js';
 
 // Lets Express 4 pass errors from async route handlers to the error handler.
 export const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 
-// Rejects the request unless it carries a valid "Authorization: Bearer <token>" header.
-// The account is re-read every time, so approving or blocking someone in pgAdmin takes effect at once.
+// Requests per account and minute. Far above what a person clicks; it stops a script from copying the whole site.
+const MAX_PER_MINUTE = 300;
+let counts = new Map();
+let minute = 0;
+function tooMany(userId) {
+  const now = Math.floor(Date.now() / 60000);
+  if (now !== minute) { counts = new Map(); minute = now; }
+  const n = (counts.get(userId) || 0) + 1;
+  counts.set(userId, n);
+  return n > MAX_PER_MINUTE;
+}
+
+// Rejects the request unless it carries the token of a login that is still open: "Authorization: Bearer <token>".
+// The account is re-read every time, so approving, blocking or logging out takes effect at once.
 export const requireAuth = wrap(async (req, res, next) => {
   const header = req.get('authorization') || '';
   const token = header.startsWith('Bearer ') ? header.slice(7) : null;
   if (!token) return res.status(401).json({ error: 'Please log in.' });
-  let payload;
-  try {
-    payload = jwt.verify(token, secret(), { algorithms: ['HS256'] });
-  } catch {
-    return res.status(401).json({ error: 'Your session has expired. Please log in again.' });
-  }
-  const { rows } = await query('SELECT id, role, status, token_version FROM users WHERE id = $1', [payload.sub]);
-  if (!rows[0]) return res.status(401).json({ error: 'Account not found.' });
-  if ((payload.v ?? 0) !== rows[0].token_version) {
-    return res.status(401).json({ error: 'Your password was changed. Please log in again.' });
-  }
-  if (rows[0].status === 'rejected') return res.status(401).json({ error: 'This account has been blocked. Speak to your teacher.' });
-  req.userId = rows[0].id;
-  req.role = rows[0].role;
-  req.status = rows[0].status;
+  const s = await findSession(token);
+  if (!s) return res.status(401).json({ error: 'This login has ended. Please log in again.' });
+  if (s.expired) return res.status(401).json({ error: 'You were logged out because this login was not used for a while. Please log in again.' });
+  if (s.status === 'rejected') return res.status(401).json({ error: 'This account has been blocked. Speak to your teacher.' });
+  if (tooMany(s.id)) return res.status(429).set('Retry-After', '60').json({ error: 'Too many requests. Wait a minute, then try again.' });
+  req.userId = s.id;
+  req.role = s.role;
+  req.status = s.status;
+  req.sessionId = s.session_id;
+  req.shared = s.shared;
+  req.confirmed = s.confirmed;
   next();
 });
+
+// For actions that would do real harm from a computer left logged in, or with a stolen login: the password must have
+// been typed in the last few minutes. The website asks for it (POST /api/auth/confirm) and sends the request again.
+export function requireConfirmed(req, res, next) {
+  if (!req.confirmed) return res.status(403).json({ error: `Type your password again to do this (it lasts ${CONFIRM_MINUTES} minutes).`, code: 'confirm' });
+  next();
+}
 
 export function requireApproved(req, res, next) {
   if (req.status !== 'approved') {

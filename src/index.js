@@ -19,6 +19,8 @@ import leaderboardRoutes from './routes/leaderboard.js';
 import classesRoutes from './routes/classes.js';
 import chatRoutes from './routes/chat.js';
 import { pool } from './db.js';
+import { limitPerAddress } from './security.js';
+import { cleanUp } from './sessions.js';
 import { loadContent } from './content.js';
 import { aiStatus } from './ai.js';
 import { loadKeys } from './aiKeys.js';
@@ -26,10 +28,12 @@ import { runBot } from './telegram.js';
 import noteRoutes from './routes/notes.js';
 import cardRoutes from './routes/cards.js';
 
-// Only these browser origins may call the API. The live site and the Vite dev server are always allowed;
+// Only these browser origins may call the API. The live site is always allowed, and so is the Vite dev server
+// while developing;
 // CORS_ORIGINS (comma-separated, in .env or on the host) adds more, e.g. a preview address.
 // Without this the browser blocks every sign-in and sign-up from the site, which looks like "cannot be reached".
-const DEFAULT_ORIGINS = ['https://next-level.uz', 'https://www.next-level.uz', 'http://localhost:5173', 'http://127.0.0.1:5173'];
+const DEFAULT_ORIGINS = ['https://next-level.uz', 'https://www.next-level.uz'];
+const DEV_ORIGINS = ['http://localhost:5173', 'http://127.0.0.1:5173']; // only when the server runs on this computer too
 const corsOrigins = [...new Set([
   ...DEFAULT_ORIGINS,
   ...(process.env.CORS_ORIGINS || '').split(',').map((o) => o.trim().replace(/\/$/, '')).filter(Boolean),
@@ -49,7 +53,29 @@ function databaseProblem(err) {
 }
 
 const app = express();
-app.use(cors({ origin: corsOrigins }));
+app.disable('x-powered-by');
+
+// True when the server and the browser are on the same computer: a developer, who may see what is wrong inside.
+const isLocal = (req) => ['localhost', '127.0.0.1'].includes(req.hostname) && !req.get('x-forwarded-for') && !req.get('cf-connecting-ip');
+
+app.use((req, res, next) => {
+  res.set({
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+    // Browsers ignore this on plain http, so it does no harm on localhost.
+    'Strict-Transport-Security': 'max-age=31536000',
+  });
+  // Answers hold personal data and marks: never kept by a browser or a proxy, and never shown as a page.
+  if (req.path.startsWith('/api')) {
+    res.set({ 'Cache-Control': 'no-store', 'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'" });
+  }
+  next();
+});
+app.use(cors((req, done) => done(null, { origin: isLocal(req) ? [...corsOrigins, ...DEV_ORIGINS] : corsOrigins, maxAge: 600 })));
+// A whole school shares one address, so this only stops floods.
+app.use('/api', limitPerAddress(3000, 1, 'Too many requests from this network. Wait a minute, then try again.'));
 app.use(express.json({ limit: '200kb' }));
 
 app.get('/api/health', async (req, res) => {
@@ -57,7 +83,8 @@ app.get('/api/health', async (req, res) => {
     await pool.query('SELECT 1 FROM users LIMIT 1');
     res.json({ ok: true, database: 'connected', ai: aiStatus() });
   } catch (err) {
-    res.status(503).json({ ok: false, database: databaseProblem(err) || err.message || err.code });
+    console.error('Health check:', databaseProblem(err) || err.message);
+    res.status(503).json({ ok: false, database: isLocal(req) ? databaseProblem(err) || err.message || err.code : 'not connected' });
   }
 });
 
@@ -111,7 +138,7 @@ app.use((err, req, res, next) => {
   const dbProblem = databaseProblem(err);
   if (dbProblem) {
     console.error(`Database problem: ${dbProblem} (${err.code || err.message})`);
-    return res.status(503).json({ error: dbProblem, code: 'database' });
+    return res.status(503).json({ error: isLocal(req) ? dbProblem : 'Next Level is having a problem. Try again in a few minutes.', code: 'database' });
   }
   // 23505 = a value that must be unique already exists (two people registering the same name at once).
   if (err.code === '23505') return res.status(409).json({ error: 'That already exists. Choose a different one and try again.' });
@@ -146,9 +173,14 @@ async function addContent() {
   }
 }
 
+if ((process.env.JWT_SECRET || '').length < 32) console.warn('JWT_SECRET is missing or short. Use 32 or more random characters: it protects the saved AI keys and the bot token.');
+
 const port = Number(process.env.PORT) || 4000;
 migrate().then(loadKeys).catch((err) => console.error('AI keys not loaded:', err.message)).finally(() => app.listen(port, () => {
   console.log(`API running on http://localhost:${port}`);
   addContent();
+  const tidy = () => cleanUp().catch((err) => console.error('Clean-up:', err.message));
+  tidy();
+  setInterval(tidy, 6 * 3600 * 1000).unref();
   if (process.env.TELEGRAM_BOT !== 'false') runBot(); // website requests; does nothing until a bot is connected
 }));

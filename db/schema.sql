@@ -484,3 +484,35 @@ CREATE TABLE IF NOT EXISTS choice_explanations (
   why         JSONB,
   created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Logins (src/sessions.js). Only the SHA-256 of a login token is kept, so a copy of this table cannot be used to log in.
+-- token_version is the account's at the time of login: when the account's goes up, every older login ends.
+CREATE TABLE IF NOT EXISTS user_sessions (
+  id            BIGSERIAL PRIMARY KEY,
+  user_id       INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  token_hash    TEXT NOT NULL UNIQUE,
+  token_version INTEGER NOT NULL,
+  device        TEXT NOT NULL DEFAULT '',
+  shared        BOOLEAN NOT NULL DEFAULT false,
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+  last_seen_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  confirmed_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS user_sessions_user_idx ON user_sessions (user_id);
+
+-- What happened to an account's security, for its owner to see. No network addresses. Kept for 90 days.
+CREATE TABLE IF NOT EXISTS security_events (
+  id       BIGSERIAL PRIMARY KEY,
+  user_id  INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind     TEXT NOT NULL,
+  device   TEXT NOT NULL DEFAULT '',
+  actor_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  at       TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS security_events_user_idx ON security_events (user_id, id DESC);
+
+-- Two-step login for staff (src/twoStep.js): the app's key encrypted, the last code used, and hashed backup codes.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS totp_enc TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS totp_pending TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS totp_last BIGINT NOT NULL DEFAULT 0;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS backup_codes TEXT[] NOT NULL DEFAULT '{}';

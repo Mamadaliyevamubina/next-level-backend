@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { query } from '../db.js';
-import { requireAuth, requireSuperAdmin, wrap } from '../auth.js';
+import { requireAuth, requireConfirmed, requireSuperAdmin, wrap } from '../auth.js';
 import { approverLink, botStatus, connectBot, decide, disconnectBot } from '../telegram.js';
 
 // Website requests that people send to the Telegram bot (src/telegram.js). Super admins only.
@@ -16,9 +16,9 @@ router.get('/', wrap(async (req, res) => {
   res.json({ bot: await botStatus(), requests: rows });
 }));
 
-router.put('/bot', wrap(async (req, res) => answer(res, await connectBot(String(req.body?.token || '').trim()))));
-router.delete('/bot', wrap(async (req, res) => { await disconnectBot(); res.json({ ok: true }); }));
-router.post('/link', wrap(async (req, res) => answer(res, await approverLink())));
+router.put('/bot', requireConfirmed, wrap(async (req, res) => answer(res, await connectBot(String(req.body?.token || '').trim()))));
+router.delete('/bot', requireConfirmed, wrap(async (req, res) => { await disconnectBot(); res.json({ ok: true }); }));
+router.post('/link', requireConfirmed, wrap(async (req, res) => answer(res, await approverLink())));
 
 router.patch('/:id', wrap(async (req, res) => {
   const id = Number(req.params.id);

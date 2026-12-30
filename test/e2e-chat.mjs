@@ -1,7 +1,7 @@
 // Class chat checks against the LOCAL test backend and database (never the live site).
 // Run: DATABASE_URL=<local db> JWT_SECRET=<same as the server> node test/e2e-chat.mjs
 import pg from 'pg';
-import jwt from 'jsonwebtoken';
+import { loginAs } from './login.mjs';
 
 const host = new URL(process.env.DATABASE_URL || 'postgres://none').hostname;
 if (!['localhost', '127.0.0.1'].includes(host)) { console.log('Skipped: set DATABASE_URL to a local test database.'); process.exit(0); }
@@ -23,7 +23,7 @@ const user = async (n, role, status = 'approved', className = '') => {
   const { rows: [u] } = await db.query(
     `INSERT INTO users (name, username, password_hash, role, status, class_name, grade) VALUES ($1, $2, 'x', $3, $4, $5, 11) RETURNING id, token_version`,
     [n, `chat.${n}.${tag}`.toLowerCase(), role, status, className]);
-  return { id: u.id, token: jwt.sign({ sub: u.id, v: u.token_version }, process.env.JWT_SECRET, { expiresIn: '1h' }) };
+  return { id: u.id, token: await loginAs(db, u.id) };
 };
 const subject = (await db.query('SELECT id FROM subjects ORDER BY id LIMIT 1')).rows[0].id;
 const addClass = async (n, teacher, sub) => (await db.query('INSERT INTO classes (name, grade, teacher_id, subject_id, capacity) VALUES ($1, 11, $2, $3, 20) RETURNING id', [n + tag, teacher?.id ?? null, sub])).rows[0].id;

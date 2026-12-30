@@ -1,3 +1,4 @@
+import net from 'node:net';
 import bcrypt from 'bcryptjs';
 import { query } from './db.js';
 
@@ -21,13 +22,18 @@ export function passwordProblem(password, { name = '', username = '' } = {}) {
   return null;
 }
 
-// A student's PIN: 4 digits, and not one a classmate would try first. Guessing is slowed down by countLoginAttempt.
+// A student's PIN: 6 digits, and not one a classmate would try first. (PINs chosen before were 4 digits; those still
+// work until they are changed.) Guessing is slowed down by countLoginAttempt.
 export function pinProblem(pin, studentId = '') {
-  if (!/^\d{4}$/.test(pin)) return 'The PIN must be 4 digits.';
+  if (!/^\d{6}$/.test(pin)) return 'The PIN must be 6 digits.';
   const steps = [...pin].slice(1).map((d, i) => Number(d) - Number(pin[i]));
-  const pattern = steps.every((s) => s === steps[0] && Math.abs(s) <= 1) || pin.slice(0, 2) === pin.slice(2);
-  if (pattern) return 'That PIN is too easy to guess. Do not use 1234, 1111 or 1212.';
-  if (String(studentId).endsWith(pin)) return 'Do not use the end of your DIS number as your PIN.';
+  const pattern = steps.every((s) => s === steps[0] && Math.abs(s) <= 1) || pin.slice(0, 3) === pin.slice(3)
+    || pin.slice(0, 2).repeat(3) === pin || new Set(pin).size < 3;
+  if (pattern) return 'That PIN is too easy to guess. Do not use 123456, 111111 or 121212.';
+  if (String(studentId).endsWith(pin)) return 'Do not use your DIS number as your PIN.';
+  const [a, b, c] = pin.match(/../g).map(Number);
+  const date = (d, m, y) => d >= 1 && d <= 31 && m >= 1 && m <= 12 && y >= 4 && y <= 17;
+  if (date(a, b, c) || date(b, a, c) || date(c, b, a)) return 'That looks like a birthday. Classmates try those first, so choose another PIN.';
   return null;
 }
 
@@ -48,33 +54,40 @@ export async function savePin(userId, pin, { onlyIfEmpty = false } = {}) {
 const DUMMY_HASH = bcrypt.hashSync('no account has this password', 10);
 export const passwordMatches = (password, hash) => bcrypt.compare(password, hash || DUMMY_HASH).then((ok) => ok && Boolean(hash));
 
-// Saves a new password, signs the account out everywhere (see token_version in auth.js) and lifts a login pause.
-// Returns the new token_version. A password reset by staff also disconnects Google, so that nobody who got into
-// the account keeps a way back in; keepGoogle is for people changing their own password.
-export async function savePassword(userId, password, { keepGoogle = false } = {}) {
+// Saves a new password, signs the account out everywhere (see src/sessions.js) and lifts a login pause.
+// Returns the new token_version. A password reset by staff also disconnects Google and turns off
+// two-step login, so that nobody who got into the account keeps a way back in, and a lost phone can be helped;
+// keepLogins is for people changing their own password.
+export async function savePassword(userId, password, { keepLogins = false } = {}) {
   const { rows } = await query(
     `UPDATE users SET password_hash = $2, token_version = token_version + 1,
-            google_sub = CASE WHEN $3 THEN google_sub END WHERE id = $1 RETURNING token_version`,
-    [userId, await bcrypt.hash(password, 10), keepGoogle],
+            google_sub = CASE WHEN $3 THEN google_sub END, totp_enc = CASE WHEN $3 THEN totp_enc END,
+            totp_pending = NULL, backup_codes = CASE WHEN $3 THEN backup_codes ELSE '{}' END
+      WHERE id = $1 RETURNING token_version`,
+    [userId, await bcrypt.hash(password, 10), keepLogins],
   );
   await clearLoginAttempts(`user:${userId}`);
   return rows[0].token_version;
 }
 
-// Login attempts per account: 5 tries, then a pause of 1, 2, 4, 8 and at most 15 minutes before each further try.
+// Login attempts per account: 5 tries, then a pause before each further try that doubles from 1 minute up to `max`
+// minutes. Only a right answer, or a day without tries, starts the count again. So a PIN can be guessed
+// about 15 times in the first day and 3 times a day after that.
 // Each try is counted before the password is checked, so sending many at once does not get around it.
 // Returns 0 when the try is allowed, or the seconds left to wait.
-export async function countLoginAttempt(key) {
+export const PASSWORD_PAUSE = 60;
+export const PIN_PAUSE = 8 * 60;
+export async function countLoginAttempt(key, max = PASSWORD_PAUSE) {
   const { rows } = await query(
     `INSERT INTO login_attempts AS a (key, tries) VALUES ($1, 1)
      ON CONFLICT (key) DO UPDATE SET
-       tries = CASE WHEN a.last_at < now() - interval '1 hour' THEN 1 ELSE a.tries + 1 END,
+       tries = CASE WHEN a.last_at < now() - interval '1 day' THEN 1 ELSE a.tries + 1 END,
        last_at = now(),
-       locked_until = CASE WHEN a.last_at >= now() - interval '1 hour' AND a.tries + 1 >= 5
-                           THEN now() + least(15, power(2, least(a.tries - 4, 4))) * interval '1 minute' END
+       locked_until = CASE WHEN a.last_at >= now() - interval '1 day' AND a.tries + 1 >= 5
+                           THEN now() + least($2::int, power(2, least(a.tries - 4, 12))) * interval '1 minute' END
      WHERE a.locked_until IS NULL OR a.locked_until <= now()
      RETURNING tries`,
-    [key],
+    [key, max],
   );
   if (rows[0]) return 0;
   const { rows: [row] } = await query(
@@ -83,15 +96,53 @@ export async function countLoginAttempt(key) {
   return Math.max(1, row?.wait || 1);
 }
 
-export async function clearLoginAttempts(key) {
-  await query("DELETE FROM login_attempts WHERE key = $1 OR last_at < now() - interval '1 day'", [key]);
+// Counts a try and answers 429 when the account is paused: if (await paused(res, key)) return;
+export async function paused(res, key, { max, help = '' } = {}) {
+  const wait = await countLoginAttempt(key, max);
+  if (!wait) return false;
+  const n = wait > 5400 ? Math.ceil(wait / 3600) : Math.ceil(wait / 60);
+  const unit = wait > 5400 ? 'hour' : 'minute';
+  res.status(429).set('Retry-After', String(wait)).json({ error: `Too many wrong tries. Wait ${n} ${unit}${n === 1 ? '' : 's'}, then try again${help}.` });
+  return true;
 }
 
-// The visitor's address. The site is behind Cloudflare, which sends the real one in CF-Connecting-IP.
-// null for a private address (a proxy or this computer): counting those would lock everybody out together.
-function clientIp(req) {
-  const ip = String(req.get('cf-connecting-ip') || req.ip || '').replace(/^::ffff:/, '');
-  if (!ip || /^(10\.|127\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|::1$|f[cde])/i.test(ip)) return null;
+// The logged-in person types their own password (or PIN) again. Answers the request itself when it is wrong or paused.
+export async function ownPasswordOk(req, res, typed, wrong = 'That password is not right.') {
+  const { rows: [me] } = await query('SELECT id_login, password_hash, pin_hash FROM users WHERE id = $1', [req.userId]);
+  const key = `user:${req.userId}`;
+  if (await paused(res, key, { max: me.id_login ? PIN_PAUSE : PASSWORD_PAUSE })) return false;
+  if (!(await passwordMatches(String(typed ?? ''), me.id_login ? me.pin_hash : me.password_hash))) {
+    res.status(400).json({ error: wrong });
+    return false;
+  }
+  await clearLoginAttempts(key);
+  return true;
+}
+
+export async function clearLoginAttempts(key) {
+  await query('DELETE FROM login_attempts WHERE key = $1', [key]);
+}
+
+// Cloudflare's own addresses (https://www.cloudflare.com/ips/). Only a request that came through one of them may say
+// who the visitor is: anybody else could write any address into the CF-Connecting-IP header and dodge the limits.
+const cloudflare = new net.BlockList();
+for (const range of ['173.245.48.0/20', '103.21.244.0/22', '103.22.200.0/22', '103.31.4.0/22', '141.101.64.0/18', '108.162.192.0/18',
+  '190.93.240.0/20', '188.114.96.0/20', '197.234.240.0/22', '198.41.128.0/17', '162.158.0.0/15', '104.16.0.0/13', '104.24.0.0/14',
+  '172.64.0.0/13', '131.0.72.0/22', '2400:cb00::/32', '2606:4700::/32', '2803:f800::/32', '2405:b500::/32', '2405:8100::/32',
+  '2a06:98c0::/29', '2c0f:f248::/32']) {
+  const [address, bits] = range.split('/');
+  cloudflare.addSubnet(address, Number(bits), address.includes(':') ? 'ipv6' : 'ipv4');
+}
+const PRIVATE = /^(10\.|127\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|::1$|f[cde])/i;
+const cleanIp = (v) => { const ip = String(v || '').trim().replace(/^::ffff:/, ''); return net.isIP(ip) ? ip : ''; };
+
+// The visitor's address, or null for a private one (a proxy or this computer): counting those would lock everybody out
+// together. The host's own proxy adds the address it was reached from at the end of X-Forwarded-For.
+export function clientIp(req) {
+  const hop = cleanIp(String(req.get('x-forwarded-for') || '').split(',').pop()) || cleanIp(req.ip);
+  const known = hop && !PRIVATE.test(hop) && !cloudflare.check(hop, net.isIPv6(hop) ? 'ipv6' : 'ipv4');
+  const ip = known ? hop : cleanIp(req.get('cf-connecting-ip'));
+  if (!ip || PRIVATE.test(ip)) return null;
   return ip.includes(':') ? ip.split(':').slice(0, 4).join(':') : ip;
 }
 

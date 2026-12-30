@@ -43,7 +43,9 @@ async function main() {
         [id, values.role, values.name || null, values.email?.toLowerCase() || null],
       );
       if (values.password) {
-        await client.query('UPDATE users SET password_hash = $2, token_version = token_version + 1 WHERE id = $1', [id, await bcrypt.hash(values.password, 10)]);
+        // Also the way back in after a lost phone: two-step login and Google are switched off.
+        await client.query(`UPDATE users SET password_hash = $2, token_version = token_version + 1, google_sub = NULL,
+          totp_enc = NULL, backup_codes = '{}' WHERE id = $1`, [id, await bcrypt.hash(values.password, 10)]);
       }
       console.log(`Updated ${username}: now an approved ${values.role}.`);
     } else {

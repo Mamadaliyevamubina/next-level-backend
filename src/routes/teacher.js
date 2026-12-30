@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { Router } from 'express';
 import { passwordProblem, savePassword, savePin } from '../security.js';
+import { logEvent } from '../sessions.js';
 import bcrypt from 'bcryptjs';
 import { inTransaction, query } from '../db.js';
 import { isStaff, requireAuth, requireTeacher, wrap } from '../auth.js';
@@ -331,6 +332,7 @@ router.delete('/students/:id/pin', wrap(async (req, res) => {
   if (!student) return res.status(404).json({ error: 'Student not found.' });
   if (!student.id_login) return res.status(400).json({ error: 'This student logs in with a password, not a PIN.' });
   await savePin(student.id, null);
+  await logEvent(student.id, 'pin_reset', req, req.userId);
   res.json({ ok: true });
 }));
 
@@ -342,6 +344,7 @@ router.post('/students/:id/password', wrap(async (req, res) => {
   const weak = passwordProblem(password, student);
   if (weak) return res.status(400).json({ error: weak });
   await savePassword(student.id, password);
+  await logEvent(student.id, 'password_reset', req, req.userId);
   res.json({ ok: true });
 }));
 
