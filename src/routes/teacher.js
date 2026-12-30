@@ -7,6 +7,7 @@ import { inTransaction, query } from '../db.js';
 import { isStaff, requireAuth, requireTeacher, wrap } from '../auth.js';
 import * as stats from '../stats.js';
 import { visiblePapers } from '../scope.js';
+import { settleExpired } from '../mock.js';
 import {
   EMAIL_RE, STUDENT_SUBJECTS_SQL, checkClass, checkNewLogin, checkStudentId, ensureStudentId, newStudentLogin, setStudentId, checkStudentChoices, currentPairs, loadProfile,
   setStudentSubjects,
@@ -35,6 +36,44 @@ async function findStudent(req, id) {
   );
   return rows[0] || null;
 }
+
+// News for the pop-up after login: the teacher's own students (every student for admins), and homework of the last day.
+router.get('/news', wrap(async (req, res) => {
+  await settleExpired();
+  const { sql, params } = scope(req);
+  const n = params.length;
+  const mine = '($1::boolean OR a.teacher_id = $2)';
+  const [first, waiting, work, out] = await Promise.all([
+    // Solved = full marks at the first try, as in the competition.
+    query(
+      `WITH week AS (
+         SELECT s.id, s.name, s.class_name, count(*) FILTER (WHERE l.awarded >= l.marks)::int AS solved, sum(l.awarded)::int AS earned
+           FROM first_attempts l JOIN users s ON s.id = l.user_id JOIN questions q ON q.id = l.question_id
+          WHERE ${sql} AND s.status = 'approved' AND l.created_at >= date_trunc('week', now()) AND q.paper = ANY($${n + 1})
+          GROUP BY s.id)
+       SELECT id, name, class_name, solved FROM week
+        WHERE solved > 0 AND (solved, earned) = (SELECT solved, earned FROM week ORDER BY solved DESC, earned DESC LIMIT 1)
+        ORDER BY name`,
+      [...params, await visiblePapers(req.userId, req.role)],
+    ),
+    query(`SELECT count(*)::int AS n FROM users s WHERE ${sql} AND s.status = 'pending'`, params),
+    query(
+      `SELECT a.id, a.title, count(*)::int AS students
+         FROM assignment_students ast JOIN assignments a ON a.id = ast.assignment_id
+        WHERE ${mine} AND ast.submitted_at > now() - interval '1 day'
+        GROUP BY a.id ORDER BY max(ast.submitted_at) DESC LIMIT 5`,
+      [isStaff(req.role), req.userId],
+    ),
+    query(
+      `SELECT a.id, a.title, s.name
+         FROM assignment_students ast JOIN assignments a ON a.id = ast.assignment_id JOIN users s ON s.id = ast.student_id
+        WHERE ${mine} AND ast.disqualified_at > now() - interval '1 day'
+        ORDER BY ast.disqualified_at DESC LIMIT 20`,
+      [isStaff(req.role), req.userId],
+    ),
+  ]);
+  res.json({ first: first.rows, waiting: waiting.rows[0].n, handed_in: work.rows, disqualified: out.rows });
+}));
 
 // Every student with their headline numbers.
 router.get('/students', wrap(async (req, res) => {

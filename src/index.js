@@ -79,7 +79,7 @@ app.use('/api', limitPerAddress(3000, 1, 'Too many requests from this network. W
 app.use(express.json({ limit: '200kb' }));
 
 // Shows from outside which version is running. Change it with a release the website has to wait for.
-const VERSION = '2026-12-30 timer';
+const VERSION = '2026-12-30 fair homework';
 app.get('/api/health', async (req, res) => {
   try {
     await pool.query('SELECT 1 FROM users LIMIT 1');
