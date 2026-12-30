@@ -49,23 +49,41 @@ router.get('/', wrap(async (req, res) => {
             coalesce(sum(b.awarded), 0)::int AS earned,
             coalesce(sum(b.marks), 0)::int AS available,
             max(b.last_at) AS last_at,
-            coalesce(max(b.last_at) > now() - make_interval(mins => $3), false) AS active
+            coalesce(max(b.last_at) > now() - make_interval(mins => $2), false) AS active
        FROM users u
        LEFT JOIN best b ON b.user_id = u.id
       WHERE u.role = 'student' AND u.status = 'approved'
-        AND ($2 = '' OR u.class_name = $2)
         AND ($1::int IS NULL
              OR EXISTS (SELECT 1 FROM student_subjects ss WHERE ss.student_id = u.id AND ss.subject_id = $1)
              OR b.question_id IS NOT NULL)
       GROUP BY u.id
       ORDER BY solved DESC, earned DESC, tried DESC, u.name`,
-    [subject, className, ACTIVE_MINUTES],
+    [subject, ACTIVE_MINUTES],
   );
+
+  // Class against class: by questions solved per student, so that a big class has no advantage.
+  const byClass = new Map();
+  for (const r of rows) {
+    if (!r.class_name) continue;
+    const c = byClass.get(r.class_name) || { name: r.class_name, students: 0, taking_part: 0, solved: 0, earned: 0, available: 0 };
+    c.students += 1;
+    c.taking_part += r.tried > 0 ? 1 : 0;
+    for (const k of ['solved', 'earned', 'available']) c[k] += r[k];
+    byClass.set(r.class_name, c);
+  }
+  const classTable = [...byClass.values()]
+    .map((c) => ({ ...c, average: Math.round((c.solved / c.students) * 10) / 10 }))
+    .sort((x, y) => y.solved / y.students - x.solved / x.students || y.earned / y.students - x.earned / x.students || x.name.localeCompare(y.name));
+  classTable.forEach((c, i) => {
+    const prev = classTable[i - 1];
+    c.place = prev && prev.solved / prev.students === c.solved / c.students && prev.earned / prev.students === c.earned / c.students ? prev.place : i + 1;
+  });
 
   // Ties share a place: 1, 2, 2, 4.
   let place = 0;
-  const ranked = rows.map((r, i) => {
-    const prev = rows[i - 1];
+  const inView = className ? rows.filter((r) => r.class_name === className) : rows;
+  const ranked = inView.map((r, i) => {
+    const prev = inView[i - 1];
     if (!prev || prev.solved !== r.solved || prev.earned !== r.earned) place = i + 1;
     return { ...r, place, me: r.id === req.userId };
   });
@@ -81,6 +99,8 @@ router.get('/', wrap(async (req, res) => {
     class: className,
     subjects,
     classes,
+    class_table: classTable,
+    my_class: rows.find((r) => r.id === req.userId)?.class_name || '',
     leaders: started.slice(0, 100),
     me: ranked.find((r) => r.me) || null,
     competitors: ranked.length,

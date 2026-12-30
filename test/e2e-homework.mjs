@@ -109,6 +109,35 @@ await call('POST', `/teacher/assignments/${a.id}/students/${pupil.id}/reopen`, u
 await call('PATCH', `/teacher/assignments/${a.id}`, { time_limit_min: null }, admin.token);
 r = await call('GET', work, undefined, pupil.token); check('timer removed: open as before', r.data.questions.length === 3 && !r.data.assignment.deadline, r);
 
+console.log('--- leaving timed homework');
+r = await call('POST', `${work}/disqualify`, undefined, pupil.token); check('homework without a timer: nobody is disqualified', r.status === 400, r);
+await call('PATCH', `/teacher/assignments/${a.id}`, { time_limit_min: 70 }, admin.token);
+r = await call('POST', `${work}/disqualify`, undefined, pupil.token); check('not before Start', r.status === 409, r);
+await call('POST', `${work}/start`, undefined, pupil.token);
+r = await call('POST', `${work}/disqualify`, undefined, outsider.token); check('not by another student', r.status === 404, r);
+r = await call('POST', `${work}/disqualify`, undefined, pupil.token); check('leaving the page disqualifies', r.status === 200 && r.data.disqualified_at, r);
+r = await call('GET', work, undefined, pupil.token); check('it is handed in, and the student is told', r.data.assignment.submitted_at && r.data.assignment.disqualified_at, r);
+r = await try_(qs[2]); check('no more answers', r.status === 409, r);
+r = await call('POST', `${work}/start`, undefined, pupil.token); check('the student cannot start again', r.status === 409, r);
+r = await call('GET', `/teacher/assignments/${a.id}`, undefined, teacher.token); check('the teacher sees it', r.data.students.find((x) => x.id === pupil.id).disqualified_at, r);
+r = await call('GET', '/teacher/news', undefined, teacher.token); check("it is in the teacher's news", r.data.disqualified.some((x) => x.id === a.id && x.name === 'Pupil') && r.data.handed_in.some((x) => x.id === a.id), r);
+r = await call('GET', '/teacher/news', undefined, other.token); check("not in another teacher's news", r.status === 200 && !r.data.disqualified.length && !r.data.handed_in.length && !r.data.first.length, r);
+r = await call('GET', '/teacher/news', undefined, pupil.token); check('students have no teacher news', r.status === 403, r);
+await call('POST', `/teacher/assignments/${a.id}/students/${pupil.id}/reopen`, undefined, teacher.token);
+r = await call('GET', work, undefined, pupil.token); check('Reopen undoes it', !r.data.assignment.disqualified_at && r.data.to_start, r);
+await call('POST', `${work}/start`, undefined, pupil.token); await call('POST', `${work}/submit`, undefined, pupil.token);
+r = await call('POST', `${work}/disqualify`, undefined, pupil.token); check('not after handing in', r.status === 409, r);
+
+console.log('--- competition, class by class');
+await db.query("UPDATE users SET class_name = $2 WHERE id = $1", [pupil.id, `A${tag}`]); await db.query("UPDATE users SET class_name = $2 WHERE id = $1", [outsider.id, `B${tag}`]);
+await db.query('INSERT INTO attempts (user_id, question_id, answer, awarded, marks) VALUES ($1, $2, $3, $4, $4)', [outsider.id, qs[0].id, 'x', qs[0].marks]);
+r = await call('GET', '/leaderboard?period=week&subject=all', undefined, outsider.token);
+const cls = (c) => r.data.class_table.find((x) => x.name === c + tag);
+check('every class has a row', cls('A').students === 1 && cls('B').solved === 1 && cls('B').average === 1, r.data.class_table);
+check('the better class is higher', cls('B').place < cls('A').place && r.data.my_class === `B${tag}`, r.data.class_table);
+r = await call('GET', `/leaderboard?period=week&subject=all&class=A${tag}`, undefined, outsider.token);
+check('one class: only its students, all classes in the table', r.data.leaders.every((x) => x.class_name === `A${tag}`) && r.data.competitors === 1 && cls('B'), r);
+
 await db.end();
 console.log(fails ? `\n${fails} FAILED` : '\nAll passed');
 process.exit(fails ? 1 : 0);

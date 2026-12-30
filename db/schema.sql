@@ -242,6 +242,8 @@ ALTER TABLE assignments ADD COLUMN IF NOT EXISTS results_released_at TIMESTAMPTZ
 -- When the student pressed Start (the clock runs from here) and the teacher's overall comment.
 ALTER TABLE assignment_students ADD COLUMN IF NOT EXISTS started_at TIMESTAMPTZ;
 ALTER TABLE assignment_students ADD COLUMN IF NOT EXISTS teacher_comment TEXT NOT NULL DEFAULT '';
+-- Homework with a timer: the student left the page while the clock was running. The work is handed in at that moment.
+ALTER TABLE assignment_students ADD COLUMN IF NOT EXISTS disqualified_at TIMESTAMPTZ;
 
 -- A student's answer to one mock-exam question, the AI's suggested mark, and the teacher's mark.
 -- On release, every marked answer is also written to attempts, so it counts in the student's progress.

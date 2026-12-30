@@ -155,7 +155,7 @@ router.get('/:id', wrap(async (req, res) => {
     [assignment.id],
   );
   const students = await query(
-    `SELECT s.id, s.name, s.username, s.class_name, ast.assigned_at, ast.submitted_at, ast.started_at,
+    `SELECT s.id, s.name, s.username, s.class_name, ast.assigned_at, ast.submitted_at, ast.started_at, ast.disqualified_at,
             mk.mock_answered, mk.mock_marked, mk.mock_total, mk.mock_ai_pending,
             coalesce(r.answered, 0) AS answered, coalesce(r.checked, 0) AS checked, coalesce(r.earned, 0) AS earned, r.last_attempt,
             coalesce(r.results, '[]') AS results
@@ -225,7 +225,7 @@ router.post('/:id/students/:studentId/reopen', wrap(async (req, res) => {
   if (!assignment) return res.status(404).json({ error: 'Assignment not found.' });
   const { rowCount } = await query(
     // Reopened work with a time limit starts again with a fresh clock; the answers so far are kept.
-    `UPDATE assignment_students SET submitted_at = NULL, started_at = NULL
+    `UPDATE assignment_students SET submitted_at = NULL, started_at = NULL, disqualified_at = NULL
       WHERE assignment_id = $1 AND student_id = $2`,
     [assignment.id, Number(req.params.studentId)],
   );
@@ -319,7 +319,7 @@ async function findStudent(req, res, kind) {
   }
   if (assignment.time_limit_min) await settleExpired(assignment.id);
   const { rows } = await query(
-    `SELECT s.id, s.name, s.username, s.class_name, ast.started_at, ast.submitted_at, ast.teacher_comment
+    `SELECT s.id, s.name, s.username, s.class_name, ast.started_at, ast.submitted_at, ast.disqualified_at, ast.teacher_comment
        FROM assignment_students ast JOIN users s ON s.id = ast.student_id
       WHERE ast.assignment_id = $1 AND ast.student_id = $2`,
     [assignment.id, Number(req.params.studentId)],
