@@ -1,4 +1,6 @@
-// AI marking: Claude marks a student's written answer against the official Cambridge mark scheme and analyses it.
+// AI marking: a student's written answer is compared with the official Cambridge mark scheme and analysed.
+// Short, simple questions (isSimple) go to the free AI, Groq. All others go to Claude, and so does a simple one when Groq is
+// not sure, is at its free limit or fails. Without Claude the marking is off: Groq's limit is too small to rely on.
 // The student sees the mark, what was good, what to improve, a next step and the mark scheme. The teacher
 // gets the full feedback (points made and missed, misconceptions) with the saved attempt.
 //
@@ -13,6 +15,7 @@ import path from 'node:path';
 import Anthropic from '@anthropic-ai/sdk';
 import { PROVIDERS, countUse, keyOf, ready, reportProblem } from './aiKeys.js';
 import { explainEnabled } from './explain.js';
+import { askFree, freeReady } from './freeAi.js';
 
 const SYSTEM = `You are an experienced Cambridge International examiner. You mark one student answer to one past-paper question part, using only the official mark scheme you are given.
 
@@ -59,6 +62,16 @@ const SCHEMA = {
   },
   required: ['points', 'mark', 'teacher_feedback', 'student_good', 'student_improve', 'student_next'],
   additionalProperties: false,
+};
+
+// The free AI also says whether it is sure. If it is not, Claude marks the answer.
+const SURE_NOTE = `
+
+Also set "sure": true only when the mark scheme clearly settles the mark. Set it to false when the answer is a borderline case, when you cannot follow it, when the question needs a picture you do not have, or when the answer suggests that the student may be in danger.`;
+const SIMPLE_SCHEMA = {
+  ...SCHEMA,
+  properties: { ...SCHEMA.properties, sure: { type: 'boolean', description: 'Whether the mark is clear from the mark scheme.' } },
+  required: [...SCHEMA.required, 'sure'],
 };
 
 const LIMITS = { answer: 8000, field: 6000, figures: 12, imageBytes: 4_000_000 };
@@ -112,6 +125,10 @@ function letterAnswer(text) {
   return letters && new Set(letters).size === 1 ? letters[0] : null;
 }
 
+// Questions the free AI marks: 1 or 2 marks, answered in words or a short calculation, with no picture to look at.
+const SIMPLE_TYPES = new Set(['text', 'calculation', 'equation', 'expression']);
+export const isSimple = (q) => q.marks <= 2 && SIMPLE_TYPES.has(q.answer_type) && !q.figures?.length && !q.answer_figures?.length;
+
 // Turns whatever the model returned into a clean result, never trusting numbers it made up.
 function toResult(data, question) {
   const marks = question.marks;
@@ -156,6 +173,19 @@ async function askClaude(system, text, images) {
   return JSON.parse(message.content.filter((b) => b.type === 'text').map((b) => b.text).join(''));
 }
 
+// The free AI's reply, or null when Claude should mark the answer. Only Groq: it does not keep what it is sent, and the
+// free models on OpenRouter come from many companies with their own rules.
+async function askGroq(system, text) {
+  if (!freeReady('groq')) return null;
+  try {
+    const data = await askFree('groq', { system: system + SURE_NOTE, user: text, maxTokens: 3000, schema: SIMPLE_SCHEMA, timeout: 20_000 });
+    return data.sure === true && Number.isInteger(data.mark) ? data : null;
+  } catch (e) {
+    console.error(`Marking by groq: ${e.message}`);
+    return null;
+  }
+}
+
 // What to tell the student when Claude could not answer. A refused key or an empty balance turns the marking off for
 // a while, so students can mark themselves again, and the settings page says what to do.
 function explainFailure(err) {
@@ -187,6 +217,11 @@ async function slot(fn) {
 const CACHE_MS = 6 * 60 * 60 * 1000;
 const CACHE_MAX = 500;
 const cache = new Map();
+const remember = (key, result) => {
+  cache.set(key, { at: Date.now(), result });
+  if (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value);
+  return { ...result };
+};
 const cacheKey = (q, answer) => crypto.createHash('sha1').update(`${q.id}\n${q.marks}\n${answer.toLowerCase().replace(/\s+/g, ' ')}`).digest('hex');
 
 // ---------------------------------------------------------------------------------------------------------
@@ -231,6 +266,9 @@ export async function markAnswer(question, rawAnswer) {
     'Mark the student answer.',
   ].filter(Boolean).join('\n\n');
 
+  const free = isSimple(question) && await askGroq(system, text);
+  if (free) return remember(key, toResult(free, question));
+
   const images = (await Promise.all([...(question.figures || []), ...(question.answer_figures || [])].slice(0, LIMITS.figures).map(loadImage))).filter(Boolean);
   let result;
   try {
@@ -238,9 +276,7 @@ export async function markAnswer(question, rawAnswer) {
   } catch (err) {
     throw explainFailure(err);
   }
-  cache.set(key, { at: Date.now(), result });
-  if (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value);
-  return { ...result };
+  return remember(key, result);
 }
 
 // Every check costs a little, so one account can check 40 answers in 10 minutes and 80 in a day.

@@ -89,6 +89,28 @@ r = await call('GET', `/questions/${w.id}`); check('no credit: students mark the
 claudeSays = claude(marked); await call('PUT', '/admin/ai/claude', { key: KEY.claude }, boss);
 r = await call('GET', `/questions/${w.id}`); check('no credit: saving the key again turns it on', r.data.ai_marking, r);
 
+// Simple questions go to the free AI, and to Claude when it cannot mark them
+const { rows: [simple] } = await db.query("SELECT id, marks FROM questions WHERE answer_type = 'text' AND marks = 2 AND figures = '[]' AND answer_figures = '[]' AND jsonb_array_length(criteria) >= 2 ORDER BY id LIMIT 1");
+const { rows: [picture] } = await db.query("SELECT id FROM questions WHERE answer_type = 'text' AND marks = 1 AND figures <> '[]' AND jsonb_array_length(criteria) >= 1 ORDER BY id LIMIT 1");
+const free = { ...marked, mark: 1, sure: true };
+const paid = () => [seen.groq.length, seen.claude.length].join();
+const answerIt = (answer, id = simple.id) => call('POST', `/questions/${id}/check`, { answer });
+seen.groq.length = 0; seen.claude.length = 0;
+groqSays = groq(free); r = await answerIt('Simple words'); check('simple: the free AI marks it', r.data.attempt?.awarded === 1 && r.data.attempt.marked_by === 'ai' && /^Good: /.test(r.data.attempt.ai_hint) && paid() === '1,0', [r, paid()]);
+check("simple: sends the answer and the scheme, not the student's name", /Simple words/.test(JSON.stringify(seen.groq[0])) && /mark_scheme/.test(JSON.stringify(seen.groq[0])) && seen.groq[0].response_format.json_schema.strict && !JSON.stringify(seen.groq[0]).includes('Secret Name'), seen.groq[0]);
+await answerIt('simple  words'); check('simple: the same answer is not sent twice', paid() === '1,0', paid());
+groqSays = groq({ ...free, mark: 50 }); r = await answerIt('Fifty'); check('simple: never above the maximum', r.data.attempt?.awarded === 2, r);
+claudeSays = claude({ ...marked, mark: 2 }); groqSays = groq({ ...free, mark: 0, sure: false }); r = await answerIt('Not clear'); check('simple: when the free AI is not sure, Claude decides', r.data.attempt?.awarded === 2 && paid() === '3,1', [r, paid()]);
+groqSays = (reply) => reply(200, { choices: [{ message: { content: 'no json' } }] }); r = await answerIt('Broken'); check('simple: a broken reply goes to Claude', r.status === 201 && paid() === '4,2', [r, paid()]);
+groqSays = (reply) => reply(500, {}); r = await answerIt('Down'); check('simple: when the free AI is down, Claude marks', r.status === 201 && paid() === '5,3', [r, paid()]);
+groqSays = groq(free); r = await answerIt('Picture', picture.id); check('picture: goes to Claude', r.status === 201 && paid() === '5,4', [r, paid()]);
+r = await answerIt('Long question', w.id); check('deep: 3 marks or more go to Claude', r.status === 201 && paid() === '5,5', [r, paid()]);
+groqSays = (reply) => reply(429, { error: 'limit' }, { 'retry-after': '1' }); r = await answerIt('Limit'); const s1 = r.status; await answerIt('Limit two');
+check('simple: at the free limit it rests and Claude marks', s1 === 201 && paid() === '6,7', [r, paid()]);
+await new Promise((done) => setTimeout(done, 1100)); groqSays = groq(free); await answerIt('Back again'); check('simple: after the rest the free AI marks again', paid() === '7,7', paid());
+check('simple: answers never go to OpenRouter', seen.or.length === 0, seen.or.length);
+seen.groq.length = 0; groqSays = groq(good); claudeSays = claude(marked);
+
 // The first try is the score
 const scored = await login('student', 'second'); const as = (t) => (m, p, b) => call(m, p, b, t); const S = as(scored);
 const { rows: [w2] } = await db.query("SELECT id, paper, chapter, marks FROM questions WHERE answer_type = 'text' AND marks >= 3 AND figures = '[]' AND jsonb_array_length(criteria) >= 3 AND id <> $1 ORDER BY id LIMIT 1", [w.id]);

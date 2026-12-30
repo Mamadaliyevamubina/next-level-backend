@@ -5,8 +5,8 @@ import { decrypt, encrypt } from './secrets.js';
 // never shown again. A key in the environment works too, and a saved key wins.
 //
 // claude      marks and analyses written answers (paid)
-// groq        explains multiple-choice questions (free plan)
-// openrouter  the same, when Groq has reached its free limit
+// groq        marks short, simple answers and explains multiple-choice questions (free plan)
+// openrouter  explains multiple-choice questions when Groq has reached its free limit; it never gets student answers
 //
 // Google Gemini is left out on purpose: its terms do not allow apps that people under 18 are likely to use.
 export const PROVIDERS = {
