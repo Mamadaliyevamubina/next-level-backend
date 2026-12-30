@@ -116,6 +116,8 @@ ALTER TABLE papers ADD COLUMN IF NOT EXISTS label TEXT NOT NULL DEFAULT '';
 -- Images cropped from the question paper (diagrams, tables, flowcharts) and from the mark scheme.
 ALTER TABLE questions ADD COLUMN IF NOT EXISTS figures JSONB NOT NULL DEFAULT '[]';
 ALTER TABLE questions ADD COLUMN IF NOT EXISTS answer_figures JSONB NOT NULL DEFAULT '[]';
+-- The part of context_note that the question's pictures do not show, so the site prints it beside them.
+ALTER TABLE questions ADD COLUMN IF NOT EXISTS context_text TEXT NOT NULL DEFAULT '';
 
 -- Roles: student, teacher, admin, super_admin.
 -- Super admins appoint admins; admins manage teachers and students.
@@ -269,6 +271,12 @@ ALTER TABLE attempts ADD COLUMN IF NOT EXISTS ai_hint TEXT;
 ALTER TABLE attempts ADD COLUMN IF NOT EXISTS feedback_seen_at TIMESTAMPTZ;
 CREATE INDEX IF NOT EXISTS attempts_ai_feedback_idx ON attempts (created_at DESC) WHERE ai_feedback IS NOT NULL;
 ALTER TABLE mock_answers ADD COLUMN IF NOT EXISTS ai_feedback TEXT;
+-- Homework checked by the teacher: their comment, when they checked the answer, and the mark it had before.
+-- awarded holds the teacher's mark from then on, so every score and report uses it.
+ALTER TABLE attempts ADD COLUMN IF NOT EXISTS teacher_comment TEXT NOT NULL DEFAULT '';
+ALTER TABLE attempts ADD COLUMN IF NOT EXISTS checked_at TIMESTAMPTZ;
+ALTER TABLE attempts ADD COLUMN IF NOT EXISTS first_mark INTEGER;
+ALTER TABLE attempts ADD COLUMN IF NOT EXISTS first_marked_by TEXT;
 -- A student's score for a question is their FIRST try. Later tries are kept but never change it: the answer is shown
 -- after the first one. Everything that shows a score reads one of these two views.
 CREATE OR REPLACE VIEW first_attempts AS
