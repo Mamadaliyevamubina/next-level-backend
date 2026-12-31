@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { upsertBank } from '../scripts/lib/bank.js';
 import { upsertCards, upsertNotes } from '../scripts/lib/notes.js';
 import { upsertReports } from '../scripts/lib/reports.js';
+import { gradeTenToALevel } from './gradeTen.js';
 import { PAPERS as SETUP_PAPERS } from './papers.js';
 
 // Business, Economics, IGCSE Physics and Mathematics, and every subject's notes and flashcards. The server loads them itself when it starts, but
@@ -15,12 +16,15 @@ import { PAPERS as SETUP_PAPERS } from './papers.js';
 // once a subject is there, changes to its files are loaded here too.
 const seedDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '../seed');
 
-// allGrades: this AS Level subject is also taught in grades 9 and 10.
+// allGrades: this AS Level subject is also taught in grade 9.
+// Physics (9702) and Mathematics (9709) have no questions yet: teachers can use them for classes and for their own questions.
 const SUBJECTS = {
   9609: { name: 'Business (9609)', allGrades: true },
   9708: { name: 'Economics (9708)', allGrades: true },
   '0625': { name: 'Physics IGCSE (0625)', allGrades: false },
   '0580': { name: 'Mathematics IGCSE (0580)', allGrades: false },
+  9702: { name: 'Physics (9702)', allGrades: false },
+  9709: { name: 'Mathematics (9709)', allGrades: false },
 };
 const PAPERS = [
   { number: 61, subject: '9609', prefix: 'bu-', label: 'Business Paper 1', title: 'Business Concepts 1', description: 'AS Level Business: short answers and essays from Cambridge papers, 2021 to 2026.', source: 'business-paper1.json' },
@@ -98,6 +102,8 @@ export async function loadContent(pool) {
          ON CONFLICT (name) DO UPDATE SET hash = EXCLUDED.hash, loaded_at = now()`, [name, hash]);
       loaded.push(name);
     }
+    const moved = await gradeTenToALevel(client);
+    if (moved) loaded.push(moved);
     await client.query('COMMIT');
     return loaded;
   } catch (err) {

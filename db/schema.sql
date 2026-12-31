@@ -183,7 +183,7 @@ CREATE TABLE IF NOT EXISTS examiner_comments (
 ALTER TABLE subjects ADD COLUMN IF NOT EXISTS level TEXT
   GENERATED ALWAYS AS (CASE WHEN code LIKE '0%' THEN 'igcse' ELSE 'alevel' END) STORED;
 
--- all_grades: an A Level subject that grades 9 and 10 take as well (Business and Economics; set by src/content.js).
+-- all_grades: an A Level subject that grade 9 takes as well (Business and Economics; set by src/content.js).
 ALTER TABLE subjects ADD COLUMN IF NOT EXISTS all_grades BOOLEAN NOT NULL DEFAULT false;
 
 -- Which question, note and flashcard files the server has loaded, so it only loads the ones that changed.
@@ -193,7 +193,7 @@ CREATE TABLE IF NOT EXISTS content_files (
   loaded_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
--- A student's school grade decides their level: grades 9–10 take IGCSE, grades 11–12 take A Level.
+-- A student's school grade decides their level: grade 9 takes IGCSE, grades 10–12 take A Level.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS grade INTEGER CHECK (grade BETWEEN 9 AND 12);
 -- Students from before grades existed: take the grade from the start of their class name (e.g. 9B → 9).
 UPDATE users SET grade = substring(class_name FROM '^(9|10|11|12)(?!\d)')::int

@@ -1,6 +1,7 @@
 // Name + school ID login and "start again from a school list", against the LOCAL test backend and database only.
 // It deletes every account in that database.
 // Run: DATABASE_URL=<local db> JWT_SECRET=<same as the server> node test/e2e-roster.mjs
+import { gradeTenToALevel } from '../src/gradeTen.js';
 import pg from 'pg';
 import { loginAs } from './login.mjs';
 import bcrypt from 'bcryptjs';
@@ -24,11 +25,11 @@ const make = async (role) => {
 const boss = await make('super_admin'); const admin = await make('admin'); const teacher = await make('teacher');
 
 const roster = {
-  subjects: [{ code: '0478', name: 'Computer Science IGCSE (0478)' }, { code: '0625', name: 'Physics IGCSE (0625)' }],
-  teachers: [{ username: 'cs.t', name: 'CS Teacher', subjects: ['0478'] }, { username: 'ph.t', name: 'Physics Teacher', subjects: ['0625'] }],
+  subjects: [{ code: '0478', name: 'Computer Science IGCSE (0478)' }, { code: '0625', name: 'Physics IGCSE (0625)' }, { code: '9702', name: 'Physics (9702)' }],
+  teachers: [{ username: 'cs.t', name: 'CS Teacher', subjects: ['0478'] }, { username: 'ph.t', name: 'Physics Teacher', subjects: ['0625', '9702'] }],
   classes: [
     { name: '9X', grade: 9, teachers: { '0478': 'cs.t', '0625': 'ph.t' }, students: [{ name: "Yo'ldosheva Test", student_id: 'DIS990001' }, { name: 'Karimov Sample', student_id: 'DIS990002' }] },
-    { name: '10X', grade: 10, teachers: { '0625': 'ph.t' }, students: [{ name: 'Aliyev Example', student_id: 'DIS990003' }] },
+    { name: '10X', grade: 10, teachers: { '9702': 'ph.t' }, students: [{ name: 'Aliyev Example', student_id: 'DIS990003' }] },
   ],
 };
 const good = { roster, confirm: 'DELETE EVERYTHING', password: 'Boss-pass-77' };
@@ -121,7 +122,7 @@ check('teacher: adds a student without a password', r.status === 201, r);
 r = await login('New Pupil', 'DIS990009', { new_pin: '604718' }); check('student added later: chooses a PIN and logs in', r.status === 200 && r.data.token, r);
 await db.query("UPDATE users SET status = 'rejected' WHERE student_id = 'DIS990009'");
 r = await login('New Pupil', 'DIS990009', { pin: '604718' }); check('blocked student: refused', r.status === 403, r);
-// A teacher for one more subject in whole classes. Business is A Level but open to grades 9 and 10.
+// A teacher for one more subject in whole classes. Business is A Level but open to grade 9.
 const subjectId = async (code) => (await db.query('SELECT id FROM subjects WHERE code = $1', [code])).rows[0].id;
 const business = await subjectId('9609');
 const add = { subject_id: business, classes: ['9x', '10X'], name: 'Business Teacher', username: 'biz.t' };
@@ -145,6 +146,25 @@ r = await call('GET', `/questions/${mcq.id}`, undefined, fresh); check('A–D qu
 r = await call('POST', `/questions/${mcq.id}/check`, { answer: mcq.key }, fresh); check('A–D question: right letter earns the mark', r.status === 201 && r.data.correct, r);
 r = await call('POST', `/questions/${mcq.id}/check`, { answer: mcq.key === 'A' ? 'B' : 'A' }, fresh); check('A–D question: wrong letter does not', r.status === 201 && !r.data.correct && !JSON.stringify(r.data).includes('key is'), r);
 check('examiner reports: loaded for Business and Economics', await n("examiner_comments WHERE exam_code LIKE 'bu-%'") > 500 && await n("examiner_comments WHERE exam_code LIKE 'ec-%'") > 300);
+
+// Grade 10 moved from IGCSE to A Level: the one-time switch of classes from before that.
+const code = async (sql) => (await db.query(`SELECT s.code FROM ${sql}`)).rows.map((x) => x.code).sort().join();
+const [ig, al] = [await subjectId('0625'), await subjectId('9702')];
+const { rows: [ten] } = await db.query('UPDATE classes SET subject_id = $1 WHERE name = $2 AND subject_id = $3 RETURNING id, teacher_id', [ig, '10X', al]);
+const { rows: [kid] } = await db.query("UPDATE users SET subject_id = $1 WHERE student_id = 'DIS990003' RETURNING id", [ig]);
+await db.query('UPDATE student_subjects SET subject_id = $1 WHERE student_id = $2 AND subject_id = $3', [ig, kid.id, al]);
+await db.query('DELETE FROM teacher_subjects WHERE teacher_id = $1 AND subject_id = $2', [ten.teacher_id, al]);
+await db.query("INSERT INTO class_messages (class_id, user_id, author_name, body) VALUES ($1, $2, 'x', 'hello')", [ten.id, kid.id]);
+await db.query("DELETE FROM content_files WHERE name = 'grade-10-a-level'");
+const nine = await n('student_subjects ss JOIN users u ON u.id = ss.student_id WHERE u.grade = 9');
+const said = await gradeTenToALevel(db);
+check('grade 10 switch: says what it did', /1 classes, 1 student/.test(said), said);
+check('grade 10 switch: same class, chat and teacher, new subject', await code(`classes c JOIN subjects s ON s.id = c.subject_id WHERE c.id = ${ten.id} AND c.teacher_id = ${ten.teacher_id}`) === '9702' && await n(`class_messages WHERE class_id = ${ten.id}`) === 1);
+check('grade 10 switch: the student has the A Level subject in the same class', await n(`student_subjects WHERE student_id = ${kid.id} AND subject_id = ${al} AND class_id = ${ten.id} AND teacher_id = ${ten.teacher_id}`) === 1 && await n(`student_subjects WHERE student_id = ${kid.id} AND subject_id = ${ig}`) === 0 && await n(`users WHERE id = ${kid.id} AND subject_id = ${al}`) === 1);
+check('grade 10 switch: the teacher teaches both', await code(`teacher_subjects ts JOIN subjects s ON s.id = ts.subject_id WHERE ts.teacher_id = ${ten.teacher_id}`) === '0625,9702');
+check('grade 10 switch: grade 9 is untouched', await n('student_subjects ss JOIN users u ON u.id = ss.student_id WHERE u.grade = 9') === nine && await n(`classes WHERE name = '9X' AND subject_id = ${ig}`) === 1);
+check('grade 10 switch: only once', await gradeTenToALevel(db) === null);
+r = await call('GET', '/papers', undefined, await loginAs(db, kid.id)); check('grade 10 student: no IGCSE papers', r.status === 200 && r.data.papers.length > 0 && !r.data.papers.some((p) => [11, 12, 21, 32, 82].includes(p.number)), r);
 await db.end();
 console.log(fails ? `${fails} FAILED` : 'all passed');
 process.exit(fails ? 1 : 0);
