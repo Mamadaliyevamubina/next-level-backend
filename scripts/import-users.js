@@ -11,7 +11,7 @@
 //   email     optional
 //   password  optional; empty = a random password is made for new accounts
 //   grade     students: 9, 10, 11 or 12; empty = taken from the start of the class, e.g. 10B → 10
-//             grades 9–10 take IGCSE subjects (codes starting with 0), grades 11–12 A Level (codes starting with 9)
+//             grade 9 takes IGCSE subjects (codes starting with 0), grades 10–12 A Level (codes starting with 9)
 //   class     students: their class, e.g. 12A (required)
 //   subject   students: their subject codes, separated by ; e.g. 9618;9701 (required)
 //             teachers: the subjects they teach, separated by ; e.g. 9618;0478

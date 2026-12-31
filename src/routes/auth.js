@@ -6,7 +6,7 @@ import { googleClientId, verifyGoogleToken } from '../google.js';
 import { PIN_PAUSE, clearLoginAttempts, limitPerAddress, ownPasswordOk, passwordMatches, passwordProblem, paused, pinProblem, savePin } from '../security.js';
 import { endSession, logEvent, sessionInfo, startSession } from '../sessions.js';
 import { checkCode } from '../twoStep.js';
-import { EMAIL_RE, GRADES, PLACES_TAKEN_SQL, USERNAME_RE, checkClass, checkStudentChoices, choicesFromBody, loadProfile, nameKey, setStudentSubjects } from '../users.js';
+import { EMAIL_RE, GRADES, PLACES_TAKEN_SQL, USERNAME_RE, checkClass, checkStudentChoices, choicesFromBody, loadProfile, nameKey, setStudentSubjects, levelForGrade } from '../users.js';
 
 const router = Router();
 
@@ -87,7 +87,7 @@ router.get('/options', wrap(async (req, res) => {
        FROM classes c LEFT JOIN users t ON t.id = c.teacher_id ORDER BY c.grade NULLS LAST, c.name`,
   );
   res.json({
-    grades: GRADES, levels: { 9: 'igcse', 10: 'igcse', 11: 'alevel', 12: 'alevel' },
+    grades: GRADES, levels: Object.fromEntries(GRADES.map((g) => [g, levelForGrade(g)])),
     subjects: subjects.rows, teachers: teachers.rows, classes: classes.rows,
   });
 }));

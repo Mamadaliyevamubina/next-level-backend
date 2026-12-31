@@ -1,12 +1,12 @@
 import { query } from './db.js';
 import { passwordProblem } from './security.js';
 
-// Grades 9–10 take Cambridge IGCSE, grades 11–12 take AS & A Level.
+// Grade 9 takes Cambridge IGCSE, grades 10–12 take AS & A Level.
 export const GRADES = [9, 10, 11, 12];
 export const LEVEL_NAMES = { igcse: 'IGCSE', alevel: 'A Level' };
-export const levelForGrade = (grade) => (grade === 9 || grade === 10 ? 'igcse' : grade === 11 || grade === 12 ? 'alevel' : null);
+export const levelForGrade = (grade) => (grade === 9 ? 'igcse' : [10, 11, 12].includes(grade) ? 'alevel' : null);
 
-// Grades 9–10 may also take an A Level subject that is open to all grades, such as Business.
+// Grade 9 may also take an A Level subject that is open to all grades, such as Business.
 export const fitsGrade = (subject, grade) => subject.all_grades || subject.level === levelForGrade(Number(grade));
 
 // A student's subjects as one row: a JSON list plus comma-separated subject and teacher names.
