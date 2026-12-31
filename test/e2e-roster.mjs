@@ -33,6 +33,10 @@ const roster = {
   ],
 };
 const good = { roster, confirm: 'DELETE EVERYTHING', password: 'Boss-pass-77' };
+// The server loads new question files just after it starts: count only when that is done.
+const loaded = async () => (await db.query("SELECT 1 FROM content_files WHERE name = 'physics-alevel-paper2.json'")).rowCount > 0;
+for (let i = 0; i < 100 && !(await loaded()); i += 1) await new Promise((done) => { setTimeout(done, 200); });
+check('new question files are loaded', await loaded());
 const before = await n('users'); const questions = await n('questions'); const notes = await n('notes');
 let r;
 r = await call('POST', '/admin/roster', good); check('reset: needs a login', r.status === 401, r);

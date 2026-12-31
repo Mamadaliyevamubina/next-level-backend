@@ -44,9 +44,9 @@ is('missing unit, but the working shows it', losesMark(key, text('m = 0.75 / 9.8
 is('right answer loses nothing', losesMark(key, text('m = W / g', '0.077', 'kg')), false);
 
 // Every answer in the question bank is right when it is written as the mark scheme prints it
-const bank = JSON.parse(fs.readFileSync(new URL('../seed/physics-paper4.json', import.meta.url), 'utf8'));
+const items = ['physics-paper4', 'physics-alevel-paper2'].flatMap((f) => JSON.parse(fs.readFileSync(new URL(`../seed/${f}.json`, import.meta.url), 'utf8')).items);
 let n = 0;
-for (const q of bank.items.filter((x) => x.answer_key)) {
+for (const q of items.filter((x) => x.answer_key)) {
   const { boxes } = q.answer_key;
   boxes[0].accept.forEach((_, i) => {
     const values = boxes.map((b) => { const a = b.accept[Math.min(i, b.accept.length - 1)]; return { value: a.v ?? String((a.min + a.max) / 2), unit: a.u }; });

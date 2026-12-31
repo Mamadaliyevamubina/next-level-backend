@@ -1,6 +1,6 @@
-# Next Level backend · IGCSE 0478, 0620 and 0625, A Level 9618 and 9701
+# Next Level backend · IGCSE 0478, 0620 and 0625, A Level 9618, 9701 and 9702
 
-Express + PostgreSQL API for the Dombit International School past-paper practice site (Cambridge IGCSE Computer Science 0478, Chemistry 0620 and Physics 0625, and AS & A Level Computer Science 9618 and Chemistry 9701). The React website lives in the [Next-Level](https://github.com/Mamadaliyevamubina/Next-Level) repository.
+Express + PostgreSQL API for the Dombit International School past-paper practice site (Cambridge IGCSE Computer Science 0478, Chemistry 0620 and Physics 0625, and AS & A Level Computer Science 9618, Chemistry 9701 and Physics 9702). The React website lives in the [Next-Level](https://github.com/Mamadaliyevamubina/Next-Level) repository.
 
 **Students on the school list** log in with their full name and DIS number, and a 6-digit PIN they choose at the first login. A teacher or admin can reset a forgotten PIN. A super admin loads the list on the Admin page.
 
@@ -80,6 +80,8 @@ Nobody can change their own role or status through the admin API, so a super adm
 | `seed/chemistry-alevel-paper5.json` | A Level Chemistry 9701 Paper 5 – Planning, Analysis and Evaluation (paper number 45) | 551 |
 | `seed/physics-paper2.json` | IGCSE Physics 0625 Paper 2 – Multiple Choice, Extended (paper number 32) | 839 |
 | `seed/physics-paper4.json` | IGCSE Physics 0625 Paper 4 – Theory, Extended (paper number 34) | 857 |
+| `seed/physics-alevel-paper1.json` | A Level Physics 9702 Paper 1 – Multiple Choice (AS) (paper number 35) | 840 |
+| `seed/physics-alevel-paper2.json` | A Level Physics 9702 Paper 2 – AS Level Structured Questions (paper number 36) | 679 |
 | `seed/maths-paper2.json` | IGCSE Mathematics 0580 Paper 2 – Short questions, Extended (paper number 82) | 753 |
 | `seed/maths-paper4.json` | IGCSE Mathematics 0580 Paper 4 – Structured questions, Extended (paper number 84) | 989 |
 | `seed/business-paper1.json` | AS Level Business 9609 Paper 1 (paper number 61) | 452 |
@@ -195,7 +197,7 @@ In pgAdmin open **Servers → PostgreSQL 16 → Databases → next_level → Sch
 
 | Table | What it holds |
 |---|---|
-| `papers`, `chapters`, `exam_papers` | Paper titles, chapter names and each past paper sitting. IGCSE Computer Science papers are numbers 11 and 12 (subject 0478); IGCSE Chemistry papers are 21–26 (subject 0620); IGCSE Physics papers are 32 and 34 (subject 0625); IGCSE Mathematics papers are 82 and 84 (subject 0580); A Level Chemistry papers are 41–45 (subject 9701) |
+| `papers`, `chapters`, `exam_papers` | Paper titles, chapter names and each past paper sitting. IGCSE Computer Science papers are numbers 11 and 12 (subject 0478); IGCSE Chemistry papers are 21–26 (subject 0620); IGCSE Physics papers are 32 and 34 (subject 0625), A Level Physics papers 35 and 36 (subject 9702); IGCSE Mathematics papers are 82 and 84 (subject 0580); A Level Chemistry papers are 41–45 (subject 9701) |
 | `questions` | Every question with its mark scheme (`criteria` is JSON). IGCSE ids start with `ig-`; `figures` / `answer_figures` list the images |
 | `users` | Every account: `username` (login name), `role` (student/teacher/admin), `status` (pending/approved/rejected), `class_name`, `subject_id`, `teacher_id`, `settings` (JSON). Passwords are stored hashed, never as plain text |
 | `subjects`, `teacher_subjects` | Subjects, and which teacher teaches which subject |
