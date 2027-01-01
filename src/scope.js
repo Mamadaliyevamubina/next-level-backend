@@ -1,4 +1,5 @@
 import { query } from './db.js';
+import { PAPERS as GROUP_PAPERS } from './studyPlan.js';
 
 // Which papers an account can see:
 // students → the papers of their subjects, and IGCSE students (grade 9, or taking an IGCSE subject)
@@ -27,4 +28,13 @@ export async function visiblePapers(userId, role) {
   }
   const { rows } = await query(sql, params);
   return rows.map((r) => r.number);
+}
+
+// The papers an account can practise itself: also AS Physics for the members of the private study group
+// (routes/physicsGroup.js). Setting homework and reading the school's notes keep to visiblePapers.
+export async function practicePapers(userId, role) {
+  const papers = await visiblePapers(userId, role);
+  if (role === 'student' || GROUP_PAPERS.every((p) => papers.includes(p))) return papers;
+  const { rowCount } = await query('SELECT 1 FROM study_group_members WHERE user_id = $1', [userId]);
+  return rowCount ? [...new Set([...papers, ...GROUP_PAPERS])].sort((a, b) => a - b) : papers;
 }

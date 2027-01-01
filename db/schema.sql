@@ -641,3 +641,39 @@ CREATE TABLE IF NOT EXISTS profile_pictures (
   image      BYTEA NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- A private study group of teachers who prepare for an exam themselves (routes/physicsGroup.js). The plan, its notes and
+-- its flashcards are files (seed/study); here is who is in it and how far each member has got. item and card are keys
+-- from those files.
+CREATE TABLE IF NOT EXISTS study_group_members (
+  user_id   INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  lead      BOOLEAN NOT NULL DEFAULT false,      -- adds and removes members
+  last_read INTEGER NOT NULL DEFAULT 0,          -- the newest message this member has seen
+  joined_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS study_group_done (
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  item    TEXT NOT NULL,
+  part    TEXT NOT NULL,
+  done_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, item, part)
+);
+CREATE TABLE IF NOT EXISTS study_group_moves (
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  item    TEXT NOT NULL,
+  day     DATE NOT NULL,
+  PRIMARY KEY (user_id, item)
+);
+CREATE TABLE IF NOT EXISTS study_group_cards (
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  card    TEXT NOT NULL,
+  box     INTEGER NOT NULL DEFAULT 1,
+  due_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, card)
+);
+CREATE TABLE IF NOT EXISTS study_group_messages (
+  id         SERIAL PRIMARY KEY,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  body       TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);

@@ -1,0 +1,2601 @@
+{
+ "key": "as-physics",
+ "name": "AS Physics",
+ "code": "9702",
+ "papers": [
+  35,
+  36
+ ],
+ "first": "2027-01-04",
+ "chapters": [
+  {
+   "number": 1,
+   "name": "Physical quantities and units",
+   "playlist": "PLXli3LrRvG-YHKPtuEhZuAoi3Mh4QmkF_"
+  },
+  {
+   "number": 2,
+   "name": "Kinematics",
+   "playlist": "PLXli3LrRvG-YPjllMBNfAfo79PtrTjIKl"
+  },
+  {
+   "number": 3,
+   "name": "Dynamics",
+   "playlist": "PLXli3LrRvG-aAgPwRwpfGfgMuYbsAa5AD"
+  },
+  {
+   "number": 4,
+   "name": "Forces, density and pressure",
+   "playlist": "PLXli3LrRvG-bhzpbKZWpy6cr680KZ9FZg"
+  },
+  {
+   "number": 5,
+   "name": "Work, energy and power",
+   "playlist": "PLXli3LrRvG-a6KDFHmOUtZ0iDzVz7FIDE"
+  },
+  {
+   "number": 6,
+   "name": "Deformation of solids",
+   "playlist": "PLXli3LrRvG-aZKR5w-V8AcSMkyNamwIj1"
+  },
+  {
+   "number": 7,
+   "name": "Waves",
+   "playlist": "PLXli3LrRvG-ZBAwUxzhBAEsw346ViDsfD"
+  },
+  {
+   "number": 8,
+   "name": "Superposition",
+   "playlist": "PLXli3LrRvG-bYG-ARTDYkBpOmYLcTBQde"
+  },
+  {
+   "number": 9,
+   "name": "Electricity",
+   "playlist": "PLXli3LrRvG-bxFF2cAZgxN1eAG8PR18dt"
+  },
+  {
+   "number": 10,
+   "name": "D.C. circuits",
+   "playlist": "PLXli3LrRvG-b0VSVbZLHrvU3HOULS6ujE"
+  },
+  {
+   "number": 11,
+   "name": "Particle physics",
+   "playlist": "PLXli3LrRvG-babB6k04nVvzl3Xo2CqgYo"
+  }
+ ],
+ "days": [
+  {
+   "n": 1,
+   "date": "2027-01-04",
+   "chapter": 1,
+   "title": "Physical quantities and estimates",
+   "aim": "Magnitude and unit, sensible estimates",
+   "videos": [
+    [
+     "mSHi8v4Ides",
+     "Base SI Units and Prefixes",
+     "25:21"
+    ]
+   ],
+   "questions": [
+    "ap-m23-12-1",
+    "ap-s23-11-2",
+    "ap-s23-12-1",
+    "ap-s24-13-1",
+    "ap-w23-11-1",
+    "ap-w23-11-2",
+    "ap-w23-12-1",
+    "ap-w23-12-2",
+    "ap-w23-13-2",
+    "ap-w24-11-4",
+    "ap-w24-12-1",
+    "ap-w24-12-2",
+    "ap-w24-13-1",
+    "ap-w24-13-2",
+    "ap-m24-22-1a",
+    "ap-s24-22-1a",
+    "ap-w23-21-1bi",
+    "ap-w24-21-1a",
+    "ap-w24-21-1bi"
+   ]
+  },
+  {
+   "n": 2,
+   "date": "2027-01-05",
+   "chapter": 1,
+   "title": "SI units and checking equations",
+   "aim": "Base units, prefixes, homogeneity",
+   "videos": [
+    [
+     "FVLDshzPj1s",
+     "Derived Units",
+     "14:57"
+    ],
+    [
+     "0CwLeg_C3kQ",
+     "Homogeneous Equations",
+     "24:09"
+    ]
+   ],
+   "questions": [
+    "ap-m23-12-2",
+    "ap-m24-12-1",
+    "ap-m24-12-3",
+    "ap-s23-11-1",
+    "ap-s23-12-2",
+    "ap-s23-13-1",
+    "ap-s23-13-2",
+    "ap-s24-11-1",
+    "ap-s24-11-2",
+    "ap-w24-11-1",
+    "ap-w24-13-3",
+    "ap-m23-22-1a",
+    "ap-m24-22-1b",
+    "ap-s23-21-1aii",
+    "ap-s23-22-1aii",
+    "ap-s23-22-1b",
+    "ap-s24-21-1a",
+    "ap-s24-21-1d",
+    "ap-s24-23-1a",
+    "ap-w24-22-1bi"
+   ]
+  },
+  {
+   "n": 3,
+   "date": "2027-01-06",
+   "chapter": 1,
+   "title": "Errors and uncertainties",
+   "aim": "Systematic and random errors, precision, adding uncertainties",
+   "videos": [
+    [
+     "HuT3IXXML08",
+     "Systematic and Random Errors",
+     "30:13"
+    ],
+    [
+     "t6_w8plWpIg",
+     "Uncertainty Identities",
+     "19:37"
+    ],
+    [
+     "80ghe4bPrYc",
+     "Precision vs Accuracy (and Calibration Curves)",
+     "28:28"
+    ]
+   ],
+   "questions": [
+    "ap-m23-12-3",
+    "ap-s23-11-3",
+    "ap-s23-12-3",
+    "ap-s23-13-3",
+    "ap-s24-11-6",
+    "ap-s24-12-2",
+    "ap-s24-13-2",
+    "ap-s24-13-3",
+    "ap-w23-12-3",
+    "ap-w23-13-3",
+    "ap-w24-11-3",
+    "ap-w24-12-3",
+    "ap-m23-22-1cii",
+    "ap-m23-22-1ciii",
+    "ap-s23-22-1c",
+    "ap-s23-23-1c",
+    "ap-s24-22-1bii",
+    "ap-w23-21-1bii",
+    "ap-w23-23-1bi",
+    "ap-w23-23-1biii",
+    "ap-w24-21-1bii",
+    "ap-w24-21-1c"
+   ]
+  },
+  {
+   "n": 4,
+   "date": "2027-01-07",
+   "chapter": 1,
+   "title": "Scalars and vectors",
+   "aim": "Adding vectors, splitting into components",
+   "videos": [
+    [
+     "qMXa06iJFuo",
+     "Vector Basics Intro",
+     "18:47"
+    ],
+    [
+     "kQbCgSVHonM",
+     "Resolving Vector Components Method",
+     "18:26"
+    ]
+   ],
+   "questions": [
+    "ap-s23-13-4",
+    "ap-s24-11-5",
+    "ap-s24-12-1",
+    "ap-s24-13-4",
+    "ap-w24-11-2",
+    "ap-w23-21-1a",
+    "ap-w23-23-1a",
+    "ap-w24-22-1a"
+   ]
+  },
+  {
+   "n": 5,
+   "date": "2027-01-11",
+   "chapter": 2,
+   "title": "Motion graphs",
+   "aim": "Gradients and areas of motion graphs",
+   "videos": [
+    [
+     "NEkR2RZbnOA",
+     "Definitions of Displacement, Velocity, and Acceleration",
+     "16:07"
+    ],
+    [
+     "_2KTi1Ir7A8",
+     "Graph Gradients and Areas",
+     "26:22"
+    ],
+    [
+     "AGLAgs9gv-4",
+     "Ex: ON13 P23 Q3 Decelerating Car Graph",
+     "19:30"
+    ]
+   ],
+   "questions": [
+    "ap-m23-12-6",
+    "ap-m23-12-9",
+    "ap-s23-12-6",
+    "ap-s23-13-6",
+    "ap-s24-12-4",
+    "ap-s24-13-5",
+    "ap-s24-13-8",
+    "ap-w23-11-5",
+    "ap-w23-13-5",
+    "ap-w24-12-4",
+    "ap-s23-22-3bi",
+    "ap-s23-22-3bii",
+    "ap-s24-22-2ci",
+    "ap-w23-21-3a",
+    "ap-w23-21-3bi",
+    "ap-w23-21-3bii",
+    "ap-w23-21-3c",
+    "ap-w23-22-1ci",
+    "ap-w23-22-1cii",
+    "ap-w23-22-1ciii",
+    "ap-w24-21-2c"
+   ]
+  },
+  {
+   "n": 6,
+   "date": "2027-01-12",
+   "chapter": 2,
+   "title": "Equations of motion (1 of 2)",
+   "aim": "Deriving and using the four equations",
+   "videos": [
+    [
+     "DrvNWStpqBo",
+     "Derivation of STUVA Equations",
+     "13:17"
+    ],
+    [
+     "6lVj5hM6iwA",
+     "Ex1 MJ15 P12 Q9 Sprinter",
+     "6:12"
+    ]
+   ],
+   "questions": [
+    "ap-m24-12-2",
+    "ap-m24-12-7",
+    "ap-m24-12-18",
+    "ap-s23-11-7",
+    "ap-s23-13-5",
+    "ap-s24-11-3",
+    "ap-s24-11-8",
+    "ap-s24-12-6",
+    "ap-w23-12-5",
+    "ap-w24-11-6",
+    "ap-w24-13-7",
+    "ap-m23-22-1b",
+    "ap-m23-22-1ci",
+    "ap-s23-23-3bii",
+    "ap-s24-23-2a",
+    "ap-s24-23-2bi",
+    "ap-s24-23-2bii",
+    "ap-s24-23-2biii",
+    "ap-s24-23-2biv",
+    "ap-s24-23-2bv",
+    "ap-w24-22-2c"
+   ]
+  },
+  {
+   "n": 7,
+   "date": "2027-01-13",
+   "chapter": 2,
+   "title": "Equations of motion (2 of 2)",
+   "aim": "Deriving and using the four equations",
+   "videos": [
+    [
+     "aYa_pGhYL3U",
+     "Ex2 FM17 P12 Q6 Aircraft takeoff",
+     "11:03"
+    ],
+    [
+     "K3V9fVByyqs",
+     "Ex4 ON17 P21 Q2 Two Cars P and Q",
+     "23:19"
+    ]
+   ],
+   "questions": [
+    "ap-m24-12-4",
+    "ap-m24-12-9",
+    "ap-s23-11-5",
+    "ap-s23-12-5",
+    "ap-s23-13-7",
+    "ap-s24-11-4",
+    "ap-s24-11-9",
+    "ap-w23-11-4",
+    "ap-w23-13-4",
+    "ap-w24-13-6",
+    "ap-m24-22-2a",
+    "ap-m24-22-2b",
+    "ap-s23-22-2ciii",
+    "ap-s24-21-2a",
+    "ap-s24-21-2biii",
+    "ap-w23-22-1a",
+    "ap-w23-22-1b",
+    "ap-w24-23-1a",
+    "ap-w24-23-1bii",
+    "ap-w24-23-1biv"
+   ]
+  },
+  {
+   "n": 8,
+   "date": "2027-01-14",
+   "chapter": 2,
+   "title": "Free fall",
+   "aim": "Measuring g, motion without air resistance",
+   "videos": [
+    [
+     "hguTIpdXMm0",
+     "Freefall Drop in One Direction (1D)",
+     "18:41"
+    ],
+    [
+     "K5SLJZ-SyjI",
+     "Freefall in Two Directions (1D)",
+     "26:00"
+    ],
+    [
+     "KxrptC2xDX0",
+     "Rebound with Freefall (1D)",
+     "18:37"
+    ]
+   ],
+   "questions": [
+    "ap-m24-12-6",
+    "ap-s24-12-5",
+    "ap-w23-11-3",
+    "ap-w23-13-6",
+    "ap-w24-11-13",
+    "ap-w24-12-5",
+    "ap-w24-13-8",
+    "ap-s23-23-1a",
+    "ap-s23-23-1b",
+    "ap-s24-22-2ai",
+    "ap-s24-22-2aii",
+    "ap-s24-22-2b",
+    "ap-s24-22-2cii",
+    "ap-w24-23-1bi"
+   ]
+  },
+  {
+   "n": 9,
+   "date": "2027-01-18",
+   "chapter": 2,
+   "title": "Projectiles",
+   "aim": "Two directions at right angles",
+   "videos": [
+    [
+     "eXYYG8pds50",
+     "Projectile Motion (2D) Components",
+     "16:47"
+    ],
+    [
+     "5K8HMj4Fjes",
+     "Ex3 MJ17 P22 Q2 Ball Off Table",
+     "19:00"
+    ]
+   ],
+   "questions": [
+    "ap-m23-12-5",
+    "ap-m24-12-5",
+    "ap-s23-11-6",
+    "ap-s24-11-7",
+    "ap-w23-11-6",
+    "ap-w23-12-6",
+    "ap-w24-11-5",
+    "ap-w24-12-6",
+    "ap-w24-13-4",
+    "ap-m24-22-2ciii",
+    "ap-s23-22-2civ",
+    "ap-s24-21-2bi",
+    "ap-s24-21-2bii",
+    "ap-w23-23-2ai",
+    "ap-w23-23-2aii",
+    "ap-w23-23-2aiii",
+    "ap-w23-23-2b",
+    "ap-w24-23-1biii"
+   ]
+  },
+  {
+   "n": 10,
+   "date": "2027-01-19",
+   "chapter": 3,
+   "title": "Mass, weight and Newton’s laws",
+   "aim": "F = ma, the three laws, weight",
+   "videos": [
+    [
+     "EqxmLTWF8B4",
+     "Newton's 1st Law: Inertia and Momentum",
+     "15:23"
+    ],
+    [
+     "l9RCOqiwxm0",
+     "Newton's 2nd Law (Case 1 F=ma)",
+     "31:19"
+    ],
+    [
+     "CSgwl7PvI6M",
+     "Newton's 3rd Law of Motion",
+     "23:24"
+    ]
+   ],
+   "questions": [
+    "ap-m23-12-8",
+    "ap-m24-12-11",
+    "ap-s23-11-8",
+    "ap-s23-12-4",
+    "ap-s23-12-12",
+    "ap-s23-13-8",
+    "ap-s23-13-12",
+    "ap-s24-12-10",
+    "ap-s24-13-7",
+    "ap-w23-11-7",
+    "ap-w23-11-12",
+    "ap-w23-11-14",
+    "ap-w23-13-7",
+    "ap-w23-13-8",
+    "ap-w24-11-8",
+    "ap-w24-11-10",
+    "ap-w24-11-11",
+    "ap-w24-11-14",
+    "ap-s24-21-3c",
+    "ap-s24-22-4cii",
+    "ap-w23-23-3a",
+    "ap-w23-23-3cii",
+    "ap-w24-22-2b",
+    "ap-w24-22-2di"
+   ]
+  },
+  {
+   "n": 11,
+   "date": "2027-01-20",
+   "chapter": 3,
+   "title": "Drag and terminal velocity",
+   "aim": "Motion with air resistance",
+   "videos": [
+    [
+     "eYuvWQ-O_eM",
+     "Air Resistance and Drag Force",
+     "7:08"
+    ],
+    [
+     "FCAgJX2d1Bc",
+     "Terminal Velocity Graphs of Falling Object",
+     "32:57"
+    ]
+   ],
+   "questions": [
+    "ap-m24-12-10",
+    "ap-s23-11-9",
+    "ap-s23-12-9",
+    "ap-s24-12-3",
+    "ap-w23-11-9",
+    "ap-w23-12-4",
+    "ap-w23-12-7",
+    "ap-w23-12-9",
+    "ap-w23-13-9",
+    "ap-w24-11-9",
+    "ap-w24-12-8",
+    "ap-w24-13-12",
+    "ap-m24-22-2ci",
+    "ap-s23-22-3ai",
+    "ap-s24-21-1b",
+    "ap-s24-21-1c",
+    "ap-s24-23-1b",
+    "ap-s24-23-1c",
+    "ap-s24-23-1dii",
+    "ap-w24-22-1biii"
+   ]
+  },
+  {
+   "n": 12,
+   "date": "2027-01-21",
+   "chapter": 3,
+   "title": "Momentum and collisions (1 of 4)",
+   "aim": "Conservation in one and two dimensions, elastic and inelastic",
+   "videos": [
+    [
+     "tp-YrxfvPA0",
+     "Conservation of Momentum from N3",
+     "31:32"
+    ],
+    [
+     "S5A93l4CSqE",
+     "Ex3 MJ18 P12 Q9 KE after Collision",
+     "10:07"
+    ]
+   ],
+   "questions": [
+    "ap-m23-12-4",
+    "ap-m24-12-15",
+    "ap-s23-13-10",
+    "ap-s24-12-7",
+    "ap-s24-13-9",
+    "ap-w23-12-10",
+    "ap-w24-12-7",
+    "ap-w24-13-10",
+    "ap-s23-22-3aii",
+    "ap-s23-22-3c",
+    "ap-w24-23-2a",
+    "ap-w24-23-2bi",
+    "ap-w24-23-2bii",
+    "ap-w24-23-2ci",
+    "ap-w24-23-2cii"
+   ]
+  },
+  {
+   "n": 13,
+   "date": "2027-01-25",
+   "chapter": 3,
+   "title": "Momentum and collisions (2 of 4)",
+   "aim": "Conservation in one and two dimensions, elastic and inelastic",
+   "videos": [
+    [
+     "_f-itwoYJH8",
+     "Elastic and Inelastic Collision Types",
+     "15:29"
+    ],
+    [
+     "mr9I6iaeq7Q",
+     "Ex2 ON20 P12 Q10 Possible Speeds in Collision",
+     "3:30"
+    ],
+    [
+     "LiuNfAT7K30",
+     "Ex3 MJ09 P2 Q2 Ball Collision Graph",
+     "26:19"
+    ]
+   ],
+   "questions": [
+    "ap-m23-12-7",
+    "ap-s23-11-10",
+    "ap-s24-11-10",
+    "ap-s24-12-8",
+    "ap-w23-11-8",
+    "ap-w23-13-10",
+    "ap-w24-12-9",
+    "ap-w24-13-11",
+    "ap-m23-22-4a",
+    "ap-m23-22-4b",
+    "ap-m23-22-4c",
+    "ap-w23-22-4ai",
+    "ap-w23-22-4aii",
+    "ap-w23-22-4aiii",
+    "ap-w23-22-4b",
+    "ap-w23-23-3ci"
+   ]
+  },
+  {
+   "n": 14,
+   "date": "2027-01-26",
+   "chapter": 3,
+   "title": "Momentum and collisions (3 of 4)",
+   "aim": "Conservation in one and two dimensions, elastic and inelastic",
+   "videos": [
+    [
+     "ALXGgyJqwv0",
+     "Impulsive Force and Impulse Graphs",
+     "32:15"
+    ],
+    [
+     "fOdpeMQlVh4",
+     "Newton's 2nd [Case 2 F=(dm/dt)v]",
+     "19:52"
+    ]
+   ],
+   "questions": [
+    "ap-m23-12-10",
+    "ap-s23-12-7",
+    "ap-s24-11-12",
+    "ap-s24-12-9",
+    "ap-w23-11-10",
+    "ap-w24-11-7",
+    "ap-w24-12-10",
+    "ap-s23-21-3a",
+    "ap-s23-21-3bi",
+    "ap-s23-21-3bii",
+    "ap-s23-21-3c",
+    "ap-w24-21-2a",
+    "ap-w24-21-2bi",
+    "ap-w24-21-2biii",
+    "ap-w24-21-2biv",
+    "ap-w24-22-2a"
+   ]
+  },
+  {
+   "n": 15,
+   "date": "2027-01-27",
+   "chapter": 3,
+   "title": "Momentum and collisions (4 of 4)",
+   "aim": "Conservation in one and two dimensions, elastic and inelastic",
+   "videos": [
+    [
+     "d-pHDLXQgWw",
+     "Collisions in 2D",
+     "18:17"
+    ],
+    [
+     "GWrjJMrz6Uo",
+     "Ex1 MJ18 P22 Q2 Firework Explosion Fragments",
+     "12:11"
+    ]
+   ],
+   "questions": [
+    "ap-m24-12-8",
+    "ap-s23-12-10",
+    "ap-s24-11-13",
+    "ap-s24-13-6",
+    "ap-w23-12-8",
+    "ap-w24-11-12",
+    "ap-w24-13-9",
+    "ap-s23-23-3a",
+    "ap-s23-23-3bi",
+    "ap-s24-21-3a",
+    "ap-s24-21-3b",
+    "ap-w24-22-6ci"
+   ]
+  },
+  {
+   "n": 16,
+   "date": "2027-01-28",
+   "chapter": 4,
+   "title": "Moments and couples (1 of 2)",
+   "aim": "Centre of gravity, torque of a couple",
+   "videos": [
+    [
+     "GymMFZ7giLQ",
+     "Moment of Forces",
+     "21:31"
+    ],
+    [
+     "GsPxi0eWltc",
+     "Centre of Gravity",
+     "11:29"
+    ]
+   ],
+   "questions": [
+    "ap-m23-12-11",
+    "ap-m24-12-13",
+    "ap-m24-12-17",
+    "ap-s23-11-12",
+    "ap-s23-13-11",
+    "ap-s24-12-11",
+    "ap-s24-13-10",
+    "ap-w23-11-13",
+    "ap-w23-12-12",
+    "ap-w23-13-12",
+    "ap-w24-11-17",
+    "ap-w24-13-13",
+    "ap-s23-21-2ai",
+    "ap-s23-21-2aii",
+    "ap-s23-21-2aiii",
+    "ap-s23-21-2b",
+    "ap-s23-21-2ci",
+    "ap-s23-21-2cii",
+    "ap-s23-21-2ciii",
+    "ap-s23-21-2civ",
+    "ap-s23-22-2bi",
+    "ap-s23-22-2bii"
+   ]
+  },
+  {
+   "n": 17,
+   "date": "2027-02-01",
+   "chapter": 4,
+   "title": "Moments and couples (2 of 2)",
+   "aim": "Centre of gravity, torque of a couple",
+   "videos": [
+    [
+     "O3nDcZxPmbY",
+     "Torque of a Couple",
+     "6:40"
+    ],
+    [
+     "Qv-8fngDUt0",
+     "Ex1 FM18 P12 Q11 Resultant Torque vs Force of couple",
+     "5:39"
+    ],
+    [
+     "bK9ppPS3gyk",
+     "Ex1 MJ16 P11 Q14 Trailer and Cab Contact Force",
+     "5:27"
+    ]
+   ],
+   "questions": [
+    "ap-m23-12-15",
+    "ap-m24-12-14",
+    "ap-s23-11-11",
+    "ap-s23-12-11",
+    "ap-s24-11-15",
+    "ap-s24-12-12",
+    "ap-w23-11-11",
+    "ap-w23-12-11",
+    "ap-w23-13-11",
+    "ap-w24-11-16",
+    "ap-w24-12-13",
+    "ap-w24-13-14",
+    "ap-m23-22-3a",
+    "ap-m23-22-3b",
+    "ap-m23-22-3c",
+    "ap-m23-22-3d",
+    "ap-m23-22-3e",
+    "ap-w24-22-3b",
+    "ap-w24-22-3ci",
+    "ap-w24-22-3cii",
+    "ap-w24-23-3a"
+   ]
+  },
+  {
+   "n": 18,
+   "date": "2027-02-02",
+   "chapter": 4,
+   "title": "Equilibrium and density",
+   "aim": "Vector triangles, principle of moments, density",
+   "videos": [
+    [
+     "UWwKeU7YN-k",
+     "Conditions for Equilibrium",
+     "4:58"
+    ],
+    [
+     "Rm2e6qy49qM",
+     "Vector Diagrams of Equilibrium",
+     "11:32"
+    ],
+    [
+     "dffccj7R0FE",
+     "Density and Composite Mixture (MJ16 P12 Q13)",
+     "12:15"
+    ]
+   ],
+   "questions": [
+    "ap-m23-12-12",
+    "ap-s23-11-4",
+    "ap-s23-11-13",
+    "ap-s23-12-13",
+    "ap-s23-13-13",
+    "ap-s24-11-14",
+    "ap-s24-12-13",
+    "ap-s24-13-11",
+    "ap-s24-13-12",
+    "ap-s24-13-13",
+    "ap-w23-12-13",
+    "ap-w23-13-13",
+    "ap-w24-12-11",
+    "ap-w24-12-12",
+    "ap-w24-13-16",
+    "ap-s23-21-4d",
+    "ap-s23-22-2a",
+    "ap-s23-23-2a",
+    "ap-w23-22-2a",
+    "ap-w23-23-1bii",
+    "ap-w24-23-3bii",
+    "ap-w24-23-3c"
+   ]
+  },
+  {
+   "n": 19,
+   "date": "2027-02-03",
+   "chapter": 4,
+   "title": "Pressure in fluids and upthrust (1 of 2)",
+   "aim": "Δp = ρgΔh, Archimedes",
+   "videos": [
+    [
+     "WWD7T9SWC6Y",
+     "Pressure as Force per unit Area",
+     "8:14"
+    ],
+    [
+     "jlIdhkxDgNM",
+     "Fluid Pressure Equation and Graphs",
+     "17:45"
+    ]
+   ],
+   "questions": [
+    "ap-m23-12-13",
+    "ap-m24-12-12",
+    "ap-s23-11-15",
+    "ap-s23-12-14",
+    "ap-s23-13-14",
+    "ap-s24-13-14",
+    "ap-w23-13-14",
+    "ap-w24-12-14",
+    "ap-w23-21-2ai",
+    "ap-w23-21-2aii",
+    "ap-w23-21-2aiii",
+    "ap-w23-21-2b",
+    "ap-w23-22-2bi",
+    "ap-w23-22-2bii",
+    "ap-w23-22-2c",
+    "ap-w24-22-1bii",
+    "ap-w24-23-3bi"
+   ]
+  },
+  {
+   "n": 20,
+   "date": "2027-02-04",
+   "chapter": 4,
+   "title": "Pressure in fluids and upthrust (2 of 2)",
+   "aim": "Δp = ρgΔh, Archimedes",
+   "videos": [
+    [
+     "v8nuUiEWmag",
+     "Upthrust Buoyant Force (Archimedes Principle)",
+     "18:47"
+    ],
+    [
+     "2T2hfEYhzg4",
+     "Ex2 MJ17 P12 Q10 Tension on Submerged Cylinder",
+     "12:06"
+    ]
+   ],
+   "questions": [
+    "ap-m23-12-14",
+    "ap-s23-11-14",
+    "ap-s23-12-8",
+    "ap-s23-13-9",
+    "ap-s24-11-11",
+    "ap-w23-12-14",
+    "ap-w24-11-15",
+    "ap-w24-13-5",
+    "ap-m24-22-2cii",
+    "ap-s23-21-4a",
+    "ap-s23-21-4b",
+    "ap-s23-21-4c",
+    "ap-s23-22-1ai",
+    "ap-s23-23-2bi",
+    "ap-s23-23-2bii",
+    "ap-s24-23-1di",
+    "ap-w23-23-3bi",
+    "ap-w23-23-3bii"
+   ]
+  },
+  {
+   "n": 21,
+   "date": "2027-02-08",
+   "chapter": 5,
+   "title": "Work and conservation of energy",
+   "aim": "Work = force × displacement in its direction",
+   "videos": [
+    [
+     "n67yjpEAz1E",
+     "Work Done is Change in Energy",
+     "11:15"
+    ],
+    [
+     "BPZ4CexyRjw",
+     "Ex3 MJ20 P11 Q17 Work Done Against Weight and Friction on Inclined Plane",
+     "3:04"
+    ]
+   ],
+   "questions": [
+    "ap-m23-12-17",
+    "ap-s23-11-16",
+    "ap-s23-12-17",
+    "ap-s23-13-15",
+    "ap-s24-11-17",
+    "ap-s24-13-18",
+    "ap-w23-11-15",
+    "ap-w24-11-18",
+    "ap-w24-12-17",
+    "ap-w24-12-18",
+    "ap-w24-13-15",
+    "ap-w24-13-19",
+    "ap-w24-21-3a"
+   ]
+  },
+  {
+   "n": 22,
+   "date": "2027-02-09",
+   "chapter": 5,
+   "title": "Kinetic and potential energy (1 of 2)",
+   "aim": "Deriving and using both formulas",
+   "videos": [
+    [
+     "1db_ri7UGjE",
+     "Gravitational Potential Energy W=mgh",
+     "13:35"
+    ],
+    [
+     "QgdGLWoNtiY",
+     "Kinetic Energy",
+     "12:45"
+    ]
+   ],
+   "questions": [
+    "ap-m24-12-20",
+    "ap-s23-13-17",
+    "ap-s24-12-16",
+    "ap-s24-13-17",
+    "ap-w23-13-15",
+    "ap-w23-13-20",
+    "ap-w24-13-20",
+    "ap-s23-22-2ci",
+    "ap-s23-22-2cii",
+    "ap-w24-21-2bii",
+    "ap-w24-22-2dii",
+    "ap-w24-22-6cii"
+   ]
+  },
+  {
+   "n": 23,
+   "date": "2027-02-10",
+   "chapter": 5,
+   "title": "Kinetic and potential energy (2 of 2)",
+   "aim": "Deriving and using both formulas",
+   "videos": [
+    [
+     "WS2DwB_XrIE",
+     "Ex3 MJ19 P23 Q2 Projectile Energy",
+     "12:21"
+    ],
+    [
+     "4rQJT0iwQmY",
+     "Ex5 MJ19 P12 Q18 Bungee Jumper Graph",
+     "6:50"
+    ]
+   ],
+   "questions": [
+    "ap-s23-11-17",
+    "ap-s24-11-20",
+    "ap-s24-12-17",
+    "ap-w23-11-17",
+    "ap-w23-13-17",
+    "ap-w24-13-17",
+    "ap-s23-23-3ci",
+    "ap-s23-23-3cii",
+    "ap-s24-22-4bi",
+    "ap-w23-23-3ciii",
+    "ap-w24-21-3b"
+   ]
+  },
+  {
+   "n": 24,
+   "date": "2027-02-11",
+   "chapter": 5,
+   "title": "Power and efficiency",
+   "aim": "P = W/t, P = Fv, efficiency",
+   "videos": [
+    [
+     "E6Y_s8j2Vic",
+     "Power as Rate of Work Done",
+     "8:00"
+    ],
+    [
+     "VrgbCbUFqaQ",
+     "Efficiency and Energy Loss",
+     "8:20"
+    ],
+    [
+     "01GOJogs-EM",
+     "Ex4 MJ15 P23 Q3 Car Power",
+     "11:05"
+    ]
+   ],
+   "questions": [
+    "ap-m23-12-16",
+    "ap-m24-12-16",
+    "ap-m24-12-19",
+    "ap-s23-12-15",
+    "ap-s23-12-16",
+    "ap-s23-13-16",
+    "ap-s24-11-18",
+    "ap-s24-12-14",
+    "ap-s24-12-15",
+    "ap-s24-13-15",
+    "ap-s24-13-16",
+    "ap-w23-11-16",
+    "ap-w23-12-15",
+    "ap-w23-12-16",
+    "ap-w23-12-17",
+    "ap-w23-13-16",
+    "ap-w24-12-15",
+    "ap-w24-12-16",
+    "ap-w24-13-18",
+    "ap-s23-21-1ai",
+    "ap-s24-22-1biii",
+    "ap-s24-22-1biv",
+    "ap-w24-21-3ci",
+    "ap-w24-21-3cii",
+    "ap-w24-21-3ciii",
+    "ap-w24-21-3civ"
+   ]
+  },
+  {
+   "n": 25,
+   "date": "2027-02-15",
+   "chapter": 6,
+   "title": "Springs and Hooke’s law",
+   "aim": "Load, extension, spring constant",
+   "videos": [
+    [
+     "iR7pj7n7ZYw",
+     "Spring Arrangements and Composite Rods",
+     "12:43"
+    ],
+    [
+     "l3Do5Miv5oI",
+     "Ex1 FM19 P12 Q20 Springs Extension in Series",
+     "2:31"
+    ]
+   ],
+   "questions": [
+    "ap-m24-12-23",
+    "ap-s23-11-18",
+    "ap-s23-11-19",
+    "ap-s23-12-18",
+    "ap-s23-13-19",
+    "ap-s24-11-16",
+    "ap-s24-11-21",
+    "ap-s24-12-19",
+    "ap-s24-12-20",
+    "ap-w23-12-18",
+    "ap-w24-11-19",
+    "ap-w24-12-22",
+    "ap-w24-13-21",
+    "ap-s23-22-4a",
+    "ap-s23-22-4b",
+    "ap-s23-23-6bi",
+    "ap-s24-22-4ci",
+    "ap-s24-23-3a",
+    "ap-s24-23-3d"
+   ]
+  },
+  {
+   "n": 26,
+   "date": "2027-02-16",
+   "chapter": 6,
+   "title": "Stress, strain and the Young modulus (1 of 2)",
+   "aim": "Definitions and the wire experiment",
+   "videos": [
+    [
+     "nETFbhzGX1Q",
+     "Stress, Strain, Young Modulus and Graphs",
+     "15:21"
+    ],
+    [
+     "FymIBLEU_ts",
+     "BONUS: Young Modulus Experiments",
+     "13:14"
+    ]
+   ],
+   "questions": [
+    "ap-m23-12-18",
+    "ap-s24-11-22",
+    "ap-s24-13-19",
+    "ap-w23-13-18",
+    "ap-w24-12-19",
+    "ap-w24-12-21",
+    "ap-m23-22-2ai",
+    "ap-m23-22-2aii",
+    "ap-m23-22-2b",
+    "ap-m23-22-2c",
+    "ap-m23-22-2d",
+    "ap-m24-22-3ai",
+    "ap-m24-22-3b",
+    "ap-s24-22-3d",
+    "ap-w23-21-2ci",
+    "ap-w23-21-2ciii",
+    "ap-w24-21-4a",
+    "ap-w24-21-4c"
+   ]
+  },
+  {
+   "n": 27,
+   "date": "2027-02-17",
+   "chapter": 6,
+   "title": "Stress, strain and the Young modulus (2 of 2)",
+   "aim": "Definitions and the wire experiment",
+   "videos": [
+    [
+     "54SqYnl-Mws",
+     "Ex3 MJ20 P12 Q18 Stretched String Hanging Mass",
+     "8:06"
+    ],
+    [
+     "OBsyza1XXlU",
+     "Ex4 MJ15 P12 Q23 Tube Wall Thickness Stress",
+     "6:24"
+    ],
+    [
+     "PHzS0BQrT7g",
+     "Ex5 MJ18 P23 Q4 Rod Extension Graph",
+     "13:02"
+    ]
+   ],
+   "questions": [
+    "ap-s23-13-18",
+    "ap-s24-11-23",
+    "ap-w23-11-18",
+    "ap-w24-11-20",
+    "ap-w24-12-20",
+    "ap-w24-13-22",
+    "ap-s23-23-6a",
+    "ap-s23-23-6bii",
+    "ap-s24-21-4a",
+    "ap-s24-21-4bi",
+    "ap-s24-21-4bii",
+    "ap-s24-21-4c",
+    "ap-s24-23-3cii",
+    "ap-w24-22-3ai",
+    "ap-w24-22-3ciii",
+    "ap-w24-23-4ai",
+    "ap-w24-23-4aii",
+    "ap-w24-23-4bi",
+    "ap-w24-23-4bii"
+   ]
+  },
+  {
+   "n": 28,
+   "date": "2027-02-18",
+   "chapter": 6,
+   "title": "Elastic and plastic behaviour (1 of 2)",
+   "aim": "Energy from the area under the graph",
+   "videos": [
+    [
+     "xlO3gfUBaG4",
+     "Graphs of Stress-Strain and Force-Extension",
+     "22:56"
+    ],
+    [
+     "zuXJGwiEEQc",
+     "Ex1 ON18 P12 Q20 Values at Elastic Limit",
+     "4:17"
+    ]
+   ],
+   "questions": [
+    "ap-m23-12-19",
+    "ap-m24-12-22",
+    "ap-s24-12-18",
+    "ap-s24-13-21",
+    "ap-w23-12-19",
+    "ap-w24-11-21",
+    "ap-w24-11-23",
+    "ap-m24-22-3aii",
+    "ap-s23-22-4c",
+    "ap-s24-22-4a",
+    "ap-s24-22-4bii",
+    "ap-w23-22-3a",
+    "ap-w23-22-3b",
+    "ap-w23-22-3ci",
+    "ap-w23-22-3cii",
+    "ap-w23-22-3d",
+    "ap-w24-22-3aii"
+   ]
+  },
+  {
+   "n": 29,
+   "date": "2027-02-22",
+   "chapter": 6,
+   "title": "Elastic and plastic behaviour (2 of 2)",
+   "aim": "Energy from the area under the graph",
+   "videos": [
+    [
+     "CzOdh7KBR8U",
+     "Elastic Potential (Strain) Energy",
+     "8:10"
+    ],
+    [
+     "WtKY7enKdus",
+     "Ex1 FM21 P12 Q20 Area under Force-extension Graph",
+     "8:16"
+    ],
+    [
+     "RHRxUYCAMu8",
+     "Ex2 ON15 P22 Q3 Compressing Spring",
+     "14:21"
+    ]
+   ],
+   "questions": [
+    "ap-m24-12-21",
+    "ap-s23-12-19",
+    "ap-s24-13-20",
+    "ap-w23-11-19",
+    "ap-w23-13-19",
+    "ap-w24-11-22",
+    "ap-w24-13-23",
+    "ap-s24-23-3bi",
+    "ap-s24-23-3bii",
+    "ap-s24-23-3ci",
+    "ap-s24-23-3e",
+    "ap-w23-21-2cii",
+    "ap-w23-23-4ai",
+    "ap-w23-23-4aii",
+    "ap-w23-23-4bi",
+    "ap-w23-23-4bii",
+    "ap-w23-23-4biii",
+    "ap-w24-21-4bi",
+    "ap-w24-21-4bii",
+    "ap-w24-21-4biii"
+   ]
+  },
+  {
+   "n": 30,
+   "date": "2027-02-23",
+   "chapter": 7,
+   "title": "Wave basics (1 of 2)",
+   "aim": "Phase, v = fλ, wave graphs",
+   "videos": [
+    [
+     "CHu645bFDTI",
+     "Describing Waves: Amplitude, Wavelength, Frequency, Speed",
+     "24:50"
+    ],
+    [
+     "_4VGzZ_fPZo",
+     "Two Graphs of Particle Displacement",
+     "16:10"
+    ]
+   ],
+   "questions": [
+    "ap-m23-12-20",
+    "ap-m24-12-28",
+    "ap-s23-11-22",
+    "ap-s23-12-25",
+    "ap-s23-13-20",
+    "ap-s24-11-19",
+    "ap-s24-12-22",
+    "ap-w23-11-22",
+    "ap-w23-12-20",
+    "ap-w23-13-21",
+    "ap-w23-13-26",
+    "ap-w24-11-26",
+    "ap-w24-13-27",
+    "ap-s24-22-6bi",
+    "ap-w24-22-4bii",
+    "ap-w24-22-4biii"
+   ]
+  },
+  {
+   "n": 31,
+   "date": "2027-02-24",
+   "chapter": 7,
+   "title": "Wave basics (2 of 2)",
+   "aim": "Phase, v = fλ, wave graphs",
+   "videos": [
+    [
+     "OlL8KWgoJEk",
+     "Phase Difference Between Waves and Particles",
+     "9:46"
+    ],
+    [
+     "9YCaAphWl48",
+     "Ex1 MJ20 P12 Q21 Two Points on Wave",
+     "3:56"
+    ],
+    [
+     "DWPsVbuxY2c",
+     "Ex3 MJ20 P12 Q22 Phase Difference Between Waves",
+     "5:57"
+    ]
+   ],
+   "questions": [
+    "ap-m24-12-24",
+    "ap-s23-11-21",
+    "ap-s23-11-25",
+    "ap-s23-12-27",
+    "ap-s23-13-21",
+    "ap-s24-11-28",
+    "ap-w23-11-20",
+    "ap-w23-11-26",
+    "ap-w23-13-1",
+    "ap-w23-13-22",
+    "ap-w23-13-27",
+    "ap-w24-11-27",
+    "ap-w24-13-30",
+    "ap-s23-23-4a",
+    "ap-s24-21-5e",
+    "ap-w23-21-5a",
+    "ap-w23-23-6a"
+   ]
+  },
+  {
+   "n": 32,
+   "date": "2027-02-25",
+   "chapter": 7,
+   "title": "Transverse and longitudinal waves, CRO",
+   "aim": "Comparing wave types, reading the time-base",
+   "videos": [
+    [
+     "HUu3bO45I30",
+     "Transverse and Longitudinal Waves",
+     "18:11"
+    ],
+    [
+     "lKL-y6eNGHY",
+     "Cathode Ray Oscilloscope",
+     "14:42"
+    ]
+   ],
+   "questions": [
+    "ap-m24-12-25",
+    "ap-m24-12-29",
+    "ap-s23-11-20",
+    "ap-s23-12-20",
+    "ap-s23-12-21",
+    "ap-s24-12-23",
+    "ap-s24-12-25",
+    "ap-s24-13-22",
+    "ap-s24-13-23",
+    "ap-s24-13-27",
+    "ap-w23-12-21",
+    "ap-w24-11-24",
+    "ap-w24-12-24",
+    "ap-w24-12-27",
+    "ap-w24-13-26",
+    "ap-m23-22-5ai",
+    "ap-m24-22-5a",
+    "ap-s23-22-5ai",
+    "ap-s23-22-5aii",
+    "ap-s23-23-4bi",
+    "ap-s23-23-4bii",
+    "ap-s24-23-4a",
+    "ap-s24-23-4b",
+    "ap-s24-23-4c",
+    "ap-s24-23-4d",
+    "ap-w24-22-4a"
+   ]
+  },
+  {
+   "n": 33,
+   "date": "2027-03-01",
+   "chapter": 7,
+   "title": "Intensity",
+   "aim": "Power/area, intensity ∝ amplitude²",
+   "videos": [
+    [
+     "31UKJwD6Q2Q",
+     "Wave Intensity and Amplitude (I ∝ A²)",
+     "4:13"
+    ],
+    [
+     "z4xFAvW888Q",
+     "Ex2 MJ20 P13 Q22 New Amplitude",
+     "3:55"
+    ]
+   ],
+   "questions": [
+    "ap-s23-13-26",
+    "ap-w23-11-28",
+    "ap-w24-11-28",
+    "ap-m23-22-5aii",
+    "ap-m24-22-1c",
+    "ap-s23-21-1b",
+    "ap-s23-22-5ci",
+    "ap-s23-22-5cii",
+    "ap-s23-23-4c",
+    "ap-s24-22-1bi",
+    "ap-w23-21-5b",
+    "ap-w23-22-5ai",
+    "ap-w23-22-5aii",
+    "ap-w23-23-6bi",
+    "ap-w23-23-6bii"
+   ]
+  },
+  {
+   "n": 34,
+   "date": "2027-03-02",
+   "chapter": 7,
+   "title": "Doppler effect",
+   "aim": "Sound from a moving source",
+   "videos": [
+    [
+     "-kMlfbxXm-A",
+     "Doppler Effect",
+     "18:41"
+    ],
+    [
+     "GTVEq5jqfNw",
+     "Doppler Effect Examples",
+     "17:12"
+    ]
+   ],
+   "questions": [
+    "ap-m23-12-22",
+    "ap-m24-12-26",
+    "ap-s23-12-22",
+    "ap-s23-13-22",
+    "ap-s24-11-27",
+    "ap-s24-12-21",
+    "ap-s24-13-24",
+    "ap-w23-12-22",
+    "ap-w23-12-25",
+    "ap-w24-12-26",
+    "ap-w24-13-24",
+    "ap-w24-23-5bi",
+    "ap-w24-23-5bii"
+   ]
+  },
+  {
+   "n": 35,
+   "date": "2027-03-03",
+   "chapter": 7,
+   "title": "Electromagnetic spectrum",
+   "aim": "Same speed in free space, wavelengths to remember",
+   "videos": [
+    [
+     "wQBqurnl03Q",
+     "Electromagnetic Waves",
+     "21:06"
+    ]
+   ],
+   "questions": [
+    "ap-m23-12-23",
+    "ap-m23-12-27",
+    "ap-s23-11-23",
+    "ap-s23-12-23",
+    "ap-s23-13-23",
+    "ap-s23-13-28",
+    "ap-s24-11-25",
+    "ap-s24-13-25",
+    "ap-w23-11-23",
+    "ap-w23-12-23",
+    "ap-w23-13-23",
+    "ap-w24-11-25",
+    "ap-w24-12-25",
+    "ap-w24-12-29",
+    "ap-w24-13-25",
+    "ap-m24-22-5b",
+    "ap-m24-22-5c",
+    "ap-s23-21-5ai",
+    "ap-s23-21-5aii",
+    "ap-w23-21-7b",
+    "ap-w23-23-5ai",
+    "ap-w23-23-5aii",
+    "ap-w23-23-5bi",
+    "ap-w23-23-5bii"
+   ]
+  },
+  {
+   "n": 36,
+   "date": "2027-03-04",
+   "chapter": 7,
+   "title": "Polarisation",
+   "aim": "Malus’s law",
+   "videos": [
+    [
+     "ZkL9YcU55RM",
+     "Polarisation: Unpolarised and Plane Polarised",
+     "18:16"
+    ],
+    [
+     "CLM2o68EyP4",
+     "Malus Law: Polarization and Intensity",
+     "28:37"
+    ]
+   ],
+   "questions": [
+    "ap-m23-12-21",
+    "ap-m23-12-24",
+    "ap-m24-12-27",
+    "ap-s23-11-24",
+    "ap-s23-12-24",
+    "ap-s23-13-24",
+    "ap-s24-11-24",
+    "ap-s24-11-29",
+    "ap-s24-12-24",
+    "ap-s24-13-26",
+    "ap-w23-11-21",
+    "ap-w23-11-24",
+    "ap-w23-12-24",
+    "ap-w23-13-24",
+    "ap-w24-11-29",
+    "ap-w24-12-23"
+   ]
+  },
+  {
+   "n": 37,
+   "date": "2027-03-08",
+   "chapter": 8,
+   "title": "Stationary waves",
+   "aim": "Superposition, nodes and antinodes",
+   "videos": [
+    [
+     "Oypsme6cb0k",
+     "Principle of Superposition",
+     "11:42"
+    ],
+    [
+     "Uz3ZdQZ7xW4",
+     "Comparing Progressive and Stationary Waves: Amplitude, Phase Difference, and Wavelength",
+     "29:23"
+    ],
+    [
+     "kPNlIrHJouQ",
+     "Air Columns (Open-Closed) Stationary Waves",
+     "25:10"
+    ]
+   ],
+   "questions": [
+    "ap-m23-12-25",
+    "ap-m23-12-26",
+    "ap-s23-11-26",
+    "ap-s23-12-26",
+    "ap-s23-13-25",
+    "ap-s24-12-27",
+    "ap-w23-11-25",
+    "ap-w23-12-26",
+    "ap-w23-13-25",
+    "ap-w24-12-28",
+    "ap-w24-12-31",
+    "ap-w24-13-28",
+    "ap-m24-22-6bi",
+    "ap-m24-22-6bii",
+    "ap-m24-22-6biii",
+    "ap-s23-22-5bi",
+    "ap-s23-22-5bii",
+    "ap-s23-22-5biii",
+    "ap-s23-23-4di",
+    "ap-s23-23-4dii",
+    "ap-s23-23-4diii",
+    "ap-s24-21-5a",
+    "ap-s24-21-5b",
+    "ap-s24-21-5c",
+    "ap-s24-21-5d",
+    "ap-w23-21-4a",
+    "ap-w24-22-4bi",
+    "ap-w24-23-5ai",
+    "ap-w24-23-5aii",
+    "ap-w24-23-5aiii"
+   ]
+  },
+  {
+   "n": 38,
+   "date": "2027-03-09",
+   "chapter": 8,
+   "title": "Diffraction and two-slit interference (1 of 2)",
+   "aim": "Gap width, coherence, λ = ax/D",
+   "videos": [
+    [
+     "m2s9qz6aeSU",
+     "Diffraction: Huygen's Principle",
+     "11:14"
+    ],
+    [
+     "KOe3uC0wRHo",
+     "Interference Basics: Coherent Waves in 2D space",
+     "15:29"
+    ],
+    [
+     "O7GBJYARJkA",
+     "Constructive & Destructive Interference Conditions",
+     "15:55"
+    ]
+   ],
+   "questions": [
+    "ap-m23-12-28",
+    "ap-m24-12-31",
+    "ap-s23-11-28",
+    "ap-s23-13-27",
+    "ap-s24-12-28",
+    "ap-w23-11-27",
+    "ap-w23-12-28",
+    "ap-w24-13-29",
+    "ap-s23-21-5bi",
+    "ap-s23-21-5bii",
+    "ap-s23-21-5ci",
+    "ap-s23-21-5cii",
+    "ap-s24-22-6a",
+    "ap-s24-22-6bii",
+    "ap-w24-21-6ai",
+    "ap-w24-21-6aii",
+    "ap-w24-21-6bi",
+    "ap-w24-21-6bii",
+    "ap-w24-21-6biii"
+   ]
+  },
+  {
+   "n": 39,
+   "date": "2027-03-10",
+   "chapter": 8,
+   "title": "Diffraction and two-slit interference (2 of 2)",
+   "aim": "Gap width, coherence, λ = ax/D",
+   "videos": [
+    [
+     "ICRiCgUJxGM",
+     "Double Slit Interference Theory",
+     "15:30"
+    ],
+    [
+     "nedVI7NJfzI",
+     "Ex2 ON18 P21 Q4 Double Slit Experiment",
+     "16:06"
+    ]
+   ],
+   "questions": [
+    "ap-m24-12-30",
+    "ap-s23-11-27",
+    "ap-s23-12-28",
+    "ap-s24-11-30",
+    "ap-s24-13-28",
+    "ap-w23-12-27",
+    "ap-w23-13-28",
+    "ap-m23-22-5bi",
+    "ap-m23-22-5bii",
+    "ap-m23-22-5c",
+    "ap-m24-22-6ai",
+    "ap-m24-22-6aii",
+    "ap-m24-22-6aiii",
+    "ap-w23-21-4b",
+    "ap-w23-21-4ci",
+    "ap-w23-21-4cii",
+    "ap-w23-21-4d",
+    "ap-w23-22-5b",
+    "ap-w23-22-5cii"
+   ]
+  },
+  {
+   "n": 40,
+   "date": "2027-03-11",
+   "chapter": 8,
+   "title": "Diffraction grating",
+   "aim": "d sin θ = nλ",
+   "videos": [
+    [
+     "4_d3ac4TLbY",
+     "Diffraction Grating (Theory)",
+     "20:50"
+    ],
+    [
+     "zLXO2WH7mbw",
+     "Ex2 MJ17 P11 Q28 Total Number of Maxima",
+     "3:06"
+    ]
+   ],
+   "questions": [
+    "ap-m23-12-29",
+    "ap-s23-11-29",
+    "ap-s23-12-29",
+    "ap-s23-13-29",
+    "ap-s24-11-26",
+    "ap-s24-12-26",
+    "ap-s24-13-29",
+    "ap-w23-11-29",
+    "ap-w23-12-29",
+    "ap-w23-13-29",
+    "ap-w24-11-30",
+    "ap-w24-12-30",
+    "ap-w23-22-5ci"
+   ]
+  },
+  {
+   "n": 41,
+   "date": "2027-03-15",
+   "chapter": 9,
+   "title": "Charge and drift velocity",
+   "aim": "Q = It, I = Anvq",
+   "videos": [
+    [
+     "26Ofxwjr8rI",
+     "Current and Charge",
+     "10:04"
+    ],
+    [
+     "GwXeQ8rn4bA",
+     "Current in Conductors (Drift Velocity)",
+     "12:56"
+    ]
+   ],
+   "questions": [
+    "ap-m24-12-37",
+    "ap-s23-12-30",
+    "ap-s24-12-32",
+    "ap-s24-12-33",
+    "ap-w23-11-30",
+    "ap-w24-12-32",
+    "ap-w24-12-34",
+    "ap-w24-13-31",
+    "ap-w24-13-32",
+    "ap-s23-21-6a",
+    "ap-s23-21-6b",
+    "ap-s23-22-6bi",
+    "ap-s23-22-6bii",
+    "ap-s23-22-6biii",
+    "ap-w24-23-6biii"
+   ]
+  },
+  {
+   "n": 42,
+   "date": "2027-03-16",
+   "chapter": 9,
+   "title": "Current, p.d., resistance and power",
+   "aim": "V = W/Q, V = IR, three power formulas",
+   "videos": [
+    [
+     "c5trAShu6hc",
+     "Ohm's Law and Resistance",
+     "12:02"
+    ],
+    [
+     "HJvnYOhEPrk",
+     "Power and Electrical Energy pd Ratios",
+     "20:50"
+    ]
+   ],
+   "questions": [
+    "ap-m23-12-30",
+    "ap-m23-12-31",
+    "ap-m24-12-33",
+    "ap-s23-11-30",
+    "ap-s23-11-31",
+    "ap-s23-12-34",
+    "ap-s23-13-30",
+    "ap-s24-11-32",
+    "ap-s24-11-33",
+    "ap-s24-11-34",
+    "ap-s24-12-29",
+    "ap-s24-13-30",
+    "ap-s24-13-32",
+    "ap-w23-12-30",
+    "ap-w23-12-32",
+    "ap-w23-13-30",
+    "ap-w23-13-31",
+    "ap-m23-22-6a",
+    "ap-m24-22-7a",
+    "ap-m24-22-7cii",
+    "ap-s23-22-7bi",
+    "ap-s24-22-3a",
+    "ap-s24-22-3b",
+    "ap-s24-22-3cii",
+    "ap-w23-23-7biv",
+    "ap-w24-22-5a",
+    "ap-w24-23-6a",
+    "ap-w24-23-6bii"
+   ]
+  },
+  {
+   "n": 43,
+   "date": "2027-03-17",
+   "chapter": 9,
+   "title": "I–V characteristics",
+   "aim": "Conductor, lamp, diode, Ohm’s law",
+   "videos": [
+    [
+     "p0jV2fOkNPU",
+     "I-V Characteristic Curves (Diode, Filament, Thermistor, LDR)",
+     "22:23"
+    ],
+    [
+     "pQ3Nv2xldNg",
+     "Ex2 MJ17 P23 Q6 Filament Lamp Graphs",
+     "13:33"
+    ]
+   ],
+   "questions": [
+    "ap-m23-12-32",
+    "ap-s23-11-32",
+    "ap-s23-12-33",
+    "ap-s24-12-31",
+    "ap-s24-13-31",
+    "ap-w23-11-32",
+    "ap-w23-13-32",
+    "ap-w23-13-33",
+    "ap-w24-11-32",
+    "ap-w24-12-33",
+    "ap-w24-13-33",
+    "ap-m23-22-6bi",
+    "ap-m23-22-6bii",
+    "ap-s23-22-6a",
+    "ap-s23-22-7bii",
+    "ap-s23-23-5ci",
+    "ap-s24-22-5biii",
+    "ap-w23-22-6ci",
+    "ap-w23-22-6cii",
+    "ap-w23-22-6ciii",
+    "ap-w23-23-7a",
+    "ap-w24-23-6cii"
+   ]
+  },
+  {
+   "n": 44,
+   "date": "2027-03-18",
+   "chapter": 9,
+   "title": "Resistivity, LDRs and thermistors",
+   "aim": "R = ρL/A",
+   "videos": [
+    [
+     "guWbtKfjXtQ",
+     "Resistivity of Metallic Conductor (R = ρL/A)",
+     "12:01"
+    ],
+    [
+     "F9QNC3ZDxFo",
+     "Ex2 MJ13 P12 Q35 Current Ratio in Two Wires",
+     "5:12"
+    ]
+   ],
+   "questions": [
+    "ap-m23-12-33",
+    "ap-s23-11-33",
+    "ap-s23-12-32",
+    "ap-s23-13-32",
+    "ap-s24-11-31",
+    "ap-s24-13-33",
+    "ap-w23-11-33",
+    "ap-s24-22-3ci",
+    "ap-w23-22-6a",
+    "ap-w23-23-7bi",
+    "ap-w24-23-6bi"
+   ]
+  },
+  {
+   "n": 45,
+   "date": "2027-03-22",
+   "chapter": 10,
+   "title": "E.m.f. and internal resistance (1 of 3)",
+   "aim": "Energy per charge, terminal p.d.",
+   "videos": [
+    [
+     "nPjY96N_-3g",
+     "Emf and Potential Difference",
+     "20:07"
+    ],
+    [
+     "NsBJA1Sim4U",
+     "Ex1 MJ21 P13 Q34 Battery emf Marking",
+     "5:12"
+    ]
+   ],
+   "questions": [
+    "ap-m23-12-34",
+    "ap-m24-12-35",
+    "ap-s23-12-36",
+    "ap-s24-11-35",
+    "ap-s24-13-35",
+    "ap-w23-11-34",
+    "ap-w23-12-37",
+    "ap-w24-11-35",
+    "ap-w24-12-37",
+    "ap-s24-23-5ai",
+    "ap-s24-23-5aii",
+    "ap-s24-23-5bi",
+    "ap-s24-23-5bii",
+    "ap-s24-23-5ci",
+    "ap-s24-23-5cii",
+    "ap-w24-21-7ai",
+    "ap-w24-21-7aii",
+    "ap-w24-21-7aiii",
+    "ap-w24-21-7bi",
+    "ap-w24-21-7bii"
+   ]
+  },
+  {
+   "n": 46,
+   "date": "2027-03-23",
+   "chapter": 10,
+   "title": "E.m.f. and internal resistance (2 of 3)",
+   "aim": "Energy per charge, terminal p.d.",
+   "videos": [
+    [
+     "e-6uJEqEdsY",
+     "Internal Resistance and Lost Volts",
+     "16:58"
+    ],
+    [
+     "DOhF0hG4kZQ",
+     "Ex2 FM21 P12 Q36 Internal Resistance of Cell",
+     "5:55"
+    ]
+   ],
+   "questions": [
+    "ap-m23-12-36",
+    "ap-s23-11-35",
+    "ap-s23-13-31",
+    "ap-s24-11-36",
+    "ap-s24-13-36",
+    "ap-w23-11-36",
+    "ap-w23-13-34",
+    "ap-w24-11-36",
+    "ap-w24-13-36",
+    "ap-m24-22-7b",
+    "ap-m24-22-7ci",
+    "ap-w23-23-7bii",
+    "ap-w23-23-7biii",
+    "ap-w23-23-7ci",
+    "ap-w23-23-7cii",
+    "ap-w24-22-5bi",
+    "ap-w24-22-5bii",
+    "ap-w24-22-5biii",
+    "ap-w24-22-5biv",
+    "ap-w24-22-5bv",
+    "ap-w24-22-5bvi",
+    "ap-w24-22-5bvii"
+   ]
+  },
+  {
+   "n": 47,
+   "date": "2027-03-24",
+   "chapter": 10,
+   "title": "E.m.f. and internal resistance (3 of 3)",
+   "aim": "Energy per charge, terminal p.d.",
+   "videos": [
+    [
+     "ae5Zf4-4KtM",
+     "Ex3 ON13 P23 Q6 Efficiency of Battery",
+     "13:47"
+    ],
+    [
+     "loqJ11GidNM",
+     "MJ19 P11 Q36 Solve emf and Internal Resistance Simultaneously",
+     "9:25"
+    ]
+   ],
+   "questions": [
+    "ap-m24-12-32",
+    "ap-s23-12-31",
+    "ap-s23-13-34",
+    "ap-s24-12-30",
+    "ap-w23-11-31",
+    "ap-w23-12-34",
+    "ap-w24-11-33",
+    "ap-w24-12-35",
+    "ap-w24-13-37",
+    "ap-m23-22-6ci",
+    "ap-m23-22-6cii",
+    "ap-m23-22-6ciii",
+    "ap-m23-22-6civ",
+    "ap-s24-21-6a",
+    "ap-s24-21-6b",
+    "ap-s24-21-6c",
+    "ap-s24-21-6di",
+    "ap-s24-21-6dii"
+   ]
+  },
+  {
+   "n": 48,
+   "date": "2027-03-25",
+   "chapter": 10,
+   "title": "Kirchhoff’s laws, series and parallel (1 of 2)",
+   "aim": "Two laws and the formulas derived from them",
+   "videos": [
+    [
+     "O5fvJRLnIKM",
+     "Kirchhoff 1st Law: Conservation of Charge",
+     "9:34"
+    ],
+    [
+     "3lAO1lBsZ-Y",
+     "Kirchhoff's 2nd Law: Conservation of Energy",
+     "12:40"
+    ],
+    [
+     "sp5o9xZzimU",
+     "Ex2 ON13 P13 Q36 Potential Drops in Loops",
+     "7:25"
+    ]
+   ],
+   "questions": [
+    "ap-m23-12-35",
+    "ap-s23-11-34",
+    "ap-s23-13-35",
+    "ap-s24-12-34",
+    "ap-s24-12-36",
+    "ap-w23-11-35",
+    "ap-w23-12-33",
+    "ap-w23-12-36",
+    "ap-w23-13-36",
+    "ap-w24-12-36"
+   ]
+  },
+  {
+   "n": 49,
+   "date": "2027-03-29",
+   "chapter": 10,
+   "title": "Kirchhoff’s laws, series and parallel (2 of 2)",
+   "aim": "Two laws and the formulas derived from them",
+   "videos": [
+    [
+     "k7qpj7tsJlI",
+     "Series and Parallel Resistors",
+     "13:24"
+    ],
+    [
+     "QBO7D_NK0po",
+     "Ex4 ON14 P22 Q5 Series vs Parallel Power",
+     "19:17"
+    ]
+   ],
+   "questions": [
+    "ap-m24-12-34",
+    "ap-s23-12-35",
+    "ap-s23-13-36",
+    "ap-s24-12-35",
+    "ap-s24-13-34",
+    "ap-w23-12-31",
+    "ap-w23-12-35",
+    "ap-w23-13-35",
+    "ap-w24-11-31",
+    "ap-w24-13-34"
+   ]
+  },
+  {
+   "n": 50,
+   "date": "2027-03-30",
+   "chapter": 10,
+   "title": "Potential dividers (1 of 2)",
+   "aim": "Potentiometer, null methods, sensors",
+   "videos": [
+    [
+     "2jk5ecYf5J8",
+     "Potential Dividers and Ratios",
+     "11:00"
+    ],
+    [
+     "9WksLcCsJPg",
+     "Ex1 MJ16 P11 Q37 Motor Potential Divider Circuit",
+     "9:10"
+    ]
+   ],
+   "questions": [
+    "ap-m23-12-37",
+    "ap-s23-11-37",
+    "ap-s23-13-33",
+    "ap-s24-13-37",
+    "ap-w23-13-37",
+    "ap-w24-11-37",
+    "ap-s23-21-7a",
+    "ap-s23-21-7b",
+    "ap-s23-21-7c",
+    "ap-s23-21-7di",
+    "ap-s23-21-7dii",
+    "ap-s23-21-7diii",
+    "ap-s23-22-7a",
+    "ap-s23-23-5a",
+    "ap-s23-23-5bi",
+    "ap-s23-23-5bii",
+    "ap-s23-23-5cii",
+    "ap-w24-23-6ci"
+   ]
+  },
+  {
+   "n": 51,
+   "date": "2027-03-31",
+   "chapter": 10,
+   "title": "Potential dividers (2 of 2)",
+   "aim": "Potentiometer, null methods, sensors",
+   "videos": [
+    [
+     "NBHkkMjS_0Y",
+     "Potentiometer & Balance Length",
+     "16:01"
+    ],
+    [
+     "pkFBJjP1gYA",
+     "Ex5 ON20 P12 Q38 Potentiometer Voltmeter",
+     "9:25"
+    ]
+   ],
+   "questions": [
+    "ap-s23-11-36",
+    "ap-s23-12-37",
+    "ap-s23-13-37",
+    "ap-w23-11-37",
+    "ap-w24-11-34",
+    "ap-w24-13-35",
+    "ap-s24-22-5a",
+    "ap-s24-22-5bi",
+    "ap-s24-22-5bii",
+    "ap-w23-21-6ai",
+    "ap-w23-21-6aii",
+    "ap-w23-21-6aiii",
+    "ap-w23-21-6b",
+    "ap-w23-22-6bi",
+    "ap-w23-22-6bii",
+    "ap-w23-22-6biii",
+    "ap-w23-22-6biv"
+   ]
+  },
+  {
+   "n": 52,
+   "date": "2027-04-01",
+   "chapter": 11,
+   "title": "The nuclear atom and radiation (1 of 3)",
+   "aim": "Alpha scattering, nuclides, α, β and γ",
+   "videos": [
+    [
+     "xoqSORWNnQw",
+     "Structure of the Atom",
+     "13:57"
+    ]
+   ],
+   "questions": [
+    "ap-m23-12-38",
+    "ap-m24-12-39",
+    "ap-s23-12-38",
+    "ap-s23-13-39",
+    "ap-s24-12-37",
+    "ap-s24-13-38",
+    "ap-w23-12-38",
+    "ap-w23-13-39",
+    "ap-w24-13-38",
+    "ap-s23-22-8ai",
+    "ap-s23-22-8aiii",
+    "ap-s24-21-7a",
+    "ap-s24-21-7bi",
+    "ap-s24-21-7bii",
+    "ap-s24-21-7biii",
+    "ap-w23-22-7b",
+    "ap-w23-23-8ai",
+    "ap-w23-23-8aii",
+    "ap-w23-23-8b"
+   ]
+  },
+  {
+   "n": 53,
+   "date": "2027-04-05",
+   "chapter": 11,
+   "title": "The nuclear atom and radiation (2 of 3)",
+   "aim": "Alpha scattering, nuclides, α, β and γ",
+   "videos": [
+    [
+     "117vSTR2JcE",
+     "Nuclear Reaction: Types of Radiation",
+     "13:31"
+    ],
+    [
+     "IV8nE5jdMK8",
+     "Nuclear Reactions Examples",
+     "31:29"
+    ]
+   ],
+   "questions": [
+    "ap-m23-12-39",
+    "ap-s23-11-38",
+    "ap-s23-12-39",
+    "ap-s24-11-37",
+    "ap-s24-12-39",
+    "ap-w23-11-38",
+    "ap-w23-12-39",
+    "ap-w24-11-39",
+    "ap-w24-13-40",
+    "ap-m23-22-7ai",
+    "ap-m23-22-7aii",
+    "ap-m24-22-4a",
+    "ap-m24-22-4bi",
+    "ap-m24-22-4bii",
+    "ap-s23-21-8ai",
+    "ap-s23-21-8aii",
+    "ap-s23-21-8b",
+    "ap-w24-21-5ai",
+    "ap-w24-21-5aii"
+   ]
+  },
+  {
+   "n": 54,
+   "date": "2027-04-06",
+   "chapter": 11,
+   "title": "The nuclear atom and radiation (3 of 3)",
+   "aim": "Alpha scattering, nuclides, α, β and γ",
+   "videos": [
+    [
+     "HOEd6kWN1BA",
+     "FM21 P22 Q7 Scattering Experiment and Beta Decay",
+     "8:27"
+    ],
+    [
+     "JsNEmkjN67k",
+     "Particle & Nuclear Physics (Ch11)",
+     "36:41"
+    ]
+   ],
+   "questions": [
+    "ap-m24-12-36",
+    "ap-s23-11-39",
+    "ap-s23-13-38",
+    "ap-s24-11-38",
+    "ap-s24-12-40",
+    "ap-w23-11-39",
+    "ap-w23-13-38",
+    "ap-w24-12-40",
+    "ap-m24-22-8ci",
+    "ap-m24-22-8cii",
+    "ap-m24-22-8ciii",
+    "ap-s24-23-6a",
+    "ap-s24-23-6bi",
+    "ap-s24-23-6bii",
+    "ap-w23-21-7a",
+    "ap-w24-22-6a",
+    "ap-w24-22-6bi",
+    "ap-w24-22-6bii"
+   ]
+  },
+  {
+   "n": 55,
+   "date": "2027-04-07",
+   "chapter": 11,
+   "title": "Quarks, hadrons and leptons (1 of 2)",
+   "aim": "Six flavours, baryons, mesons, β decay",
+   "videos": [
+    [
+     "d-yfIRIKPxg",
+     "Standard Model: Quarks & Leptons",
+     "18:49"
+    ],
+    [
+     "vrrwCgBeFyU",
+     "Classification of Fundamental Particles",
+     "25:02"
+    ]
+   ],
+   "questions": [
+    "ap-m23-12-40",
+    "ap-m24-12-40",
+    "ap-s23-12-40",
+    "ap-s24-11-39",
+    "ap-s24-12-38",
+    "ap-s24-13-40",
+    "ap-w23-12-40",
+    "ap-w24-11-38",
+    "ap-w24-12-38",
+    "ap-w24-13-39",
+    "ap-m23-22-7bi",
+    "ap-m23-22-7bii",
+    "ap-s23-22-8aii",
+    "ap-s23-22-8b",
+    "ap-s24-23-6ci",
+    "ap-s24-23-6cii",
+    "ap-w23-23-8aiii",
+    "ap-w24-21-5aiii",
+    "ap-w24-21-5b",
+    "ap-w24-23-7a",
+    "ap-w24-23-7bi",
+    "ap-w24-23-7bii",
+    "ap-w24-23-7c"
+   ]
+  },
+  {
+   "n": 56,
+   "date": "2027-04-08",
+   "chapter": 11,
+   "title": "Quarks, hadrons and leptons (2 of 2)",
+   "aim": "Six flavours, baryons, mesons, β decay",
+   "videos": [
+    [
+     "fKY1_1WJNUc",
+     "Examples: Particle Physics",
+     "32:48"
+    ],
+    [
+     "k140Ylv2rjo",
+     "BONUS: How to Balance Baryon and Lepton Number in Beta Decay",
+     "22:09"
+    ]
+   ],
+   "questions": [
+    "ap-m24-12-38",
+    "ap-s23-11-40",
+    "ap-s23-13-40",
+    "ap-s24-11-40",
+    "ap-s24-13-39",
+    "ap-w23-11-40",
+    "ap-w23-13-40",
+    "ap-w24-11-40",
+    "ap-w24-12-39",
+    "ap-m24-22-8a",
+    "ap-m24-22-8bi",
+    "ap-m24-22-8bii",
+    "ap-s23-23-7a",
+    "ap-s23-23-7bi",
+    "ap-s23-23-7bii",
+    "ap-s23-23-7ci",
+    "ap-s23-23-7cii",
+    "ap-s24-22-7a",
+    "ap-s24-22-7b",
+    "ap-w23-21-7c",
+    "ap-w23-21-7di",
+    "ap-w23-21-7dii",
+    "ap-w23-22-7a",
+    "ap-w23-22-7c"
+   ]
+  }
+ ],
+ "lab": {
+  "playlist": "PLXli3LrRvG-bMAlemNwtOU6q-qaA4G1qo",
+  "weeks": [
+   {
+    "title": "Measuring with a ruler, calipers and micrometer",
+    "videos": [
+     [
+      "6W9t_QWsyWs",
+      "Intro to Paper 3",
+      "9:50"
+     ],
+     [
+      "bXI2PgK6RjU",
+      "Micrometer Screw Gauge Tutorial",
+      "13:01"
+     ],
+     [
+      "i0NltVbCxdc",
+      "Vernier Calipers Tutorial",
+      "14:22"
+     ]
+    ]
+   },
+   {
+    "title": "Repeat readings and a table with units",
+    "videos": [
+     [
+      "W3rH31GP_cY",
+      "Q1a Tables, Decimals, and Sig Figs",
+      "44:58"
+     ]
+    ]
+   },
+   {
+    "title": "Plotting a graph and the best-fit line",
+    "videos": [
+     [
+      "Yq8NrFXPZ10",
+      "Q1b Plotting Graphs, Best Fit Line, Gradient",
+      "51:10"
+     ]
+    ]
+   },
+   {
+    "title": "Gradient, intercept and finding constants",
+    "videos": [
+     [
+      "lu2KcszqbdA",
+      "Q1c Straight Line Graph y=mx+c Linear Law",
+      "29:32"
+     ]
+    ]
+   },
+   {
+    "title": "Uncertainty and percentage uncertainty",
+    "videos": [
+     [
+      "mAGFbhIW5m8",
+      "Q2a Estimating Uncertainty",
+      "28:28"
+     ]
+    ]
+   },
+   {
+    "title": "Testing a suggested relationship",
+    "videos": [
+     [
+      "OrM-msKWi2Q",
+      "Q2b Testing Suggested Relationship",
+      "21:10"
+     ]
+    ]
+   },
+   {
+    "title": "Sources of error and improvements",
+    "videos": [
+     [
+      "wpIITkaL3HU",
+      "Q2c Sources of Errors and Improvements",
+      "32:17"
+     ]
+    ]
+   },
+   {
+    "title": "Experiment: oscillations",
+    "videos": [
+     [
+      "U7bs0Tshs8Q",
+      "Paper 3 Oscillations (MJ18 P31 Q1 & ON12 P35 Q2)",
+      "1:10:10"
+     ]
+    ]
+   },
+   {
+    "title": "Experiment: a hanging card",
+    "videos": [
+     [
+      "v82ScVYUcLE",
+      "MJ15 P33 Q1 Hanging Card",
+      "1:01:02"
+     ]
+    ]
+   },
+   {
+    "title": "Experiment: circuits",
+    "videos": [
+     [
+      "-q4Obtkrbr0",
+      "Multimeter and Checking Circuits Tutorial",
+      "15:51"
+     ],
+     [
+      "mw4-Q6gdxBk",
+      "Circuit Experiments Best Practices",
+      "32:12"
+     ]
+    ]
+   },
+   {
+    "title": "Experiment: resistance of a wire",
+    "videos": [
+     [
+      "p9KWPlzhpdc",
+      "ON11 P33 Q1 Data: Resistivity of Wire",
+      "28:13"
+     ]
+    ]
+   },
+   {
+    "title": "Full question 1 in 60 minutes",
+    "videos": [
+     [
+      "lNE8MxmIppM",
+      "MJ12 P31 Q1 Data: Interrupted Pendulum",
+      "50:47"
+     ]
+    ]
+   },
+   {
+    "title": "Full question 2 in 60 minutes",
+    "videos": [
+     [
+      "JkyirYlWjoI",
+      "MJ15 P33 Q2 Falling Cylinder in Water",
+      "55:09"
+     ]
+    ]
+   },
+   {
+    "title": "How a practical paper is marked",
+    "videos": [
+     [
+      "nN0kH4ky2FY",
+      "Paper 3 Marking: MJ19 P34 Q1/Q2",
+      "1:17:52"
+     ],
+     [
+      "vqRVKgCBYwM",
+      "Practical Paper 3 Crash Course Review",
+      "48:41"
+     ]
+    ]
+   }
+  ]
+ },
+ "mocks": [
+  {
+   "date": "2027-04-12",
+   "paper": 36,
+   "exam": "m25-22",
+   "title": "Paper 2, March 2025, version 22"
+  },
+  {
+   "date": "2027-04-15",
+   "paper": 36,
+   "exam": "s25-21",
+   "title": "Paper 2, June 2025, version 21"
+  },
+  {
+   "date": "2027-04-19",
+   "paper": 36,
+   "exam": "s25-22",
+   "title": "Paper 2, June 2025, version 22"
+  },
+  {
+   "date": "2027-04-22",
+   "paper": 36,
+   "exam": "s25-23",
+   "title": "Paper 2, June 2025, version 23"
+  },
+  {
+   "date": "2027-05-03",
+   "paper": 36,
+   "exam": "w25-21",
+   "title": "Paper 2, November 2025, version 21"
+  },
+  {
+   "date": "2027-05-06",
+   "paper": 36,
+   "exam": "w25-23",
+   "title": "Paper 2, November 2025, version 23"
+  },
+  {
+   "date": "2027-05-10",
+   "paper": 36,
+   "exam": "w25-22",
+   "title": "Paper 2, November 2025, version 22"
+  },
+  {
+   "date": "2027-05-20",
+   "paper": 35,
+   "exam": "m25-12",
+   "title": "Paper 1, March 2025, version 12"
+  },
+  {
+   "date": "2027-05-24",
+   "paper": 35,
+   "exam": "s25-11",
+   "title": "Paper 1, June 2025, version 11"
+  },
+  {
+   "date": "2027-05-27",
+   "paper": 35,
+   "exam": "s25-12",
+   "title": "Paper 1, June 2025, version 12"
+  },
+  {
+   "date": "2027-05-31",
+   "paper": 35,
+   "exam": "s25-13",
+   "title": "Paper 1, June 2025, version 13"
+  },
+  {
+   "date": "2027-06-03",
+   "paper": 35,
+   "exam": "w25-11",
+   "title": "Paper 1, November 2025, version 11"
+  },
+  {
+   "date": "2027-06-05",
+   "paper": 35,
+   "exam": "w25-13",
+   "title": "Paper 1, November 2025, version 13"
+  },
+  {
+   "date": "2027-06-07",
+   "paper": 35,
+   "exam": "w25-12",
+   "title": "Paper 1, November 2025, version 12"
+  }
+ ],
+ "exams": [
+  {
+   "date": "2027-02-21",
+   "title": "Final entries close",
+   "kind": "deadline"
+  },
+  {
+   "date": "2027-04-29",
+   "title": "Paper 3, practical (version 33)",
+   "kind": "exam"
+  },
+  {
+   "date": "2027-05-12",
+   "title": "Paper 2",
+   "kind": "exam"
+  },
+  {
+   "date": "2027-05-18",
+   "title": "Paper 3, practical (version 34)",
+   "kind": "exam"
+  },
+  {
+   "date": "2027-06-10",
+   "title": "Paper 1",
+   "kind": "exam"
+  }
+ ]
+}
