@@ -274,6 +274,9 @@ All routes except `/api/catalog`, `/api/auth/register`, `/api/auth/login`, `/api
 | POST | `/api/account/two-step`, `/on`, `/off` | Staff: set up two-step login |
 | POST | `/api/account/pin` | Student: change own PIN `{ current, next }` |
 | DELETE | `/api/teacher/students/:id/pin` | Teacher: reset a forgotten PIN |
+| GET, POST | `/api/admin/first-logins`, `/api/admin/users/:id/first-code` | Admin: teachers and their first login; make a code that works once, for 14 days |
+| POST | `/api/auth/first` | Teacher's first login: `{ code }` tells who it is for, `{ code, password }` saves the password and logs in |
+| GET, POST | `/api/teacher/assignments/:id/students/:studentId/left`, `/allow`, `/disqualify`, `/reopen` | The student's teacher of the subject: what happened when they left timed work, and the decision |
 | GET, POST | `/api/admin/roster` | Super admin: replace every account with the school list |
 | POST | `/api/admin/roster/teacher` | Super admin: give whole classes a teacher for one more subject |
 | GET, PATCH | `/api/admin/requests` | Super admin: website requests from the Telegram bot; approve, reject, mark as done |
@@ -334,6 +337,7 @@ node test/e2e-api.mjs
 node test/e2e-chat.mjs
 node test/e2e-roster.mjs
 node test/e2e-homework.mjs
+node test/e2e-first.mjs
 node test/e2e-statistics.mjs # the server must have loaded its questions
 node test/e2e-telegram.mjs   # start the server with TELEGRAM_API=http://127.0.0.1:4999 for this one
 ```

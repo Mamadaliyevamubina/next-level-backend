@@ -161,6 +161,33 @@ r = await call('GET', work, undefined, pupil.token); check('Reopen undoes it', !
 await call('POST', `${work}/start`, undefined, pupil.token); await call('POST', `${work}/submit`, undefined, pupil.token);
 r = await call('POST', `${work}/disqualify`, undefined, pupil.token); check('not after handing in', r.status === 409, r);
 
+console.log('--- leaving: the subject teacher decides');
+const sub = (await db.query('SELECT p.subject_id FROM assignment_questions aq JOIN questions q ON q.id = aq.question_id JOIN papers p ON p.number = q.paper WHERE aq.assignment_id = $1 LIMIT 1', [a.id])).rows[0].subject_id;
+const was = (await db.query('SELECT subject_id, teacher_id FROM student_subjects WHERE student_id = $1', [pupil.id])).rows;
+const one = `/teacher/assignments/${a.id}/students/${pupil.id}`;
+const bell = async (who) => (await call('GET', '/notifications', undefined, who.token)).data.items.filter((n) => n.kind === 'left' && n.id === a.id);
+await call('POST', `${one}/reopen`, undefined, teacher.token); await call('POST', `${work}/start`, undefined, pupil.token);
+r = await call('POST', `${work}/left`, { kind: 'copy' }, pupil.token); check('copying is counted apart', r.data.copy_count === 1 && r.data.left_count === 0, r);
+r = await call('POST', `${work}/left`, undefined, pupil.token); check('leaving too', r.data.copy_count === 1 && r.data.left_count === 1, r);
+r = await call('GET', `${one}/left`, undefined, other.token); check('a teacher of something else sees nothing', r.status === 404 && (await bell(other)).length === 0, r);
+await db.query('INSERT INTO student_subjects (student_id, subject_id, teacher_id) VALUES ($1, $2, $3) ON CONFLICT (student_id, subject_id) DO UPDATE SET teacher_id = EXCLUDED.teacher_id', [pupil.id, sub, other.id]);
+r = await bell(other); check("the student's teacher of the subject gets the message, without admin rights", r.length === 1 && r[0].student_id === pupil.id && r[0].copies === 1, r);
+r = await bell(teacher); check('so does the teacher who set it', r.length === 1, r);
+r = await bell(admin); check('an admin who does not teach them does not', r.length === 0, r);
+r = await call('GET', `${one}/left`, undefined, other.token); check('the subject teacher can read what happened', r.status === 200 && r.data.waiting && r.data.can_open === false && r.data.deadline, r);
+r = await call('GET', `/teacher/assignments/${a.id}`, undefined, other.token); check('but not open all of the work', r.status === 404, r);
+r = await call('GET', work, undefined, pupil.token); check('nothing happened to the student', !r.data.assignment.submitted_at && r.data.questions.length > 0, r);
+r = await call('POST', `${one}/allow`, undefined, pupil.token); check('a student cannot decide', r.status === 403, r);
+r = await call('POST', `${one}/allow`, undefined, other.token); check('let them go on', r.status === 200 && (await bell(teacher)).length === 0, r);
+await db.query("UPDATE assignment_students SET left_at = now() - interval '1 minute', left_decided_at = now() - interval '50 seconds' WHERE student_id = $1", [pupil.id]);
+await call('POST', `${work}/left`, undefined, pupil.token); r = await bell(other); check('again: a new message', r.length === 1 && r[0].count === 2, r);
+r = await call('POST', `${one}/disqualify`, undefined, other.token); check('the subject teacher can stop it', r.status === 200, r);
+r = await call('GET', work, undefined, pupil.token); check('the student is told', r.data.assignment.disqualified_at, r);
+r = await call('POST', `${one}/reopen`, undefined, other.token); check('and give it back', r.status === 200, r);
+await db.query('DELETE FROM student_subjects WHERE student_id = $1', [pupil.id]);
+for (const w of was) await db.query('INSERT INTO student_subjects (student_id, subject_id, teacher_id) VALUES ($1, $2, $3)', [pupil.id, w.subject_id, w.teacher_id]);
+await call('POST', `${work}/start`, undefined, pupil.token); await call('POST', `${work}/submit`, undefined, pupil.token);
+
 console.log('--- competition, class by class');
 await db.query("UPDATE users SET class_name = $2 WHERE id = $1", [pupil.id, `A${tag}`]); await db.query("UPDATE users SET class_name = $2 WHERE id = $1", [outsider.id, `B${tag}`]);
 await db.query('INSERT INTO attempts (user_id, question_id, answer, awarded, marks) VALUES ($1, $2, $3, $4, $4)', [outsider.id, qs[0].id, 'x', qs[0].marks]);

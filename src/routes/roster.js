@@ -3,6 +3,7 @@ import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import { inTransaction, query } from '../db.js';
 import { requireAuth, requireConfirmed, requireSuperAdmin, wrap } from '../auth.js';
+import { makeFirstCode } from '../firstLogin.js';
 import { clearLoginAttempts, passwordMatches, paused } from '../security.js';
 import { STUDENT_ID_RE, USERNAME_RE, fitsGrade, levelForGrade, setStudentSubjects } from '../users.js';
 
@@ -209,8 +210,9 @@ router.post('/teacher', wrap(async (req, res) => {
       students += pupils.length;
     }
   });
-  // password is shown this once and is null for a teacher who already had an account.
-  res.status(201).json({ teacher: { name: teacher.name, username: teacher.username, password }, subject: subject.name, classes: found.map((c) => c.name), students });
+  const first = password && await makeFirstCode(teacher.id);
+  // first_code is the easy way in (src/firstLogin.js); password works too. Both are shown this once; password is null for a teacher who already had an account.
+  res.status(201).json({ teacher: { name: teacher.name, username: teacher.username, password, first_code: first?.code, first_until: first?.until }, subject: subject.name, classes: found.map((c) => c.name), students });
 }));
 
 export default router;

@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { query } from '../db.js';
 import { FINISHED } from '../finished.js';
+import { IS_THEIR_TEACHER, UNDECIDED } from '../left.js';
 import { isStaff, requireApproved, requireAuth, wrap } from '../auth.js';
 import { roomsOf } from './chat.js';
 import { scope } from './teacher.js';
@@ -47,9 +48,9 @@ async function forTeacher(req) {
          FROM assignment_students ast JOIN assignments a ON a.id = ast.assignment_id JOIN users s ON s.id = ast.student_id
         WHERE ${mine} AND ast.submitted_at > ${SINCE} ORDER BY at DESC LIMIT ${MOST}`, own),
     query(
-      `SELECT 'left' AS kind, ast.left_at AS at, a.id, a.title, s.name AS who, ast.left_count AS count
+      `SELECT 'left' AS kind, ast.left_at AS at, a.id, a.title, s.id AS student_id, s.name AS who, ast.left_count AS count, ast.copy_count AS copies
          FROM assignment_students ast JOIN assignments a ON a.id = ast.assignment_id JOIN users s ON s.id = ast.student_id
-        WHERE ${mine} AND ast.left_at > ${SINCE} AND ast.disqualified_at IS NULL ORDER BY at DESC LIMIT ${MOST}`, own),
+        WHERE ${IS_THEIR_TEACHER('$1')} AND ast.left_at > ${SINCE} AND ${UNDECIDED} ORDER BY at DESC LIMIT ${MOST}`, [req.userId]),
     query(
       `SELECT 'unfinished' AS kind, a.due_at AS at, a.id, a.title, count(*)::int AS count
          FROM assignment_students ast JOIN assignments a ON a.id = ast.assignment_id
