@@ -244,11 +244,15 @@ ALTER TABLE assignments ADD COLUMN IF NOT EXISTS results_released_at TIMESTAMPTZ
 -- When the student pressed Start (the clock runs from here) and the teacher's overall comment.
 ALTER TABLE assignment_students ADD COLUMN IF NOT EXISTS started_at TIMESTAMPTZ;
 ALTER TABLE assignment_students ADD COLUMN IF NOT EXISTS teacher_comment TEXT NOT NULL DEFAULT '';
--- Homework with a timer: how often the student left the page while the clock was running, and when last. They can go on;
+-- Homework with a timer and mock exams: how often the student left the page while the clock was running, and when last. They can go on;
 -- the teacher sees it and decides. disqualified_at: the teacher stopped the work.
 ALTER TABLE assignment_students ADD COLUMN IF NOT EXISTS disqualified_at TIMESTAMPTZ;
 ALTER TABLE assignment_students ADD COLUMN IF NOT EXISTS left_count INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE assignment_students ADD COLUMN IF NOT EXISTS left_at TIMESTAMPTZ;
+-- Also noted: trying to copy a question or paste a text from elsewhere. left_at is the last time of either.
+-- left_decided_at: the teacher looked and let the student go on, so the message is gone until it happens again.
+ALTER TABLE assignment_students ADD COLUMN IF NOT EXISTS copy_count INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE assignment_students ADD COLUMN IF NOT EXISTS left_decided_at TIMESTAMPTZ;
 
 -- A student's answer to one mock-exam question, the AI's suggested mark, and the teacher's mark.
 -- On release, every marked answer is also written to attempts, so it counts in the student's progress.
@@ -574,3 +578,8 @@ CREATE TABLE IF NOT EXISTS request_key (
 );
 -- When the person last opened the bell: newer notifications count as unread.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS notified_at TIMESTAMPTZ;
+
+-- A teacher's first login: a code that works once and lets them choose their own password. Only a keyed hash is kept.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS first_code_hash TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS first_code_until TIMESTAMPTZ;
+CREATE UNIQUE INDEX IF NOT EXISTS users_first_code_idx ON users (first_code_hash) WHERE first_code_hash IS NOT NULL;

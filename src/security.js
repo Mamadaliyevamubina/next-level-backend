@@ -62,7 +62,7 @@ export async function savePassword(userId, password, { keepLogins = false } = {}
   const { rows } = await query(
     `UPDATE users SET password_hash = $2, token_version = token_version + 1,
             google_sub = CASE WHEN $3 THEN google_sub END, totp_enc = CASE WHEN $3 THEN totp_enc END,
-            totp_pending = NULL, backup_codes = CASE WHEN $3 THEN backup_codes ELSE '{}' END
+            first_code_hash = NULL, first_code_until = NULL, totp_pending = NULL, backup_codes = CASE WHEN $3 THEN backup_codes ELSE '{}' END
       WHERE id = $1 RETURNING token_version`,
     [userId, await bcrypt.hash(password, 10), keepLogins],
   );

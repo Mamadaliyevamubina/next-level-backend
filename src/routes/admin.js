@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { Router } from 'express';
 import { passwordProblem, savePassword } from '../security.js';
 import { logEvent } from '../sessions.js';
+import { makeFirstCode } from '../firstLogin.js';
 import bcrypt from 'bcryptjs';
 import { inTransaction, query } from '../db.js';
 import { ROLES, isStaff, requireAdmin, requireAuth, requireConfirmed, requireSuperAdmin, wrap } from '../auth.js';
@@ -259,6 +260,27 @@ router.post('/users/:id/password', wrap(async (req, res) => {
   await savePassword(target.id, password);
   await logEvent(target.id, 'password_reset', req, req.userId);
   res.json({ ok: true });
+}));
+
+// Teachers and their first login. The codes themselves are shown once, when they are made.
+router.get('/first-logins', wrap(async (req, res) => {
+  const { rows } = await query(
+    `SELECT u.id, u.name, u.username, u.last_seen_at, CASE WHEN u.first_code_until > now() THEN u.first_code_until END AS code_until,
+            (SELECT coalesce(array_agg(s.name ORDER BY s.name), '{}') FROM teacher_subjects ts JOIN subjects s ON s.id = ts.subject_id WHERE ts.teacher_id = u.id) AS subjects
+       FROM users u WHERE u.role = 'teacher' AND u.status = 'approved' ORDER BY u.last_seen_at IS NOT NULL, u.name`);
+  res.json({ teachers: rows });
+}));
+
+// A code with which this teacher chooses a (new) password: { code, until }
+router.post('/users/:id/first-code', wrap(async (req, res) => {
+  const target = await loadTarget(req, res);
+  if (!target) return;
+  if (target.role !== 'teacher') return res.status(400).json({ error: 'First-login codes are for teachers.' });
+  if (!req.confirmed) return requireConfirmed(req, res);
+  const made = await makeFirstCode(target.id);
+  if (!made) return res.status(409).json({ error: 'This account is blocked. Approve it first.' });
+  await logEvent(target.id, 'first_code', req, req.userId);
+  res.status(201).json(made);
 }));
 
 // Permanently delete an account and everything it owns. Super admins only; admins block accounts instead.

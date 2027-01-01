@@ -3,9 +3,10 @@ import bcrypt from 'bcryptjs';
 import { inTransaction, pool, query } from '../db.js';
 import { requireAuth, wrap } from '../auth.js';
 import { googleClientId, verifyGoogleToken } from '../google.js';
-import { PIN_PAUSE, clearLoginAttempts, limitPerAddress, ownPasswordOk, passwordMatches, passwordProblem, paused, pinProblem, savePin } from '../security.js';
+import { PIN_PAUSE, clearLoginAttempts, limitPerAddress, ownPasswordOk, passwordMatches, passwordProblem, paused, pinProblem, savePassword, savePin } from '../security.js';
 import { endSession, logEvent, sessionInfo, startSession } from '../sessions.js';
 import { checkCode } from '../twoStep.js';
+import { findByFirstCode, useFirstCode } from '../firstLogin.js';
 import { EMAIL_RE, GRADES, PLACES_TAKEN_SQL, USERNAME_RE, checkClass, checkStudentChoices, choicesFromBody, loadProfile, nameKey, setStudentSubjects, levelForGrade } from '../users.js';
 
 const router = Router();
@@ -204,6 +205,28 @@ router.post('/student', loginLimit, wrap(async (req, res) => {
   }
   await clearLoginAttempts(`user:${user.id}`);
   await finishLogin(user, 'student', req, res);
+}));
+
+// A teacher's first login: { code } answers who it is for and what they teach; { code, password } saves the password they
+// chose and logs them in. Codes are long enough that they cannot be guessed at this number of tries.
+const firstLimit = limitPerAddress(60, 15, 'Too many tries from this network. Wait 15 minutes, then try again.');
+router.post('/first', firstLimit, wrap(async (req, res) => {
+  const user = await findByFirstCode(req.body.code);
+  if (!user) return res.status(404).json({ error: 'This code does not work. It may be used already, or too old. Ask the school admin for a new one.', field: 'code' });
+  if (req.body.password === undefined) {
+    const { rows } = await query(
+      `SELECT s.name AS subject, array_agg(c.name ORDER BY c.name) FILTER (WHERE c.id IS NOT NULL) AS classes
+         FROM teacher_subjects ts JOIN subjects s ON s.id = ts.subject_id LEFT JOIN classes c ON c.subject_id = s.id AND c.teacher_id = ts.teacher_id
+        WHERE ts.teacher_id = $1 GROUP BY s.id ORDER BY s.name`, [user.id]);
+    return res.json({ name: user.name, username: user.username, subjects: rows });
+  }
+  const password = String(req.body.password);
+  const weak = passwordProblem(password, user);
+  if (weak) return res.status(400).json({ error: weak, field: 'password' });
+  if (!(await useFirstCode(req.body.code))) return res.status(409).json({ error: 'This code was just used. Log in with your password.', field: 'code' });
+  await savePassword(user.id, password);
+  await logEvent(user.id, 'first_login', req);
+  await finishLogin(user, 'teacher', req, res);
 }));
 
 // Log in with a Google account that was connected earlier (Account & settings). { credential, as? }

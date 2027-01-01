@@ -175,18 +175,19 @@ router.post('/:id/submit', wrap(async (req, res) => {
   res.json({ submitted_at: rows[0].submitted_at, late });
 }));
 
-// Homework with a timer: the website saw the student leave the page. It is only noted: the student is warned and goes on, and
-// the teacher decides (teacherAssignments.js). Repeats within half a minute are one time: a page that reloads reports twice.
+// Homework with a timer, or a mock exam: the website saw the student leave the page, or { kind: 'copy' } try to copy a question
+// or paste. It is only noted: the student is warned and goes on, and the teacher of the subject decides (src/left.js). Repeats within half a minute are one time: a page that reloads reports twice.
 // Browsers with an older copy of the website call it /disqualify.
 router.post(['/:id/left', '/:id/disqualify'], wrap(async (req, res) => {
   const assignment = await findMine(req, Number(req.params.id));
   if (!assignment) return res.status(404).json({ error: 'Assignment not found.' });
-  if (assignment.kind === 'mock' || !assignment.time_limit_min) return res.status(400).json({ error: 'This assignment has no timer.' });
+  if (!assignment.time_limit_min) return res.status(400).json({ error: 'This assignment has no timer.' });
+  const column = req.body?.kind === 'copy' ? 'copy_count' : 'left_count';
   const { rows } = await query(
     `UPDATE assignment_students
-        SET left_count = left_count + CASE WHEN left_at > now() - interval '30 seconds' THEN 0 ELSE 1 END, left_at = now()
+        SET ${column} = ${column} + CASE WHEN ${column} > 0 AND left_at > now() - interval '30 seconds' THEN 0 ELSE 1 END, left_at = now()
       WHERE assignment_id = $1 AND student_id = $2 AND started_at IS NOT NULL AND submitted_at IS NULL
-      RETURNING left_count`,
+      RETURNING left_count, copy_count`,
     [assignment.id, req.userId],
   );
   if (!rows[0]) return res.status(409).json({ error: 'The clock of this assignment is not running.' });

@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { Router } from 'express';
 import { FINISHED } from '../finished.js';
+import { IS_THEIR_TEACHER, UNDECIDED } from '../left.js';
 import { passwordProblem, savePassword, savePin } from '../security.js';
 import { logEvent } from '../sessions.js';
 import bcrypt from 'bcryptjs';
@@ -66,11 +67,11 @@ router.get('/news', wrap(async (req, res) => {
       [isStaff(req.role), req.userId],
     ),
     query(
-      `SELECT a.id, a.title, s.name, ast.left_count
+      `SELECT a.id, a.title, s.id AS student_id, s.name, ast.left_count
          FROM assignment_students ast JOIN assignments a ON a.id = ast.assignment_id JOIN users s ON s.id = ast.student_id
-        WHERE ${mine} AND ast.left_at > now() - interval '1 day' AND ast.disqualified_at IS NULL
+        WHERE ${IS_THEIR_TEACHER('$1')} AND ast.left_at > now() - interval '1 day' AND ${UNDECIDED}
         ORDER BY ast.left_at DESC LIMIT 20`,
-      [isStaff(req.role), req.userId],
+      [req.userId],
     ),
     // Work whose due date passed in the last day, with the number of students who did not finish it.
     query(

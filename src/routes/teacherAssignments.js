@@ -6,6 +6,7 @@ import { PREVIEW } from '../stats.js';
 import { scope } from './teacher.js';
 import { MARKING_COLUMNS } from '../ai.js';
 import { COMPLETED, FINISHED } from '../finished.js';
+import { IS_THEIR_TEACHER, UNDECIDED } from '../left.js';
 import { deadlineOf, fillBlankAnswers, queueSuggestions, settleExpired, suggestMarks } from '../mock.js';
 
 // Teachers create assignments (quizzes) for their own students and follow the results.
@@ -163,7 +164,7 @@ router.get('/:id', wrap(async (req, res) => {
     [assignment.id],
   );
   const students = await query(
-    `SELECT s.id, s.name, s.username, s.class_name, ast.assigned_at, ast.submitted_at, ast.started_at, ast.disqualified_at, ast.left_count, ast.left_at,
+    `SELECT s.id, s.name, s.username, s.class_name, ast.assigned_at, ast.submitted_at, ast.started_at, ast.disqualified_at, ast.left_count, ast.copy_count, ast.left_at, ${UNDECIDED} AS left_waiting,
             mk.mock_answered, mk.mock_marked, mk.mock_total, mk.mock_ai_pending,
             coalesce(r.answered, 0) AS answered, coalesce(r.checked, 0) AS checked, coalesce(r.earned, 0) AS earned, r.last_attempt,
             coalesce(r.results, '[]') AS results, ${COMPLETED} AS completed, ${FINISHED} AS finished
@@ -230,30 +231,67 @@ router.patch('/:id', wrap(async (req, res) => {
 
 // Hand a submitted assignment back so the student can keep working on it.
 router.post('/:id/students/:studentId/reopen', wrap(async (req, res) => {
-  const assignment = await findAssignment(req, Number(req.params.id));
-  if (!assignment) return res.status(404).json({ error: 'Assignment not found.' });
-  const { rowCount } = await query(
+  const assignment = await findLeft(req, res);
+  if (!assignment) return;
+  await query(
     // Reopened work with a time limit starts again with a fresh clock; the answers so far are kept.
-    `UPDATE assignment_students SET submitted_at = NULL, started_at = NULL, disqualified_at = NULL, left_count = 0, left_at = NULL
+    `UPDATE assignment_students SET submitted_at = NULL, started_at = NULL, disqualified_at = NULL,
+            left_count = 0, copy_count = 0, left_at = NULL, left_decided_at = NULL
       WHERE assignment_id = $1 AND student_id = $2`,
-    [assignment.id, Number(req.params.studentId)],
+    [assignment.id, assignment.student_id],
   );
-  if (!rowCount) return res.status(404).json({ error: 'That student does not have this assignment.' });
   res.json({ reopened: true });
 }));
 
-// The teacher stops a student's timed homework, for example because they kept leaving the page. The answers so far are kept,
-// and Reopen undoes it. Nothing disqualifies a student by itself.
-router.post('/:id/students/:studentId/disqualify', wrap(async (req, res) => {
-  const assignment = await findAssignment(req, Number(req.params.id));
-  if (!assignment) return res.status(404).json({ error: 'Assignment not found.' });
-  if (assignment.kind === 'mock' || !assignment.time_limit_min) return res.status(400).json({ error: 'Only homework with a timer can be stopped this way.' });
-  const { rowCount } = await query(
-    `UPDATE assignment_students SET submitted_at = coalesce(submitted_at, now()), disqualified_at = now()
-      WHERE assignment_id = $1 AND student_id = $2 AND started_at IS NOT NULL`,
-    [assignment.id, Number(req.params.studentId)],
+// A student left the page during timed work: what happened, for the teacher who decides. The student's own teacher of the
+// subject may do this too, also when somebody else set the work.
+async function findLeft(req, res) {
+  const { rows } = await query(
+    `SELECT a.id, a.title, a.kind, a.time_limit_min, a.results_released_at, t.name AS set_by, (a.teacher_id = $3 OR $4::boolean) AS can_open,
+            s.id AS student_id, s.name AS student, s.class_name, ast.started_at, ast.submitted_at, ast.disqualified_at,
+            ast.left_count, ast.copy_count, ast.left_at, ast.left_decided_at, ${UNDECIDED} AS waiting,
+            (SELECT count(*)::int FROM assignment_questions WHERE assignment_id = a.id) AS questions,
+            CASE WHEN a.kind = 'mock'
+                 THEN (SELECT count(*)::int FROM mock_answers m WHERE m.assignment_id = a.id AND m.student_id = s.id AND m.answer <> '')
+                 ELSE (SELECT count(*)::int FROM first_assignment_attempts l WHERE l.assignment_id = a.id AND l.user_id = s.id) END AS answered
+       FROM assignment_students ast
+       JOIN assignments a ON a.id = ast.assignment_id JOIN users t ON t.id = a.teacher_id JOIN users s ON s.id = ast.student_id
+      WHERE ast.assignment_id = $1 AND ast.student_id = $2 AND ($4::boolean OR ${IS_THEIR_TEACHER('$3')})`,
+    [Number(req.params.id) || 0, Number(req.params.studentId) || 0, req.userId, isStaff(req.role)],
   );
-  if (!rowCount) return res.status(409).json({ error: 'That student has not started this homework.' });
+  if (!rows[0]) { res.status(404).json({ error: 'Assignment not found.' }); return null; }
+  return rows[0];
+}
+
+router.get('/:id/students/:studentId/left', wrap(async (req, res) => {
+  const found = await findLeft(req, res);
+  if (found) res.json({ ...found, deadline: found.started_at && !found.submitted_at ? deadlineOf(found) : null });
+}));
+
+// "Let them go on": nothing changes for the student.
+router.post('/:id/students/:studentId/allow', wrap(async (req, res) => {
+  const found = await findLeft(req, res);
+  if (!found) return;
+  await query('UPDATE assignment_students SET left_decided_at = now() WHERE assignment_id = $1 AND student_id = $2', [found.id, found.student_id]);
+  res.json({ allowed: true });
+}));
+
+// The teacher stops a student's timed work, for example because they kept leaving the page. The answers so far are kept,
+// and giving it back undoes it. Nothing stops a student by itself.
+router.post('/:id/students/:studentId/disqualify', wrap(async (req, res) => {
+  const found = await findLeft(req, res);
+  if (!found) return;
+  if (!found.time_limit_min) return res.status(400).json({ error: 'Only work with a timer can be stopped this way.' });
+  const { rowCount } = await query(
+    `UPDATE assignment_students SET submitted_at = coalesce(submitted_at, now()), disqualified_at = now(), left_decided_at = now()
+      WHERE assignment_id = $1 AND student_id = $2 AND started_at IS NOT NULL`,
+    [found.id, found.student_id],
+  );
+  if (!rowCount) return res.status(409).json({ error: 'That student has not started this work.' });
+  if (found.kind === 'mock' && !found.submitted_at) { // as when the student hands it in
+    await fillBlankAnswers(found.id, found.student_id);
+    queueSuggestions(found.id, found.student_id);
+  }
   res.json({ disqualified: true });
 }));
 
