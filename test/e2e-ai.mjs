@@ -213,13 +213,32 @@ const giveCalc = async (kind, id) => {
 const drawHome = await giveCalc('practice', paper[1].id); const drawMock = await giveCalc('mock', paper[2].id);
 r = await C('GET', `/questions/${paper[1].id}`); check('drawing: practice does not show the answer before the homework is done', r.data.question.answer_locked && !r.data.self_marking && !r.data.question.criteria.length && !r.data.question.answer_figures.length, r);
 r = await C('POST', `/questions/${paper[1].id}/attempts`, { answer: 'x', awarded: 1 }); check('drawing: and cannot be marked there', r.status === 409, r);
-r = await C('POST', `/assignments/${drawHome}/questions/${paper[1].id}/attempts`, { answer: 'Drawn on paper.', awarded: 1 }); check('drawing: in homework the student marks it', r.status === 201 && r.data.attempt.marked_by === 'self', r);
+r = await C('POST', `/assignments/${drawHome}/questions/${paper[1].id}/attempts`, { answer: 'Drawn on paper.', awarded: 1 }); check('drawing: in homework the student cannot mark it, it waits for the teacher', r.status === 201 && r.data.waiting && r.data.attempt.marked_by === 'waiting' && r.data.attempt.awarded === null, r);
+r = await C('GET', `/assignments/${drawHome}`); check('drawing: no mark yet, and the answer is shown', r.data.questions[0].on_paper && !r.data.questions[0].self_marking && r.data.questions[0].my_attempt.awarded === null && !r.data.questions[0].scheme_hidden, r.data.questions[0].my_attempt);
+r = await C('POST', `/assignments/${drawHome}/questions/${paper[1].id}/check`, {}); check('drawing: only once', r.status === 409, r);
+r = await call('POST', `/teacher/assignments/${drawHome}/students/${calcId}/check-all`, undefined, boss); check('drawing: "agree with all" does not give it a mark', r.data.checked === 0 && (await C('GET', `/assignments/${drawHome}`)).data.questions[0].my_attempt.marked_by === 'waiting', r);
 r = await call('PUT', `/teacher/assignments/${drawHome}/students/${calcId}/check/${paper[1].id}`, { mark: 0, comment: 'I saw your paper' }, boss); const seenBy = (await C('GET', `/assignments/${drawHome}`)).data.questions[0].my_attempt;
 check('drawing: the teacher can change it', r.status === 200 && seenBy.awarded === 0 && seenBy.marked_by === 'teacher', seenBy);
 await C('POST', `/assignments/${drawMock}/start`); r = await C('GET', `/assignments/${drawMock}`); check('drawing: a mock exam shows no answer', !r.data.questions[0].criteria && !r.data.questions[0].answer_figures, r);
 await C('PUT', `/assignments/${drawMock}/answers/${paper[2].id}`, { answer: 'Drawn on paper.' }); calls = asks(); await C('POST', `/assignments/${drawMock}/submit`); await new Promise((done) => setTimeout(done, 300));
 r = await call('GET', `/teacher/assignments/${drawMock}/students/${calcId}/mock`, undefined, boss); check('drawing: in a mock exam the teacher is asked to mark the paper, not the AI', r.data.questions[0].ai_mark === null && /paper/.test(r.data.questions[0].ai_error) && asks() === calls, r);
 await db.query('DELETE FROM assignments WHERE id = ANY($1)', [[drawHome, drawMock]]);
+
+// Homework while the AI does not answer: the first try is kept and marked later, never by the student
+{
+  const home = await giveCalc('practice', w.id); const path = `/assignments/${home}/questions/${w.id}/check`; const { rows: [own] } = await db.query("SELECT count(*)::int AS n FROM first_attempts WHERE user_id = $1", [calcId]);
+  const mine = async () => (await C('GET', `/assignments/${home}`)).data.questions[0];
+  const busy = (reply) => reply(529, { type: 'error', error: { type: 'overloaded_error', message: 'busy' } }, { 'x-should-retry': 'false' });
+  claudeSays = busy; r = await C('POST', path, { answer: 'My long answer about it.', awarded: 99 });
+  check('AI busy: homework is saved without a mark', r.status === 201 && r.data.waiting && r.data.attempt.awarded === null && r.data.try_no === 1, r);
+  r = await C('GET', '/leaderboard?period=all&subject=all'); const { rows: [now] } = await db.query("SELECT count(*)::int AS n FROM first_attempts WHERE user_id = $1", [calcId]); check('AI busy: no score anywhere counts it as 0', now.n === own.n, now);
+  r = await C('POST', path, { answer: 'Another one.' }); check('AI busy: a second try is not saved', r.status === 429 && (await mine()).my_attempt.answer === 'My long answer about it.', r);
+  claudeSays = claude({ ...marked, mark: 2 }); await C('POST', `/assignments/${home}/submit`);
+  for (let i = 0; i < 40 && (await mine()).my_attempt.marked_by === 'waiting'; i += 1) await new Promise((d) => setTimeout(d, 100));
+  const got = (await mine()).my_attempt; check('AI back: it marks the first try by itself', got.marked_by === 'ai' && got.awarded === 2 && got.answer === 'My long answer about it.' && got.ai_hint, got);
+  const { rows: [fb] } = await db.query('SELECT ai_feedback FROM attempts WHERE assignment_id = $1', [home]); check('AI back: with the feedback for the teacher', fb.ai_feedback === marked.teacher_feedback, fb);
+  claudeSays = claude(marked); await db.query('DELETE FROM attempts WHERE assignment_id = $1', [home]); await db.query('DELETE FROM assignments WHERE id = $1', [home]);
+}
 
 r = await call('DELETE', '/admin/ai/claude', undefined, boss); r = await call('GET', '/health'); check('remove: AI marking is off again', r.data.ai.enabled === false && r.data.ai.explain === true, r);
 

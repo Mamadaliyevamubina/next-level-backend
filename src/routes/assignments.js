@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { query } from '../db.js';
 import { requireApproved, requireAuth, requireStudent, wrap } from '../auth.js';
 import { MARKING_COLUMNS, aiEnabled, hideKey, isDrawing, isLetterQuestion } from '../ai.js';
-import { HIDDEN, checkWithAi, saveSelfMarked } from '../attempts.js';
+import { HIDDEN, checkWithAi, markWaiting } from '../attempts.js';
 import { GRACE_MS, deadlineOf, fillBlankAnswers, queueSuggestions, settleExpired } from '../mock.js';
 
 // Students: the quizzes their teacher assigned to them. A student only ever sees their own assignments.
@@ -13,7 +13,7 @@ router.use(requireAuth, requireStudent, requireApproved);
 async function findMine(req, id) {
   const { rows } = await query(
     `SELECT a.id, a.title, a.instructions, a.due_at, a.created_at, t.name AS teacher_name,
-            a.kind, a.time_limit_min, a.results_released_at,
+            a.kind, a.time_limit_min, a.results_released_at, a.review,
             ast.assigned_at, ast.submitted_at, ast.started_at, ast.disqualified_at, ast.left_count, ast.teacher_comment
        FROM assignment_students ast
        JOIN assignments a ON a.id = ast.assignment_id
@@ -72,7 +72,7 @@ router.get('/', wrap(async (req, res) => {
   res.json({ assignments: rows });
 }));
 
-// One assignment with every question (and mark scheme, for self-marking) and my first try at each.
+// One assignment with every question and my first try at each. The mark scheme comes after that try.
 router.get('/:id', wrap(async (req, res) => {
   const assignment = await findMine(req, Number(req.params.id));
   if (!assignment) return res.status(404).json({ error: 'Assignment not found.' });
@@ -90,7 +90,7 @@ router.get('/:id', wrap(async (req, res) => {
     `SELECT q.*, p.label AS paper_label, c.name AS chapter_name, e.label AS exam_label, aq.position,
             CASE WHEN l.id IS NULL THEN NULL ELSE json_build_object(
               'id', l.id, 'answer', l.answer, 'ticked', l.ticked,
-              'awarded', l.awarded, 'marks', l.marks, 'marked_by', l.marked_by, 'ai_hint', l.ai_hint,
+              'awarded', CASE WHEN l.marked_by = 'waiting' THEN NULL ELSE l.awarded END, 'marks', l.marks, 'marked_by', l.marked_by, 'ai_hint', l.ai_hint,
               'teacher_comment', l.teacher_comment, 'checked_at', l.checked_at,
               'created_at', l.created_at
             ) END AS my_attempt
@@ -105,36 +105,18 @@ router.get('/:id', wrap(async (req, res) => {
     [assignment.id, req.userId],
   );
   for (const q of rows) { q.choice = isLetterQuestion(q); hideKey(q); } // the site shows A–D buttons, or number and unit boxes
-  // The answer to a question is shown after the first try. Without the AI, students need it to mark themselves.
+  // Students never mark homework themselves. The AI does, or the teacher when the answer is drawn on paper.
   for (const q of rows) {
-    q.self_marking = !q.choice && (isDrawing(q) || !aiEnabled()); // the teacher can change a mark the student gave
-    if (!q.self_marking && !q.my_attempt) Object.assign(q, HIDDEN);
+    q.self_marking = false;
+    q.on_paper = isDrawing(q);
+    if (!q.my_attempt) Object.assign(q, HIDDEN);
   }
   res.json({ assignment, questions: rows, ai_marking: aiEnabled(), server_time: new Date() });
 }));
 
-// Save a self-marked answer to one question of the assignment: { answer, ticked, awarded }
-router.post('/:id/questions/:questionId/attempts', wrap(async (req, res) => {
-  const assignment = await findMine(req, Number(req.params.id));
-  if (!assignment) return res.status(404).json({ error: 'Assignment not found.' });
-  if (assignment.kind === 'mock') return mockOnly(res);
-  if (assignment.submitted_at) {
-    return res.status(409).json({ error: 'You have already handed this assignment in. Ask your teacher to reopen it.' });
-  }
-  if (notStarted(res, assignment)) return;
-  const { rows } = await query(
-    `SELECT q.id, q.marks, q.criteria, q.answer_type FROM assignment_questions aq JOIN questions q ON q.id = aq.question_id
-      WHERE aq.assignment_id = $1 AND q.id = $2`,
-    [assignment.id, req.params.questionId],
-  );
-  const question = rows[0];
-  if (!question) return res.status(404).json({ error: 'That question is not part of this assignment.' });
-  if (aiEnabled() && !isDrawing(question)) return res.status(403).json({ error: 'Use "Check my answer": the AI marks it and your teacher sees the feedback.' });
-  return saveSelfMarked(req, res, question, assignment.id);
-}));
-
-// Check an answer to one question of the assignment with the AI marker: { answer }. The first try is the score.
-router.post('/:id/questions/:questionId/check', wrap(async (req, res) => {
+// Answer one question of the assignment: { answer }. The AI marks it, and the first try is the score. Browsers with an
+// older copy of the website call it /attempts and send their own mark, which is ignored.
+router.post(['/:id/questions/:questionId/check', '/:id/questions/:questionId/attempts'], wrap(async (req, res) => {
   const assignment = await findMine(req, Number(req.params.id));
   if (!assignment) return res.status(404).json({ error: 'Assignment not found.' });
   if (assignment.kind === 'mock') return mockOnly(res);
@@ -171,7 +153,7 @@ router.post('/:id/submit', wrap(async (req, res) => {
   if (assignment.kind === 'mock') {
     await fillBlankAnswers(assignment.id, req.userId);
     queueSuggestions(assignment.id, req.userId);
-  }
+  } else markWaiting();
   res.json({ submitted_at: rows[0].submitted_at, late });
 }));
 

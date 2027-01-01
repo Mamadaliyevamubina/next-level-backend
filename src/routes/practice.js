@@ -166,7 +166,7 @@ router.get('/questions/:id', wrap(async (req, res) => {
   );
   const attempts = await query(
     `SELECT id, answer, ticked, awarded, marks, marked_by, ai_hint, created_at FROM attempts
-      WHERE user_id = $1 AND question_id = $2 ORDER BY created_at DESC, id DESC`,
+      WHERE user_id = $1 AND question_id = $2 AND marked_by <> 'waiting' ORDER BY created_at DESC, id DESC`,
     [req.userId, question.id],
   );
   // Students see the answer after their first try. When they mark themselves (no AI), the site shows it as they mark.

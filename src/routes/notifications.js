@@ -38,6 +38,9 @@ async function forStudent(id) {
   return rows;
 }
 
+// Handed-in homework whose teacher has not said yet whether they check it.
+export const ASK = "(a.kind <> 'mock' AND a.review IS NULL)";
+
 async function forTeacher(req) {
   const mine = '($1::boolean OR a.teacher_id = $2)';
   const own = [isStaff(req.role), req.userId];
@@ -46,7 +49,19 @@ async function forTeacher(req) {
     query(
       `SELECT CASE WHEN a.kind = 'mock' THEN 'mock_in' ELSE 'homework_in' END AS kind, ast.submitted_at AS at, a.id, a.title, s.id AS student_id, s.name AS who
          FROM assignment_students ast JOIN assignments a ON a.id = ast.assignment_id JOIN users s ON s.id = ast.student_id
-        WHERE ${mine} AND ast.submitted_at > ${SINCE} ORDER BY at DESC LIMIT ${MOST}`, own),
+        WHERE ${mine} AND ast.submitted_at > ${SINCE} AND NOT (${ASK} AND a.teacher_id = $2) ORDER BY at DESC LIMIT ${MOST}`, own),
+    query(
+      `SELECT 'ask_check' AS kind, max(ast.submitted_at) AS at, a.id, a.title, count(*)::int AS count
+         FROM assignment_students ast JOIN assignments a ON a.id = ast.assignment_id
+        WHERE a.teacher_id = $1 AND ast.submitted_at > ${SINCE} AND ${ASK} GROUP BY a.id ORDER BY at DESC LIMIT ${MOST}`, [req.userId]),
+    // Nobody but the teacher can mark these: drawn on paper, or the AI has failed for an hour.
+    query(
+      `SELECT 'to_mark' AS kind, max(greatest(t.created_at, ast.submitted_at)) AS at, a.id, a.title, s.id AS student_id, s.name AS who, count(*)::int AS count
+         FROM attempts t JOIN assignments a ON a.id = t.assignment_id JOIN users s ON s.id = t.user_id JOIN questions q ON q.id = t.question_id
+         JOIN assignment_students ast ON ast.assignment_id = a.id AND ast.student_id = s.id
+        WHERE ${mine} AND t.marked_by = 'waiting' AND ast.submitted_at > ${SINCE}
+          AND (q.answer_type = 'drawing' OR t.created_at < now() - interval '1 hour')
+        GROUP BY a.id, s.id ORDER BY at DESC LIMIT ${MOST}`, own),
     query(
       `SELECT 'left' AS kind, ast.left_at AS at, a.id, a.title, s.id AS student_id, s.name AS who, ast.left_count AS count, ast.copy_count AS copies
          FROM assignment_students ast JOIN assignments a ON a.id = ast.assignment_id JOIN users s ON s.id = ast.student_id

@@ -82,10 +82,10 @@ await db.query("UPDATE assignments SET due_at = now() + interval '2 hours' WHERE
 b = await bell(ana); check('checked homework and a due date', kinds(b) === 'checked,due,due,new_homework,new_mock', b);
 await db.query('UPDATE assignment_students SET submitted_at = now() WHERE student_id = $1', [ana.id]);
 b = await bell(ana); check('handed in: no due date, mock results ready', kinds(b) === 'checked,new_homework,new_mock,results', b);
-b = await bell(teacher); check('the teacher sees who handed in', kinds(b) === 'homework_in,mock_in' && b.items.every((n) => n.who === 'Ana' && n.student_id === ana.id), b);
+b = await bell(teacher); check('the teacher sees who handed in', kinds(b) === 'ask_check,mock_in' && b.items.every((n) => n.kind === 'ask_check' ? n.count === 1 : n.who === 'Ana' && n.student_id === ana.id), b);
 await db.query("UPDATE assignment_students SET left_at = now(), left_count = 2 WHERE student_id = $1 AND assignment_id = $2", [ben.id, quiz]);
 await db.query("UPDATE assignments SET due_at = now() - interval '1 minute' WHERE id = $1", [quiz]);
-b = await bell(teacher); check('left the page, and not finished', kinds(b) === 'homework_in,left,mock_in,unfinished' && b.items.find((n) => n.kind === 'unfinished').count === 2, b);
+b = await bell(teacher); check('left the page, and not finished', kinds(b) === 'ask_check,left,mock_in,unfinished' && b.items.find((n) => n.kind === 'unfinished').count === 2, b);
 b = await bell(other); check('another teacher sees nothing of it', b.items.length === 0, b);
 r = await call('GET', '/notifications'); check('not without a login', r.status === 401, r);
 

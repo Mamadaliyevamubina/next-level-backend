@@ -23,6 +23,7 @@ import classesRoutes from './routes/classes.js';
 import chatRoutes from './routes/chat.js';
 import { pool } from './db.js';
 import { limitPerAddress } from './security.js';
+import { markWaiting } from './attempts.js';
 import { cleanUp } from './sessions.js';
 import { loadContent } from './content.js';
 import { aiStatus } from './ai.js';
@@ -83,7 +84,7 @@ app.use('/api/teacher/uploads', express.json({ limit: '1mb' })); // the text of 
 app.use(express.json({ limit: '200kb' }));
 
 // Shows from outside which version is running. Change it with a release the website has to wait for.
-const VERSION = '2027-01-01 Accuracy competition';
+const VERSION = '2027-01-01 Homework marked by AI';
 app.get('/api/health', async (req, res) => {
   try {
     await pool.query('SELECT 1 FROM users LIMIT 1');
@@ -193,5 +194,6 @@ migrate().then(loadKeys).catch((err) => console.error('AI keys not loaded:', err
   const tidy = () => cleanUp().catch((err) => console.error('Clean-up:', err.message));
   tidy();
   setInterval(tidy, 6 * 3600 * 1000).unref();
+  setInterval(markWaiting, (Number(process.env.WAITING_SECONDS) || 180) * 1000).unref();
   if (process.env.TELEGRAM_BOT !== 'false') runBot(); // website requests; does nothing until a bot is connected
 }));

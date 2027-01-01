@@ -260,8 +260,9 @@ All routes except `/api/catalog`, `/api/auth/register`, `/api/auth/login`, `/api
 | POST | `/api/teacher/assignments/:id/students/:studentId/check-all` | Teacher: agree with every mark not checked yet |
 | DELETE | `/api/teacher/assignments/:id` | Teacher: delete an assignment |
 | GET | `/api/assignments` | Student: my assignments with progress |
-| GET | `/api/assignments/:id` | Student: the questions (with mark scheme for self-marking) and my first try at each |
-| POST | `/api/assignments/:id/questions/:questionId/attempts` | Student: save a marked answer `{ answer, ticked, awarded }` |
+| GET | `/api/assignments/:id` | Student: the questions and my first try at each, with the mark scheme after that try |
+| POST | `/api/assignments/:id/questions/:questionId/check` | Student: answer `{ answer }`. The AI marks it, never the student; if it cannot, or the answer is a drawing, it is saved as `waiting` |
+| PUT | `/api/teacher/assignments/:id/review` | Teacher: who checks the handed-in work, `{ by: 'teacher' or 'ai' }` |
 | POST | `/api/assignments/:id/start` | Student: start the clock of a mock exam or of homework with a time limit; the work is handed in when time is up |
 | POST | `/api/assignments/:id/left` | Student's page: the student left timed homework. It is only counted; the student goes on |
 | POST | `/api/teacher/assignments/:id/students/:studentId/disqualify` | Teacher: stop a student's timed homework (Reopen undoes it) |

@@ -74,7 +74,7 @@ export async function recent(userId, limit = 8, withAnswers = false) {
        JOIN questions q ON q.id = a.question_id
        JOIN papers p ON p.number = q.paper
        LEFT JOIN exam_papers e ON e.code = q.exam_code
-      WHERE a.user_id = $1
+      WHERE a.user_id = $1 AND a.marked_by <> 'waiting'
       ORDER BY a.created_at DESC, a.id DESC
       LIMIT $2`,
     [userId, limit],
@@ -114,7 +114,7 @@ export async function assignments(studentId, teacherId = null) {
             SELECT coalesce(m.mark, m.ai_mark) AS awarded, btrim(m.answer) <> '' AS answered FROM mock_answers m
              WHERE a.kind = 'mock' AND m.assignment_id = a.id AND m.student_id = ast.student_id AND m.question_id = q.id
             UNION ALL
-            SELECT l.awarded, true FROM first_assignment_attempts l
+            SELECT CASE WHEN l.marked_by <> 'waiting' THEN l.awarded END, true FROM first_assignment_attempts l
              WHERE a.kind <> 'mock' AND l.assignment_id = a.id AND l.user_id = ast.student_id AND l.question_id = q.id
           ) x ON true
          WHERE aq.assignment_id = a.id
