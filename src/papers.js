@@ -9,7 +9,7 @@ export const SUBJECTS = {
 };
 
 // number: internal paper id, different for every subject so that papers never clash. 9618: 1–4, 0478: 11–12,
-// 0620: 21–26, 9701: 41–45, 9700: 51–55. In src/content.js: IGCSE Physics 32 and 34, A Level Physics 35 and 36, Business 61–63, Economics 71–72.
+// 0620: 21–26, 9701: 41–45, 9700: 51–55. In src/content.js: IGCSE Physics 32 and 34, A Level Physics 35–37, Business 61–63, Economics 71–72.
 export const PAPERS = [
   { number: 1, subject: '9618', label: 'Paper 1', title: 'Theory Fundamentals', description: 'AS Level theory: data representation, hardware, networks, security, databases.', source: 'alevel-paper1.json' },
   { number: 2, subject: '9618', label: 'Paper 2', title: 'Fundamental Problem-solving and Programming Skills', description: 'AS Level pseudocode, algorithms and program design.', source: 'alevel-paper2.json' },

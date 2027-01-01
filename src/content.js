@@ -36,6 +36,7 @@ const PAPERS = [
   { number: 34, subject: '0625', prefix: 'ph-', label: 'Physics Paper 4', title: 'Theory (Extended)', description: 'IGCSE Physics structured questions: explanations and calculations with working, number and unit.', source: 'physics-paper4.json' },
   { number: 35, subject: '9702', prefix: 'ap-', label: 'A Level Physics Paper 1', title: 'Multiple Choice (AS)', description: 'AS Level Physics: 40 multiple-choice questions per paper, marked at once.', source: 'physics-alevel-paper1.json' },
   { number: 36, subject: '9702', prefix: 'ap-', label: 'A Level Physics Paper 2', title: 'AS Level Structured Questions', description: 'AS Level Physics: explanations and calculations with working, number and unit.', source: 'physics-alevel-paper2.json' },
+  { number: 37, subject: '9702', prefix: 'ap-', label: 'A Level Physics Paper 4', title: 'A Level Structured Questions', description: 'A Level Physics, second year: explanations and calculations with working, number and unit.', source: 'physics-alevel-paper4.json' },
   { number: 82, subject: '0580', prefix: 'ma-', label: 'Mathematics Paper 2', title: 'Short questions (Extended)', description: 'IGCSE Mathematics: short questions across the whole Extended syllabus, 2023 to 2025.', source: 'maths-paper2.json' },
   { number: 84, subject: '0580', prefix: 'ma-', label: 'Mathematics Paper 4', title: 'Structured questions (Extended)', description: 'IGCSE Mathematics: longer questions in parts, with a box for the working and the final answer, 2023 to 2025.', source: 'maths-paper4.json' },
 ];
