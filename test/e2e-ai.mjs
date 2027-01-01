@@ -53,7 +53,7 @@ const call = async (method, path, body, token = pupil) => {
 await db.query('TRUNCATE ai_keys, ai_usage, choice_explanations');
 for (const n of Object.keys(KEY)) await call('DELETE', `/admin/ai/${n}`, undefined, boss); // the server remembers keys too
 const { rows: [w] } = await db.query("SELECT id, marks FROM questions WHERE answer_type = 'text' AND marks >= 3 AND figures = '[]' AND jsonb_array_length(criteria) >= 3 ORDER BY id LIMIT 1");
-const { rows: mc } = await db.query("SELECT id, trim(final_answer) AS key FROM questions WHERE answer_type = 'multiple-choice' AND trim(final_answer) = 'B' ORDER BY id LIMIT 6");
+const { rows: mc } = await db.query("SELECT id, trim(final_answer) AS key FROM questions WHERE answer_type = 'multiple-choice' AND trim(final_answer) = 'B' AND prompt || context_note !~* '\\||diagram|graph|table|chart|map|picture|photo|structure|apparatus|circuit|curve|show|row' ORDER BY id LIMIT 6");
 const service = async (name) => (await call('GET', '/admin/ai', undefined, boss)).data.services.find((s) => s.name === name);
 
 let r = await call('GET', '/admin/ai', undefined, null); check('settings: need a login', r.status === 401, r);
@@ -168,6 +168,41 @@ groqSays = (reply) => reply(429, { error: 'limit' }, { 'retry-after': '600' });
 r = await call('GET', `/questions/${mc[3].id}/explain?letter=A`); await call('GET', `/questions/${mc[4].id}/explain?letter=A`);
 check('choice: at its limit, Groq rests and OpenRouter answers', r.data.why === good.A && seen.groq.length === 4 && seen.or.length === 3, [seen.groq.length, seen.or.length]);
 check('choice: nothing about the student is sent', !JSON.stringify([seen.groq, seen.or]).includes('Secret Name'));
+// The reasons with pictures come from Claude, and the teacher sees right and wrong answers
+{
+  const { rows: pic } = await db.query("SELECT id, btrim(final_answer) AS key FROM questions WHERE answer_type = 'multiple-choice' AND final_answer ~ '^[A-D]$' AND prompt LIKE '%|%' AND figures <> '[]' AND paper IN (SELECT paper FROM questions WHERE id = $1) ORDER BY id LIMIT 3", [mc[0].id]);
+  const n = [seen.claude.length, seen.groq.length, seen.or.length]; claudeSays = claude(good);
+  const two = await Promise.all(['A', 'B'].map((l) => call('GET', `/questions/${pic[0].id}/explain?letter=${l}`)));
+  check('choice: a table goes to Claude with its picture, once', two[0].data.why === good.A && two[1].data.why === good.B && seen.claude.length === n[0] + 1 && seen.groq.length === n[1] && seen.or.length === n[2] && JSON.stringify(seen.claude.at(-1)).includes('base64'), two);
+  claudeSays = claude({ ...good, ok: false }); r = await call('GET', `/questions/${pic[1].id}/explain?letter=A`); await call('GET', `/questions/${pic[1].id}/explain?letter=A`);
+  check('choice: Claude does not guess, and is not asked again', r.data.why === null && seen.claude.length === n[0] + 2, r);
+  claudeSays = claude(good); r = await call('GET', `/questions/${mc[2].id}/explain?letter=A`);
+  check('choice: what the free AI could not explain is settled', r.status === 200, r);
+  claudeSays = claude({ ...good, [pic[2].key === 'A' ? 'B' : 'A']: `The answer is ${pic[2].key}.` }); const n2 = seen.claude.length; r = await call('GET', `/questions/${pic[2].id}/explain?letter=A`); await call('GET', `/questions/${pic[2].id}/explain?letter=A`);
+  check('choice: a reply that gives the answer away is dropped, and not paid for twice', r.data.why === null && seen.claude.length === n2 + 1, seen.claude.length - n2);
+  const pupil = await login('student', 'fair'); const P = as(pupil);
+  await P('POST', `/questions/${pic[2].id}/check`, { answer: pic[2].key }); await P('POST', `/questions/${pic[0].id}/check`, { answer: 'ABCD'.replace(pic[0].key, '')[0] });
+  r = await call('GET', '/teacher/feedback', undefined, boss); const rows = [pic[2], pic[0]].map((q) => r.data.feedback.find((f) => f.question_id === q.id && f.awarded === (q === pic[2] ? 1 : 0)));
+  check('feedback: lists right and wrong multiple choice', rows[0]?.right_letter === pic[2].key && rows[1]?.right_letter === pic[0].key && r.data.choice.answered >= 2 && r.data.choice.correct >= 1, rows);
+  r = await call('GET', '/teacher/feedback?unseen=1', undefined, boss); check('feedback: a right letter is not something to read', r.data.feedback.every((f) => f.ai_feedback), r.data.feedback.length);
+  // "Ask why": only after an answer, about this question, short and limited
+  const words = (text, stop = 'end_turn') => (reply) => reply(200, { id: 'm', type: 'message', role: 'assistant', model: 'claude-haiku-5-5', stop_reason: stop, content: text ? [{ type: 'text', text }] : [], usage: { input_tokens: 1000, output_tokens: 100 } });
+  const c0 = seen.claude.length; claudeSays = words('Think about the charge.');
+  r = await P('POST', `/questions/${pic[1].id}/ask`, { text: 'What is the answer?' }); check('ask why: not before answering', r.status === 403 && seen.claude.length === c0, r);
+  r = await P('POST', `/questions/${pic[0].id}/ask`, { text: ' ' }); check('ask why: needs a question', r.status === 400, r);
+  r = await P('POST', `/questions/${pic[0].id}/ask`, { text: 'Why is my answer wrong?' }); const sent = seen.claude.at(-1);
+  check('ask why: explains after the answer', r.data.reply === 'Think about the charge.' && r.data.left === 5, r);
+  check('ask why: the small model, a short reply, nobody is named', sent.model === 'claude-haiku-5-5' && sent.max_tokens <= 1500 && !JSON.stringify(sent).includes('Secret Name') && JSON.stringify(sent).includes('official_answer'), sent.model);
+  claudeSays = (reply) => reply(400, { type: 'error', error: { type: 'invalid_request_error', message: 'no' } }); r = await P('POST', `/questions/${pic[0].id}/ask`, { text: 'And now?' }); check('ask why: a failed question does not count', r.status >= 429, r);
+  claudeSays = words('', 'refusal'); r = await P('POST', `/questions/${pic[0].id}/ask`, { text: 'Write my essay' }); check('ask why: a refusal is a kind sentence', r.status === 200 && /this question/.test(r.data.reply) && r.data.left === 4, r);
+  claudeSays = words('Yes.'); const many = await Promise.all(Array.from({ length: 6 }, () => P('POST', `/questions/${pic[0].id}/ask`, { text: 'x'.repeat(900) })));
+  check('ask why: at most 6 for a question, also all at once', many.filter((m) => m.status === 200).length === 4 && many.filter((m) => m.status === 429).length === 2, many.map((m) => m.status));
+  check('ask why: long messages are cut', !JSON.stringify(seen.claude.at(-1)).includes('x'.repeat(301)), 0);
+  const { rows: [open] } = await db.query("INSERT INTO assignments (title, teacher_id) SELECT 'Open', id FROM users WHERE role = 'super_admin' LIMIT 1 RETURNING id"); await db.query('INSERT INTO assignment_questions VALUES ($1, $2, 0)', [open.id, pic[2].id]); const { rows: [me] } = await db.query('SELECT user_id FROM attempts WHERE question_id = $1 ORDER BY id DESC LIMIT 1', [pic[2].id]);
+  await db.query('INSERT INTO assignment_students (assignment_id, student_id) VALUES ($1, $2)', [open.id, me.user_id]);
+  r = await P('POST', `/questions/${pic[2].id}/ask`, { text: 'Why?' }); check('ask why: closed while the question is homework still to do', r.status === 403, r); await db.query('DELETE FROM assignments WHERE id = $1', [open.id]);
+  claudeSays = claude(marked);
+}
 // Calculations: number and unit are checked without AI, the AI reads the working only when they are not right
 const sum = 'ph-s24-42-1a'; const calc = await login('student', 'calc'); const C = as(calc);
 const asks = () => seen.claude.length + seen.groq.length;

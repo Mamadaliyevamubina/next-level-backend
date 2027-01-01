@@ -1,12 +1,13 @@
 import { Router } from 'express';
 import { query } from '../db.js';
-import { requireApproved, requireAuth, wrap } from '../auth.js';
+import { isStaff, requireApproved, requireAuth, wrap } from '../auth.js';
 import * as stats from '../stats.js';
 import { PREVIEW } from '../stats.js';
 import { visiblePapers } from '../scope.js';
 import { examinerReport } from '../examiner.js';
-import { MARKING_COLUMNS, aiEnabled, hideKey, isDrawing, isLetterQuestion } from '../ai.js';
+import { MarkingError, MARKING_COLUMNS, aiEnabled, hideKey, isDrawing, isLetterQuestion } from '../ai.js';
 import { HIDDEN, answerLocked, checkWithAi, saveSelfMarked } from '../attempts.js';
+import { askWhy } from '../askWhy.js';
 import { explain } from '../explain.js';
 
 const router = Router();
@@ -215,9 +216,35 @@ router.post('/questions/:id/check', wrap(async (req, res) => {
   return checkWithAi(req, res, question);
 }));
 
+// A question with its answer, for explaining it. Also the teachers' own questions, for the students who have them in an
+// assignment, for their teacher and for staff.
+const toExplain = async (req) => (await query(
+  `SELECT id, prompt, context_note, answer_type, final_answer, figures, criteria FROM questions q
+    WHERE id = $1 AND (paper = ANY($2) OR (q.id LIKE 'up-%' AND ($3::boolean
+      OR EXISTS (SELECT 1 FROM uploads u WHERE 'up-' || u.id = q.exam_code AND u.teacher_id = $4)
+      OR EXISTS (SELECT 1 FROM assignment_questions aq JOIN assignment_students ast ON ast.assignment_id = aq.assignment_id WHERE aq.question_id = q.id AND ast.student_id = $4))))`,
+  [req.params.id, req.papers, isStaff(req.role), req.userId])).rows[0];
+
+// "Ask why" (src/askWhy.js): { text } → { reply, left }. Only after the student's own try, and never while the question is
+// still to do in an assignment or a mock exam.
+router.post('/questions/:id/ask', wrap(async (req, res) => {
+  const q = await toExplain(req);
+  if (!q) return res.status(404).json({ error: 'Question not found.' });
+  if (req.role === 'student') {
+    const { rowCount } = await query('SELECT 1 FROM attempts WHERE user_id = $1 AND question_id = $2 LIMIT 1', [req.userId, q.id]);
+    if (!rowCount || await answerLocked(req.userId, q.id)) return res.status(403).json({ error: 'Answer the question first. Then you can ask why.' });
+  }
+  try {
+    return res.json(await askWhy(req.userId, q, req.body.text));
+  } catch (err) {
+    if (err instanceof MarkingError) return res.status(err.status).json({ error: err.message });
+    throw err;
+  }
+}));
+
 // Why one option of a multiple-choice question is right or wrong: ?letter=B → { why } (null when there is no explanation).
 router.get('/questions/:id/explain', wrap(async (req, res) => {
-  const { rows: [q] } = await query('SELECT id, prompt, context_note, answer_type, final_answer FROM questions WHERE id = $1 AND paper = ANY($2)', [req.params.id, req.papers]);
+  const q = await toExplain(req);
   if (!q || !isLetterQuestion(q)) return res.status(404).json({ error: 'Question not found.' });
   if (!/^[A-D]$/.test(req.query.letter)) return res.status(400).json({ error: 'Choose A, B, C or D.' });
   if (req.role === 'student' && await answerLocked(req.userId, q.id)) return res.json({ why: null });

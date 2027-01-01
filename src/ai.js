@@ -204,14 +204,14 @@ function claude() {
   return client;
 }
 
-async function askClaude(system, text, images) {
+async function askClaude(system, text, images, schema = SCHEMA, effort = 'medium') {
   const content = [];
   if (images.length) content.push({ type: 'text', text: 'Images from the question paper and mark scheme:' }, ...images.map((im) => ({ type: 'image', source: { type: 'base64', media_type: im.media, data: im.data } })));
   content.push({ type: 'text', text });
   const message = await claude().beta.messages.create({
     model: PROVIDERS.claude.model(),
     max_tokens: 16000,
-    output_config: { effort: 'medium', format: { type: 'json_schema', schema: SCHEMA } },
+    output_config: { effort, format: { type: 'json_schema', schema } },
     // If the model declines, the API retries on a fallback model in the same call.
     betas: ['server-side-fallback-2026-07-01'],
     fallbacks: 'default',
@@ -222,6 +222,41 @@ async function askClaude(system, text, images) {
   if (message.stop_reason !== 'end_turn') throw new Error(`stopped with ${message.stop_reason}`);
   return JSON.parse(message.content.filter((b) => b.type === 'text').map((b) => b.text).join(''));
 }
+
+// One question with its pictures, as data in the shape of the schema (the reasons for multiple choice: src/explain.js).
+export const askAboutPictures = (system, text, figures, schema) => slot(async () => {
+  const images = (await Promise.all(figures.slice(0, 4).map(loadImage))).filter(Boolean);
+  if (images.length < Math.min(4, figures.length)) throw new Error('a picture of the question could not be loaded');
+  try {
+    return await askClaude(system, text, images, schema, 'low');
+  } catch (err) {
+    explainFailure(err); // switches Claude off when the key or the credit is the reason
+    throw err;
+  }
+});
+
+// A short reply in words from the small Claude model (src/askWhy.js). It costs about a twentieth of the model that marks,
+// so a twentieth of the tokens is counted for the estimate on the settings page.
+const SMALL = () => process.env.ANTHROPIC_SMALL_MODEL || 'claude-haiku-5-5';
+const smallSlot = atMost(4);
+export const askSmall = (system, text, figures) => smallSlot(async () => {
+  const images = (await Promise.all(figures.map(loadImage))).filter(Boolean);
+  let message;
+  try {
+    message = await claude().messages.create({
+      model: SMALL(), max_tokens: 1500, output_config: { effort: 'low' }, system,
+      messages: [{ role: 'user', content: [...images.map((im) => ({ type: 'image', source: { type: 'base64', media_type: im.media, data: im.data } })), { type: 'text', text }] }],
+    }, { timeout: 30_000 });
+  } catch (err) {
+    const { status } = explainFailure(err);
+    throw new MarkingError(status === 503 ? 'The AI helper is off right now. Ask your teacher.' : 'The AI helper is busy. Try again in a minute.', status);
+  }
+  countUse('claude', Math.ceil((message.usage?.input_tokens || 0) / 20), Math.ceil((message.usage?.output_tokens || 0) / 20));
+  const reply = message.content.filter((b) => b.type === 'text').map((b) => b.text).join('').trim();
+  if (message.stop_reason === 'refusal') return 'I cannot help with that here. Ask me about this question, or talk to your teacher.';
+  if (!reply) throw new MarkingError('The AI helper did not answer. Try again.', 502);
+  return reply.slice(0, 1200);
+});
 
 // The free AI's reply, or null when Claude should mark the answer. Only Groq: it does not keep what it is sent, and the
 // free models on OpenRouter come from many companies with their own rules.

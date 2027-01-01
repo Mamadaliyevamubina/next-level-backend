@@ -227,14 +227,18 @@ router.post('/students/:id/status', wrap(async (req, res) => {
   res.json({ id: student.id, status, student_id: studentId });
 }));
 
+const LETTER = "(q.answer_type = 'multiple-choice' AND btrim(q.final_answer) ~ '^[A-D]$')";
+
 // The AI's feedback on students' answers, newest first: what each answer got right and wrong, which the
-// students themselves do not see. ?unseen=1 lists only feedback the teacher has not marked as read.
+// students themselves do not see. Multiple choice is listed when it is right too, so the list shows how the students
+// really do; `choice` counts all of it. ?unseen=1 lists only feedback the teacher has not marked as read.
 router.get('/feedback', wrap(async (req, res) => {
   const { sql, params } = scope(req);
   const unseen = req.query.unseen === '1';
   const limit = Math.min(200, Math.max(1, Number(req.query.limit) || 60));
   const { rows } = await query(
     `SELECT a.id, a.answer, a.awarded, a.marks, a.ai_feedback, a.created_at, a.feedback_seen_at, a.assignment_id, ${stats.TRY_NO},
+            CASE WHEN ${LETTER} THEN btrim(q.final_answer) END AS right_letter,
             q.id AS question_id, q.label, q.subtopic, p.label AS paper_label, e.label AS exam_label,
             s.id AS student_id, s.name AS student_name, s.class_name
        FROM attempts a
@@ -242,7 +246,7 @@ router.get('/feedback', wrap(async (req, res) => {
        JOIN questions q ON q.id = a.question_id
        JOIN papers p ON p.number = q.paper
        LEFT JOIN exam_papers e ON e.code = q.exam_code
-      WHERE a.ai_feedback IS NOT NULL AND ${sql} ${unseen ? 'AND a.feedback_seen_at IS NULL' : ''}
+      WHERE ${unseen ? 'a.ai_feedback IS NOT NULL AND a.feedback_seen_at IS NULL' : `(a.ai_feedback IS NOT NULL OR (a.marked_by = 'auto' AND ${LETTER}))`} AND ${sql}
       ORDER BY a.created_at DESC
       LIMIT ${limit}`,
     params,
@@ -252,7 +256,12 @@ router.get('/feedback', wrap(async (req, res) => {
       WHERE a.ai_feedback IS NOT NULL AND a.feedback_seen_at IS NULL AND ${sql}`,
     params,
   );
-  res.json({ feedback: rows, unseen: count.rows[0].n });
+  const choice = await query(
+    `SELECT count(*)::int AS answered, count(*) FILTER (WHERE a.awarded >= a.marks)::int AS correct
+       FROM first_attempts a JOIN users s ON s.id = a.user_id JOIN questions q ON q.id = a.question_id WHERE ${LETTER} AND ${sql}`,
+    params,
+  );
+  res.json({ feedback: rows, unseen: count.rows[0].n, choice: choice.rows[0] });
 }));
 
 // Mark feedback as read: { ids: [...] }, or { all: true } for everything the teacher can see.
