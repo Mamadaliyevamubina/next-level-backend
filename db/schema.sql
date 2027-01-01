@@ -414,8 +414,8 @@ ALTER TABLE student_subjects ADD COLUMN IF NOT EXISTS class_id INTEGER REFERENCE
 ALTER TABLE users ADD COLUMN IF NOT EXISTS google_sub TEXT;
 CREATE UNIQUE INDEX IF NOT EXISTS users_google_sub_idx ON users (google_sub) WHERE google_sub IS NOT NULL;
 
--- Class chat: one shared room per class, read and looked after by the class's teacher. It is closed until the
--- teacher opens it. Removed messages are hidden from students but kept, so the teacher has a record.
+-- Class chat: one shared room per school class (all classes with the same name and grade; the class of a message is its
+-- subject tag), read and looked after by the class's teachers. It is closed until a teacher opens it. Removed messages are hidden from students but kept, so the teacher has a record.
 ALTER TABLE classes ADD COLUMN IF NOT EXISTS chat_open BOOLEAN NOT NULL DEFAULT false;
 CREATE TABLE IF NOT EXISTS class_messages (
   id          SERIAL PRIMARY KEY,
@@ -591,3 +591,46 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS notified_at TIMESTAMPTZ;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS first_code_hash TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS first_code_until TIMESTAMPTZ;
 CREATE UNIQUE INDEX IF NOT EXISTS users_first_code_idx ON users (first_code_hash) WHERE first_code_hash IS NOT NULL;
+
+-- Revision notes uploaded by students and teachers (src/routes/noteUploads.js): photos, a PDF or a Word file. The AI splits
+-- them by topic, the writer checks that, and a teacher of the subject approves before anybody else sees them.
+CREATE TABLE IF NOT EXISTS note_uploads (
+  id          SERIAL PRIMARY KEY,
+  user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  subject_id  INTEGER NOT NULL REFERENCES subjects(id) ON DELETE CASCADE,
+  title       TEXT NOT NULL,
+  -- new: pages are being sent; reading: the AI works on it; review: the writer checks; waiting: sent to the teacher;
+  -- ready: approved and on the topic pages; failed: see error
+  status      TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('new', 'reading', 'review', 'waiting', 'ready', 'failed')),
+  error       TEXT NOT NULL DEFAULT '',
+  words       TEXT NOT NULL DEFAULT '',     -- the text of a PDF or Word file, until the notes are approved
+  parts       JSONB NOT NULL DEFAULT '[]',  -- one for each topic: { key, chapter, title, body, pages, drawings, check }
+  note        TEXT NOT NULL DEFAULT '',     -- what the AI wants to say about the whole file
+  comment     TEXT NOT NULL DEFAULT '',     -- why the teacher sent the notes back
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  reading_at  TIMESTAMPTZ,
+  sent_at     TIMESTAMPTZ,
+  decided_at  TIMESTAMPTZ,
+  decided_by  INTEGER REFERENCES users(id) ON DELETE SET NULL
+);
+CREATE INDEX IF NOT EXISTS note_uploads_user_idx ON note_uploads (user_id, id DESC);
+CREATE INDEX IF NOT EXISTS note_uploads_waiting_idx ON note_uploads (subject_id) WHERE status = 'waiting';
+CREATE TABLE IF NOT EXISTS note_upload_pages (
+  upload_id INTEGER NOT NULL REFERENCES note_uploads(id) ON DELETE CASCADE,
+  number    INTEGER NOT NULL,
+  media     TEXT NOT NULL,
+  image     BYTEA NOT NULL,
+  PRIMARY KEY (upload_id, number)
+);
+-- The approved parts, shown under the topic's own note. pages: the pictures that readers of the topic may open.
+CREATE TABLE IF NOT EXISTS class_notes (
+  id         SERIAL PRIMARY KEY,
+  upload_id  INTEGER NOT NULL REFERENCES note_uploads(id) ON DELETE CASCADE,
+  subject_id INTEGER NOT NULL REFERENCES subjects(id) ON DELETE CASCADE,
+  chapter    INTEGER NOT NULL,
+  title      TEXT NOT NULL,
+  body       TEXT NOT NULL,
+  drawings   JSONB NOT NULL DEFAULT '[]',
+  pages      INTEGER[] NOT NULL DEFAULT '{}'
+);
+CREATE INDEX IF NOT EXISTS class_notes_topic_idx ON class_notes (subject_id, chapter);

@@ -296,6 +296,7 @@ All routes except `/api/catalog`, `/api/auth/register`, `/api/auth/login`, `/api
 | GET | `/api/notes` | Notes index for my subjects with progress per chapter; `/api/notes/search?q=` searches note text |
 | GET | `/api/notes/:subject/:chapter` | One note with the questions of that topic and my progress |
 | PUT | `/api/notes/:subject/:chapter` | Teacher: edit a note `{ title, summary, body }` |
+| * | `/api/note-uploads` | Notes shared by students and teachers: photos, a PDF or a Word file → Claude types them out and sorts them by topic → the writer checks → a teacher of the subject approves → they show on the topic page. At most 5 a day for a student (12 pages each), 20 for a teacher (30 pages) |
 | GET | `/api/cards` | Flashcard decks for my subjects with how many are due; `/api/cards/:subject?chapter=` returns the cards |
 | POST | `/api/cards/:id/review` | Record a review `{ known: true|false }`, moves the card between boxes |
 | GET | `/api/papers` | Papers, chapters, exam sittings and your progress |
@@ -338,6 +339,7 @@ Start the server against an empty local database (never the live one), then run 
 node test/numbers.mjs          # needs no server or database
 node test/e2e-api.mjs
 node test/e2e-chat.mjs
+node test/e2e-notes.mjs   # shared notes, and corrected maximum marks
 node test/e2e-roster.mjs
 node test/e2e-homework.mjs
 node test/e2e-first.mjs

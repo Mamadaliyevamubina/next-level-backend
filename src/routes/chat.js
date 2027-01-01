@@ -2,8 +2,10 @@ import { Router } from 'express';
 import { query } from '../db.js';
 import { isStaff, requireApproved, requireAuth, wrap } from '../auth.js';
 
-// Class chat: one shared room per class, never private messages. Students of the class write in it; the class's
-// teacher (and admins) read everything, including removed messages. Access is checked on every request.
+// Class chat: one shared room per school class (10A), never private messages. The database has one class for each
+// subject of 10A, so a room is all classes with the same name and grade, and every message belongs to one of them: that
+// is its subject tag. Students of the class write in it; the class's teachers (and admins) read everything, including
+// removed messages, and see the messages with their own subject first. Access is checked on every request.
 const router = Router();
 router.use(requireAuth, requireApproved);
 
@@ -21,29 +23,36 @@ const MEMBER_SQL = `u.role = 'student' AND u.status = 'approved' AND EXISTS (
 const OPEN_REPORTS_SQL = `(SELECT count(*)::int FROM class_message_reports r
   WHERE r.message_id = m.id AND r.created_at > coalesce(m.reviewed_at, '-infinity'))`;
 
-// The rooms this account may open. $1 = user, $2 = is an admin.
+// The rooms this account may open. $1 = user, $2 = is an admin. A room has the number of its first class, and any of its
+// classes' numbers opens it. mine: the subjects a student takes, or a teacher teaches.
 const ROOMS_SQL = `
-  SELECT c.id, c.name, c.grade, c.chat_open AS open, s.name AS subject_name, t.name AS teacher_name,
-         c.teacher_id IS NOT NULL AS has_teacher,
-         ($2::boolean OR (u.role <> 'student' AND c.teacher_id = u.id)) AS supervisor,
-         EXISTS (SELECT 1 FROM class_chat_mutes k WHERE k.class_id = c.id AND k.user_id = u.id) AS muted
-    FROM classes c JOIN users u ON u.id = $1
-    LEFT JOIN subjects s ON s.id = c.subject_id LEFT JOIN users t ON t.id = c.teacher_id
-   WHERE ($2::boolean OR (u.role <> 'student' AND c.teacher_id = u.id) OR (${MEMBER_SQL}))`;
+  SELECT min(z.id) AS id, min(z.name) AS name, z.grade, bool_or(z.chat_open) AS open, bool_or(z.teacher_id IS NOT NULL) AS has_teacher,
+         bool_or(z.supervisor) AS supervisor, bool_or(z.muted) AS muted, array_agg(z.id ORDER BY z.id) AS class_ids,
+         string_agg(DISTINCT z.teacher_name, ', ') AS teacher_name,
+         coalesce(array_agg(z.id) FILTER (WHERE z.mine), '{}') AS mine,
+         json_agg(json_build_object('id', z.id, 'subject', z.subject_name, 'teacher', z.teacher_name, 'mine', z.mine) ORDER BY z.subject_name, z.id) AS tags
+    FROM (SELECT c.id, c.name, c.grade, c.chat_open, c.teacher_id, s.name AS subject_name, t.name AS teacher_name,
+                 ($2::boolean OR (u.role <> 'student' AND c.teacher_id = u.id)) AS supervisor,
+                 ((u.role <> 'student' AND c.teacher_id = u.id) OR (${MEMBER_SQL})) IS TRUE AS mine,
+                 EXISTS (SELECT 1 FROM class_chat_mutes k WHERE k.class_id = c.id AND k.user_id = u.id) AS muted
+            FROM classes c JOIN users u ON u.id = $1
+            LEFT JOIN subjects s ON s.id = c.subject_id LEFT JOIN users t ON t.id = c.teacher_id) z
+   GROUP BY lower(btrim(z.name)), z.grade
+  HAVING $2::boolean OR bool_or(z.mine)`;
 
 const wholeId = (v) => (/^\d{1,9}$/.test(String(v)) ? Number(v) : 0);
 
 // Loads the room into req.room, or answers 404: outsiders are not told whether the class exists.
 const room = wrap(async (req, res, next) => {
-  const { rows } = await query(`${ROOMS_SQL} AND c.id = $3`, [req.userId, isStaff(req.role), wholeId(req.params.classId)]);
+  const { rows } = await query(`SELECT * FROM (${ROOMS_SQL}) q WHERE $3 = ANY(q.class_ids)`, [req.userId, isStaff(req.role), wholeId(req.params.classId)]);
   if (!rows[0]) return res.status(404).json({ error: 'This class chat does not exist, or you are not in the class.' });
   req.room = rows[0];
   next();
 });
-const supervisorOnly = (req, res, next) => (req.room.supervisor ? next() : res.status(403).json({ error: 'Only the teacher of this class can do that.' }));
+const supervisorOnly = (req, res, next) => (req.room.supervisor ? next() : res.status(403).json({ error: 'Only a teacher of this class can do that.' }));
 
 const message = wrap(async (req, res, next) => {
-  const { rows } = await query('SELECT * FROM class_messages WHERE id = $1 AND class_id = $2', [wholeId(req.params.id), req.room.id]);
+  const { rows } = await query('SELECT * FROM class_messages WHERE id = $1 AND class_id = ANY($2)', [wholeId(req.params.id), req.room.class_ids]);
   if (!rows[0]) return res.status(404).json({ error: 'That message does not exist.' });
   req.message = rows[0];
   next();
@@ -52,14 +61,17 @@ const message = wrap(async (req, res, next) => {
 // The chats of one account, with what is new in them. Also used by the notifications.
 export async function roomsOf(userId, role) {
   const { rows } = await query(
-    `SELECT q.*,
-            (SELECT count(*)::int FROM class_messages m WHERE m.class_id = q.id AND m.removed_at IS NULL AND m.user_id IS DISTINCT FROM $1
-                AND m.id > coalesce((SELECT last_id FROM class_chat_reads d WHERE d.class_id = q.id AND d.user_id = $1), 0)) AS unread,
-            CASE WHEN q.supervisor THEN (SELECT count(*)::int FROM class_messages m WHERE m.class_id = q.id AND ${OPEN_REPORTS_SQL} > 0) ELSE 0 END AS reports,
-            (SELECT count(*)::int FROM classes c JOIN users u ON ${MEMBER_SQL} WHERE c.id = q.id) AS students,
-            (SELECT json_build_object('id', m.id, 'author', m.author_name, 'mine', coalesce(m.user_id = $1, false), 'body', left(m.body, 120), 'created_at', m.created_at)
-               FROM class_messages m WHERE m.class_id = q.id AND m.removed_at IS NULL ORDER BY m.id DESC LIMIT 1) AS last
-       FROM (${ROOMS_SQL}) q ORDER BY q.grade NULLS LAST, q.name, q.subject_name`,
+    `SELECT q.*, n.unread, n.unread_mine,
+            CASE WHEN q.supervisor THEN (SELECT count(*)::int FROM class_messages m WHERE m.class_id = ANY(q.class_ids) AND ${OPEN_REPORTS_SQL} > 0) ELSE 0 END AS reports,
+            (SELECT count(DISTINCT u.id)::int FROM classes c JOIN users u ON ${MEMBER_SQL} WHERE c.id = ANY(q.class_ids)) AS students,
+            (SELECT json_build_object('id', m.id, 'author', m.author_name, 'mine', coalesce(m.user_id = $1, false), 'tag', m.class_id, 'body', left(m.body, 120), 'created_at', m.created_at)
+               FROM class_messages m WHERE m.class_id = ANY(q.class_ids) AND m.removed_at IS NULL ORDER BY m.id DESC LIMIT 1) AS last
+       FROM (${ROOMS_SQL}) q
+       CROSS JOIN LATERAL (
+         SELECT count(*)::int AS unread, count(*) FILTER (WHERE m.class_id = ANY(q.mine))::int AS unread_mine
+           FROM class_messages m WHERE m.class_id = ANY(q.class_ids) AND m.removed_at IS NULL AND m.user_id IS DISTINCT FROM $1
+            AND m.id > coalesce((SELECT max(last_id) FROM class_chat_reads d WHERE d.class_id = ANY(q.class_ids) AND d.user_id = $1), 0)) n
+      ORDER BY q.grade NULLS LAST, q.name`,
     [userId, isStaff(role)],
   );
   return rows;
@@ -71,20 +83,20 @@ router.get('/:classId/messages', room, wrap(async (req, res) => {
   const { supervisor } = req.room;
   const before = wholeId(req.query.before);
   const { rows } = await query(
-    `SELECT m.id, m.user_id, m.author_name, m.by_teacher, m.body, m.created_at, m.removed_at, m.removed_by_teacher,
+    `SELECT m.id, m.class_id, m.user_id, m.author_name, m.by_teacher, m.body, m.created_at, m.removed_at, m.removed_by_teacher,
             r.id AS reply_id, r.author_name AS reply_author, r.body AS reply_body, r.removed_at AS reply_removed,
-            CASE WHEN m.user_id = $2 THEN (SELECT count(*)::int FROM class_chat_reads d WHERE d.class_id = m.class_id AND d.user_id <> $2 AND d.last_id >= m.id) END AS seen,
+            CASE WHEN m.user_id = $2 THEN (SELECT count(DISTINCT d.user_id)::int FROM class_chat_reads d WHERE d.class_id = ANY($1) AND d.user_id <> $2 AND d.last_id >= m.id) END AS seen,
             ${OPEN_REPORTS_SQL} AS reports,
             EXISTS (SELECT 1 FROM class_message_reports r WHERE r.message_id = m.id AND r.user_id = $2) AS reported
-       FROM class_messages m LEFT JOIN class_messages r ON r.id = m.reply_to AND r.class_id = m.class_id
-      WHERE m.class_id = $1 AND ($3 = 0 OR m.id < $3) ORDER BY m.id DESC LIMIT ${PAGE + 1}`,
-    [req.room.id, req.userId, before],
+       FROM class_messages m LEFT JOIN class_messages r ON r.id = m.reply_to AND r.class_id = ANY($1)
+      WHERE m.class_id = ANY($1) AND ($3 = 0 OR m.id < $3) ORDER BY m.id DESC LIMIT ${PAGE + 1}`,
+    [req.room.class_ids, req.userId, before],
   );
   const page = rows.slice(0, PAGE);
-  const { rows: [read] } = await query('SELECT last_id FROM class_chat_reads WHERE class_id = $1 AND user_id = $2', [req.room.id, req.userId]);
+  const { rows: [read] } = await query('SELECT max(last_id) AS last_id FROM class_chat_reads WHERE class_id = ANY($1) AND user_id = $2', [req.room.class_ids, req.userId]);
   const { rows: [pinned] } = await query(
     `SELECT id, author_name AS author, body FROM class_messages
-      WHERE class_id = $1 AND pinned_at IS NOT NULL AND removed_at IS NULL ORDER BY pinned_at DESC LIMIT 1`, [req.room.id]);
+      WHERE class_id = ANY($1) AND pinned_at IS NOT NULL AND removed_at IS NULL ORDER BY pinned_at DESC LIMIT 1`, [req.room.class_ids]);
   if (!before && page[0]) {
     await query(
       `INSERT INTO class_chat_reads (class_id, user_id, last_id) VALUES ($1, $2, $3)
@@ -95,9 +107,9 @@ router.get('/:classId/messages', room, wrap(async (req, res) => {
   let students;
   if (supervisor) {
     ({ rows: students } = await query(
-      `SELECT u.id, u.name, EXISTS (SELECT 1 FROM class_chat_mutes k WHERE k.class_id = c.id AND k.user_id = u.id) AS muted
-         FROM classes c JOIN users u ON ${MEMBER_SQL} WHERE c.id = $1 ORDER BY u.name`,
-      [req.room.id],
+      `SELECT DISTINCT u.id, u.name, EXISTS (SELECT 1 FROM class_chat_mutes k WHERE k.class_id = ANY($1) AND k.user_id = u.id) AS muted
+         FROM classes c JOIN users u ON ${MEMBER_SQL} WHERE c.id = ANY($1) ORDER BY u.name`,
+      [req.room.class_ids],
     ));
   }
   res.json({
@@ -106,7 +118,7 @@ router.get('/:classId/messages', room, wrap(async (req, res) => {
     read_to: read?.last_id || 0, // the newest message this person had seen before this request
     pinned: pinned || null,
     messages: page.reverse().map((m) => ({
-      id: m.id, author: m.author_name, by_teacher: m.by_teacher, mine: m.user_id === req.userId, created_at: m.created_at,
+      id: m.id, tag: m.class_id, author: m.author_name, by_teacher: m.by_teacher, mine: m.user_id === req.userId, created_at: m.created_at,
       removed: Boolean(m.removed_at), removed_by_teacher: m.removed_by_teacher,
       body: m.removed_at && !supervisor ? null : m.body,
       reply: m.reply_id ? { id: m.reply_id, author: m.reply_author, body: m.reply_removed && !supervisor ? null : m.reply_body.slice(0, 160) } : null,
@@ -125,14 +137,18 @@ router.post('/:classId/messages', room, wrap(async (req, res) => {
   const body = typeof req.body?.body === 'string' ? req.body.body.replace(/\r\n?/g, '\n').replace(/\n{3,}/g, '\n\n').trim() : '';
   if (!body) return res.status(400).json({ error: 'Write a message first.' });
   if ([...body].length > MAX_LENGTH) return res.status(400).json({ error: `A message can have at most ${MAX_LENGTH} characters.` });
+  // The tag says which subject the message is about: one of the writer's own. Admins may use any.
+  const own = isStaff(req.role) ? r.class_ids : r.mine;
+  const tag = own.length === 1 && req.body.tag === undefined ? own[0] : wholeId(req.body.tag);
+  if (!own.includes(tag)) return res.status(400).json({ error: 'Choose the subject of your message first.' });
   const { rows: [{ n }] } = await query(
     `SELECT count(*)::int AS n FROM class_messages WHERE user_id = $1 AND created_at > now() - interval '30 seconds'`, [req.userId]);
   if (n >= BURST) return res.status(429).json({ error: 'You are writing very fast. Wait a few seconds, then send it again.' });
   const { rows } = await query(
     `INSERT INTO class_messages (class_id, user_id, author_name, by_teacher, body, reply_to)
-     SELECT $1, id, name, $3, $4, (SELECT m.id FROM class_messages m WHERE m.id = $5 AND m.class_id = $1 AND m.removed_at IS NULL)
+     SELECT $1, id, name, $3, $4, (SELECT m.id FROM class_messages m WHERE m.id = $5 AND m.class_id = ANY($6) AND m.removed_at IS NULL)
        FROM users WHERE id = $2 RETURNING id`,
-    [r.id, req.userId, r.supervisor, body, wholeId(req.body.reply_to)],
+    [tag, req.userId, r.supervisor, body, wholeId(req.body.reply_to), r.class_ids],
   );
   res.status(201).json({ id: rows[0].id });
 }));
@@ -166,34 +182,34 @@ router.post('/:classId/messages/:id/keep', room, supervisorOnly, message, wrap(a
 // One message stays at the top of the chat. Pinning another one replaces it.
 router.put('/:classId/pin/:id', room, supervisorOnly, message, wrap(async (req, res) => {
   if (req.message.removed_at) return res.status(409).json({ error: 'This message has been removed.' });
-  await query('UPDATE class_messages SET pinned_at = CASE WHEN id = $2 THEN now() END WHERE class_id = $1 AND (id = $2 OR pinned_at IS NOT NULL)', [req.room.id, req.message.id]);
+  await query('UPDATE class_messages SET pinned_at = CASE WHEN id = $2 THEN now() END WHERE class_id = ANY($1) AND (id = $2 OR pinned_at IS NOT NULL)', [req.room.class_ids, req.message.id]);
   res.json({ pinned: true });
 }));
 router.delete('/:classId/pin', room, supervisorOnly, wrap(async (req, res) => {
-  await query('UPDATE class_messages SET pinned_at = NULL WHERE class_id = $1 AND pinned_at IS NOT NULL', [req.room.id]);
+  await query('UPDATE class_messages SET pinned_at = NULL WHERE class_id = ANY($1) AND pinned_at IS NOT NULL', [req.room.class_ids]);
   res.json({ pinned: false });
 }));
 
 router.patch('/:classId', room, supervisorOnly, wrap(async (req, res) => {
   if (typeof req.body?.open !== 'boolean') return res.status(400).json({ error: 'Say whether the chat is open.' });
   if (req.body.open && !req.room.has_teacher) return res.status(409).json({ error: 'Give this class a teacher before opening its chat.' });
-  await query('UPDATE classes SET chat_open = $2 WHERE id = $1', [req.room.id, req.body.open]);
+  await query('UPDATE classes SET chat_open = $2 WHERE id = ANY($1)', [req.room.class_ids, req.body.open]);
   res.json({ open: req.body.open });
 }));
 
 router.put('/:classId/mutes/:userId', room, supervisorOnly, wrap(async (req, res) => {
   const { rowCount } = await query(
     `INSERT INTO class_chat_mutes (class_id, user_id)
-     SELECT c.id, u.id FROM classes c JOIN users u ON ${MEMBER_SQL} WHERE c.id = $1 AND u.id = $2
+     SELECT c.id, u.id FROM classes c JOIN users u ON ${MEMBER_SQL} WHERE c.id = ANY($1) AND u.id = $2
      ON CONFLICT (class_id, user_id) DO UPDATE SET created_at = class_chat_mutes.created_at`,
-    [req.room.id, wholeId(req.params.userId)],
+    [req.room.class_ids, wholeId(req.params.userId)],
   );
   if (!rowCount) return res.status(404).json({ error: 'That student is not in this class.' });
   res.json({ muted: true });
 }));
 
 router.delete('/:classId/mutes/:userId', room, supervisorOnly, wrap(async (req, res) => {
-  await query('DELETE FROM class_chat_mutes WHERE class_id = $1 AND user_id = $2', [req.room.id, wholeId(req.params.userId)]);
+  await query('DELETE FROM class_chat_mutes WHERE class_id = ANY($1) AND user_id = $2', [req.room.class_ids, wholeId(req.params.userId)]);
   res.json({ muted: false });
 }));
 

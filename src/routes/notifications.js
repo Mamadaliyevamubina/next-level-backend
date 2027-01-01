@@ -32,6 +32,9 @@ async function forStudent(id) {
      SELECT 'checked', max(t.checked_at), a.id, a.title, count(*)::int
        FROM attempts t JOIN assignments a ON a.id = t.assignment_id AND a.kind <> 'mock'
       WHERE t.user_id = $1 AND t.checked_at > ${SINCE} GROUP BY a.id
+     UNION ALL
+     SELECT CASE WHEN n.status = 'ready' THEN 'notes_ok' ELSE 'notes_back' END, n.decided_at, n.id, n.title, NULL
+       FROM note_uploads n WHERE n.user_id = $1 AND n.decided_at > ${SINCE} AND (n.status = 'ready' OR (n.status = 'review' AND n.comment <> ''))
       ORDER BY at DESC LIMIT ${MOST}`,
     [id],
   );
@@ -74,6 +77,13 @@ async function forTeacher(req) {
     query(
       `SELECT 'feedback' AS kind, max(t.created_at) AS at, count(*)::int AS count FROM attempts t JOIN users s ON s.id = t.user_id
         WHERE ${sql} AND t.ai_feedback IS NOT NULL AND t.feedback_seen_at IS NULL HAVING count(*) > 0`, params),
+    // Everyone who teaches the subject is asked, so notes do not wait for one person.
+    query(
+      `SELECT 'notes_in' AS kind, n.sent_at AS at, n.id, n.title, w.name AS who FROM note_uploads n JOIN users w ON w.id = n.user_id
+        WHERE n.status = 'waiting' AND n.sent_at > ${SINCE}
+          AND ($1::boolean OR EXISTS (SELECT 1 FROM teacher_subjects ts WHERE ts.teacher_id = $2 AND ts.subject_id = n.subject_id)
+            OR EXISTS (SELECT 1 FROM student_subjects ss WHERE ss.student_id = n.user_id AND ss.subject_id = n.subject_id AND ss.teacher_id = $2))
+        ORDER BY at DESC LIMIT ${MOST}`, own),
     req.role === 'super_admin'
       ? query("SELECT 'request' AS kind, max(created_at) AS at, count(*)::int AS count FROM change_requests WHERE status = 'new' HAVING count(*) > 0")
       : { rows: [] },
@@ -88,8 +98,10 @@ router.get('/', wrap(async (req, res) => {
     // Somebody who never opened the bell starts with the last day.
     query("SELECT coalesce(notified_at, now() - interval '1 day') AS seen FROM users WHERE id = $1", [req.userId]),
   ]);
-  const chats = rooms.filter((r) => r.last && (r.unread || r.reports)).map((r) => ({
-    kind: r.reports ? 'report' : 'chat', at: new Date(r.last.created_at), id: r.id, title: [r.name, r.subject_name].filter(Boolean).join(' · '), count: r.reports || r.unread,
+  // A class chat has every subject in it. A teacher's bell rings for messages with their own subject's tag.
+  const news = (r) => (req.role === 'teacher' ? r.unread_mine : r.unread);
+  const chats = rooms.filter((r) => r.last && (news(r) || r.reports)).map((r) => ({
+    kind: r.reports ? 'report' : 'chat', at: new Date(r.last.created_at), id: r.id, title: r.name, count: r.reports || news(r),
   }));
   const items = [...own, ...chats].sort((a, b) => b.at - a.at).slice(0, MOST).map((n) => ({ ...n, unread: n.at > me.seen }));
   res.json({ items, unread: items.filter((n) => n.unread).length });
