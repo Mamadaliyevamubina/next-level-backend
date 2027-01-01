@@ -1,6 +1,6 @@
-# Next Level backend · IGCSE 0478, 0620 and 0625, A Level 9618, 9701 and 9702
+# Next Level backend · IGCSE 0478, 0610, 0620 and 0625, A Level 9618, 9701 and 9702
 
-Express + PostgreSQL API for the Dombit International School past-paper practice site (Cambridge IGCSE Computer Science 0478, Chemistry 0620 and Physics 0625, and AS & A Level Computer Science 9618, Chemistry 9701 and Physics 9702). The React website lives in the [Next-Level](https://github.com/Mamadaliyevamubina/Next-Level) repository.
+Express + PostgreSQL API for the Dombit International School past-paper practice site (Cambridge IGCSE Computer Science 0478, Biology 0610, Chemistry 0620 and Physics 0625, and AS & A Level Computer Science 9618, Chemistry 9701 and Physics 9702). The React website lives in the [Next-Level](https://github.com/Mamadaliyevamubina/Next-Level) repository.
 
 **Students on the school list** log in with their full name and DIS number, and a 6-digit PIN they choose at the first login. A teacher or admin can reset a forgotten PIN. A super admin loads the list on the Admin page.
 
@@ -78,6 +78,8 @@ Nobody can change their own role or status through the admin API, so a super adm
 | `seed/chemistry-alevel-paper3.json` | A Level Chemistry 9701 Paper 3 – Advanced Practical Skills (AS) (paper number 43) | 615 |
 | `seed/chemistry-alevel-paper4.json` | A Level Chemistry 9701 Paper 4 – A Level Structured Questions (paper number 44) | 1,425 |
 | `seed/chemistry-alevel-paper5.json` | A Level Chemistry 9701 Paper 5 – Planning, Analysis and Evaluation (paper number 45) | 551 |
+| `seed/biology-paper2.json` | IGCSE Biology 0610 Paper 2 – Multiple Choice, Extended (paper number 56) | 1000 |
+| `seed/biology-paper4.json` | IGCSE Biology 0610 Paper 4 – Theory, Extended (paper number 57) | 829 |
 | `seed/physics-paper2.json` | IGCSE Physics 0625 Paper 2 – Multiple Choice, Extended (paper number 32) | 839 |
 | `seed/physics-paper4.json` | IGCSE Physics 0625 Paper 4 – Theory, Extended (paper number 34) | 857 |
 | `seed/physics-alevel-paper1.json` | A Level Physics 9702 Paper 1 – Multiple Choice (AS) (paper number 35) | 840 |
@@ -198,7 +200,7 @@ In pgAdmin open **Servers → PostgreSQL 16 → Databases → next_level → Sch
 
 | Table | What it holds |
 |---|---|
-| `papers`, `chapters`, `exam_papers` | Paper titles, chapter names and each past paper sitting. IGCSE Computer Science papers are numbers 11 and 12 (subject 0478); IGCSE Chemistry papers are 21–26 (subject 0620); IGCSE Physics papers are 32 and 34 (subject 0625), A Level Physics papers 35–37 (subject 9702); IGCSE Mathematics papers are 82 and 84 (subject 0580); A Level Chemistry papers are 41–45 (subject 9701) |
+| `papers`, `chapters`, `exam_papers` | Paper titles, chapter names and each past paper sitting. IGCSE Computer Science papers are numbers 11 and 12 (subject 0478); IGCSE Chemistry papers are 21–26 (subject 0620); IGCSE Biology papers are 56 and 57 (subject 0610); IGCSE Physics papers are 32 and 34 (subject 0625), A Level Physics papers 35–37 (subject 9702); IGCSE Mathematics papers are 82 and 84 (subject 0580); A Level Chemistry papers are 41–45 (subject 9701) |
 | `questions` | Every question with its mark scheme (`criteria` is JSON). IGCSE ids start with `ig-`; `figures` / `answer_figures` list the images |
 | `users` | Every account: `username` (login name), `role` (student/teacher/admin), `status` (pending/approved/rejected), `class_name`, `subject_id`, `teacher_id`, `settings` (JSON). Passwords are stored hashed, never as plain text |
 | `subjects`, `teacher_subjects` | Subjects, and which teacher teaches which subject |
@@ -266,6 +268,10 @@ All routes except `/api/catalog`, `/api/auth/register`, `/api/auth/login`, `/api
 | POST | `/api/assignments/:id/start` | Student: start the clock of a mock exam or of homework with a time limit; the work is handed in when time is up |
 | POST | `/api/assignments/:id/left` | Student's page: the student left timed homework. It is only counted; the student goes on |
 | POST | `/api/teacher/assignments/:id/students/:studentId/disqualify` | Teacher: stop a student's timed homework (Reopen undoes it) |
+| GET | `/api/profiles/me`, `/api/profiles/:id`, `/api/profiles/gain/:attempt` | A student's profile: points, level, days in a row, calendar and badges (`src/learning.js` has the rules: only first tries marked by the site, the AI or a teacher, and mistakes put right on a later day) |
+| PUT/DELETE | `/api/profiles/picture` | My profile picture (JPEG up to 25 KB); teachers may `DELETE /api/profiles/:id/picture` |
+| GET | `/api/profiles/pictures?ids=1,2` | Several pictures in one request |
+| POST/GET | `/api/profiles/here`, `/api/profiles/online` | "I am here" from each open page (kept in memory only), and who is online or solving |
 | GET | `/api/leaderboard?by=solved\|accuracy`, `/api/leaderboard/students/:id` | The competition (accuracy needs 10 answers); teachers open one student by subject |
 | GET | `/api/teacher/statistics`, `/class?name=&subject=`, `/students/:id` | Teacher: average and correct answers by class, by student, by assignment (first tries only) |
 | GET, POST | `/api/notifications`, `/seen` | The messages under the bell, newest first; `/seen` marks them as read |

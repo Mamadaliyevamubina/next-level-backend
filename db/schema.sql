@@ -634,3 +634,10 @@ CREATE TABLE IF NOT EXISTS class_notes (
   pages      INTEGER[] NOT NULL DEFAULT '{}'
 );
 CREATE INDEX IF NOT EXISTS class_notes_topic_idx ON class_notes (subject_id, chapter);
+
+-- Profile pictures: a small square JPEG (the browser makes it, about 5 KB), one for each account.
+CREATE TABLE IF NOT EXISTS profile_pictures (
+  user_id    INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  image      BYTEA NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);

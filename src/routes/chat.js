@@ -118,7 +118,7 @@ router.get('/:classId/messages', room, wrap(async (req, res) => {
     read_to: read?.last_id || 0, // the newest message this person had seen before this request
     pinned: pinned || null,
     messages: page.reverse().map((m) => ({
-      id: m.id, tag: m.class_id, author: m.author_name, by_teacher: m.by_teacher, mine: m.user_id === req.userId, created_at: m.created_at,
+      id: m.id, tag: m.class_id, author: m.author_name, author_id: m.user_id, by_teacher: m.by_teacher, mine: m.user_id === req.userId, created_at: m.created_at,
       removed: Boolean(m.removed_at), removed_by_teacher: m.removed_by_teacher,
       body: m.removed_at && !supervisor ? null : m.body,
       reply: m.reply_id ? { id: m.reply_id, author: m.reply_author, body: m.reply_removed && !supervisor ? null : m.reply_body.slice(0, 160) } : null,
