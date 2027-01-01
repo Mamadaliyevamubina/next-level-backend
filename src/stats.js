@@ -1,4 +1,5 @@
 import { query } from './db.js';
+import { IS_THEIR_TEACHER } from './left.js';
 
 // Progress figures for one student, shared by the student dashboard and the teacher pages.
 
@@ -99,9 +100,11 @@ export async function activity(userId) {
 // Every assignment of a student, newest first, with how they did. Homework counts the first try; a mock exam counts the
 // teacher's mark, or the AI's suggestion until the teacher has marked it (`unmarked` = answers with no mark at all yet).
 // With teacherId, only the assignments that teacher set.
-export async function assignments(studentId, teacherId = null) {
+// `viewer` is the teacher who asks ({ id, staff }): can_reopen says whether they can give the work back right there.
+export async function assignments(studentId, teacherId, viewer) {
   const { rows } = await query(
-    `SELECT a.id, a.title, a.kind, a.due_at, a.results_released_at, ast.assigned_at, ast.submitted_at, ast.disqualified_at, r.*
+    `SELECT a.id, a.title, a.kind, a.due_at, a.time_limit_min, a.results_released_at, ast.assigned_at, ast.submitted_at, ast.disqualified_at, r.*,
+            a.teacher_id, (ast.submitted_at IS NOT NULL AND a.results_released_at IS NULL AND ($4::boolean OR ${IS_THEIR_TEACHER('$3')})) AS can_reopen
        FROM assignment_students ast JOIN assignments a ON a.id = ast.assignment_id
       CROSS JOIN LATERAL (
         SELECT count(*)::int AS questions, coalesce(sum(q.marks), 0)::int AS marks,
@@ -121,7 +124,7 @@ export async function assignments(studentId, teacherId = null) {
       ) r
       WHERE ast.student_id = $1 AND ($2::int IS NULL OR a.teacher_id = $2)
       ORDER BY a.created_at DESC, a.id DESC`,
-    [studentId, teacherId],
+    [studentId, teacherId, viewer.id, viewer.staff],
   );
   return rows;
 }
