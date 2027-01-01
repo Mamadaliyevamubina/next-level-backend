@@ -126,26 +126,8 @@ export async function assignments(studentId, teacherId = null) {
   return rows;
 }
 
-// Number of consecutive days, ending today or yesterday, with at least one attempt.
-export async function streak(userId) {
-  // Days come back as 'YYYY-MM-DD' text in the database's time zone, so no time zone shifting happens in JS.
-  const { rows } = await query(
-    `SELECT DISTINCT to_char(created_at, 'YYYY-MM-DD') AS day, to_char(now(), 'YYYY-MM-DD') AS today
-       FROM attempts WHERE user_id = $1 ORDER BY day DESC LIMIT 400`,
-    [userId],
-  );
-  if (!rows.length) return 0;
-  const key = (d) => d.toISOString().slice(0, 10);
-  const have = new Set(rows.map((r) => r.day));
-  const day = new Date(`${rows[0].today}T00:00:00Z`);
-  if (!have.has(key(day))) day.setUTCDate(day.getUTCDate() - 1);
-  let count = 0;
-  while (have.has(key(day))) {
-    count += 1;
-    day.setUTCDate(day.getUTCDate() - 1);
-  }
-  return count;
-}
+// The streak of the profile: days in a row on which the student really learned something.
+export { streak } from './learning.js';
 
 // Marks per week for the last `weeks` weeks (oldest first): how many answers, and the share of marks earned on first tries,
 // so a student can see whether they are improving.

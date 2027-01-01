@@ -21,6 +21,7 @@ const seedDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '../seed
 const SUBJECTS = {
   9609: { name: 'Business (9609)', allGrades: true },
   9708: { name: 'Economics (9708)', allGrades: true },
+  '0610': { name: 'Biology IGCSE (0610)', allGrades: false },
   '0625': { name: 'Physics IGCSE (0625)', allGrades: false },
   '0580': { name: 'Mathematics IGCSE (0580)', allGrades: false },
   9702: { name: 'Physics (9702)', allGrades: false },
@@ -32,6 +33,8 @@ const PAPERS = [
   { number: 63, subject: '9609', prefix: 'bu-', label: 'Business Topic practice', title: 'Topic practice', description: 'Quick school-made questions on each topic: multiple choice and calculations.', source: 'business-practice.json' },
   { number: 71, subject: '9708', prefix: 'ec-', label: 'Economics Paper 1', title: 'Multiple Choice', description: 'AS Level Economics: 30 multiple-choice questions per paper, marked at once.', source: 'economics-paper1.json' },
   { number: 72, subject: '9708', prefix: 'ec-', label: 'Economics Paper 2', title: 'Data Response and Essays', description: 'AS Level Economics: data response questions and essays from Cambridge papers.', source: 'economics-paper2.json' },
+  { number: 56, subject: '0610', prefix: 'bi-', label: 'Biology Paper 2', title: 'Multiple Choice (Extended)', description: 'IGCSE Biology: 40 multiple-choice questions per paper across the whole syllabus.', source: 'biology-paper2.json' },
+  { number: 57, subject: '0610', prefix: 'bi-', label: 'Biology Paper 4', title: 'Theory (Extended)', description: 'IGCSE Biology structured questions: explanations, diagrams, data and genetics.', source: 'biology-paper4.json' },
   { number: 32, subject: '0625', prefix: 'ph-', label: 'Physics Paper 2', title: 'Multiple Choice (Extended)', description: 'IGCSE Physics: 40 multiple-choice questions per paper across the whole syllabus.', source: 'physics-paper2.json' },
   { number: 34, subject: '0625', prefix: 'ph-', label: 'Physics Paper 4', title: 'Theory (Extended)', description: 'IGCSE Physics structured questions: explanations and calculations with working, number and unit.', source: 'physics-paper4.json' },
   { number: 35, subject: '9702', prefix: 'ap-', label: 'A Level Physics Paper 1', title: 'Multiple Choice (AS)', description: 'AS Level Physics: 40 multiple-choice questions per paper, marked at once.', source: 'physics-alevel-paper1.json' },

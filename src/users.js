@@ -34,6 +34,7 @@ const SETTING_RULES = {
   reduceMotion: 'boolean',
   compact: 'boolean',
   showStreak: 'boolean',
+  showOnline: 'boolean',
   defaultPaper: [null, 1, 2, 3, 4, 11, 12],
   dailyGoal: 'goal',
 };
@@ -46,6 +47,7 @@ const DEFAULT_SETTINGS = {
   reduceMotion: false,
   compact: false,
   showStreak: true,
+  showOnline: true,
   defaultPaper: null,
   dailyGoal: 10,
 };
