@@ -305,6 +305,7 @@ All routes except `/api/catalog`, `/api/auth/register`, `/api/auth/login`, `/api
 | * | `/api/note-uploads` | Notes shared by students and teachers: photos, a PDF or a Word file → Claude types them out and sorts them by topic → the writer checks → a teacher of the subject approves → they show on the topic page. At most 5 a day for a student (12 pages each), 20 for a teacher (30 pages) |
 | GET | `/api/cards` | Flashcard decks for my subjects with how many are due; `/api/cards/:subject?chapter=` returns the cards |
 | POST | `/api/cards/:id/review` | Record a review `{ known: true|false }`, moves the card between boxes |
+| * | `/api/physics-group` | The private study group of teachers who take AS Physics: plan, ticks, lists of questions, notes, cards, chat, members. Everybody who is not a member gets 404, admins too. A super admin starts it; its lead adds and removes members. The plan, notes and cards are the files in `seed/study/` |
 | GET | `/api/papers` | Papers, chapters, exam sittings and your progress |
 | GET | `/api/papers/:paper/questions` | Question list; filters `chapter`, `exam`, `type`, `search`, `status` (`new`/`review`/`done`), `bookmarked=1` |
 | GET | `/api/papers/:paper/next` | Suggested next question (optional `chapter`) |
@@ -348,6 +349,7 @@ node test/e2e-chat.mjs
 node test/e2e-notes.mjs   # shared notes, and corrected maximum marks
 node test/e2e-roster.mjs
 node test/e2e-homework.mjs
+node test/e2e-group.mjs   # the private study group
 node test/e2e-first.mjs
 node test/e2e-statistics.mjs # the server must have loaded its questions
 node test/e2e-telegram.mjs   # start the server with TELEGRAM_API=http://127.0.0.1:4999 for this one

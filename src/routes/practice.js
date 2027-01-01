@@ -3,7 +3,7 @@ import { query } from '../db.js';
 import { isStaff, requireApproved, requireAuth, wrap } from '../auth.js';
 import * as stats from '../stats.js';
 import { PREVIEW } from '../stats.js';
-import { visiblePapers } from '../scope.js';
+import { practicePapers } from '../scope.js';
 import { examinerReport } from '../examiner.js';
 import { MarkingError, MARKING_COLUMNS, aiEnabled, hideKey, isDrawing, isLetterQuestion } from '../ai.js';
 import { HIDDEN, answerLocked, checkWithAi, saveSelfMarked } from '../attempts.js';
@@ -15,7 +15,7 @@ router.use(requireAuth, requireApproved);
 
 // Papers this account may use, worked out once per request.
 router.use(wrap(async (req, res, next) => {
-  req.papers = await visiblePapers(req.userId, req.role);
+  req.papers = await practicePapers(req.userId, req.role);
   next();
 }));
 
@@ -23,6 +23,8 @@ const ORDER = 'q.chapter, q.subtopic, q.exam_code, q.id';
 
 // While the AI marks, students do not mark themselves: they would see the mark scheme before their first try.
 const aiMarksFor = (req) => req.role === 'student' && aiEnabled();
+// Teachers see the answers at once, except when they practise in their own study group (?group=1).
+const asLearner = (req) => req.role === 'student' || req.query.group === '1';
 
 const paperNumber = (req, value) => {
   const n = Number(value);
@@ -172,10 +174,10 @@ router.get('/questions/:id', wrap(async (req, res) => {
   );
   // Students see the answer after their first try. When they mark themselves (no AI), the site shows it as they mark.
   const examiner = await examinerReport(question.exam_code, question.label);
-  const page = { question, ...nav.rows[0], strip: strip.rows, attempts: attempts.rows, examiner, ai_marking: aiEnabled(), self_marking: !question.choice && (isDrawing(question) || !aiMarksFor(req)) };
+  const page = { question, ...nav.rows[0], strip: strip.rows, attempts: attempts.rows, examiner, ai_marking: aiEnabled(), self_marking: !question.choice && (isDrawing(question) || !(asLearner(req) && aiEnabled())) };
   const locked = req.role === 'student' && (aiEnabled() || !page.self_marking) && await answerLocked(req.userId, question.id);
   if (locked) page.self_marking = false;
-  if (req.role === 'student' && !page.self_marking) {
+  if (asLearner(req) && !page.self_marking) {
     if (locked) for (const a of attempts.rows) Object.assign(a, { ticked: [], ai_hint: null });
     if (locked || !attempts.rowCount) {
       Object.assign(question, HIDDEN, { ms_url: null, answer_locked: locked });

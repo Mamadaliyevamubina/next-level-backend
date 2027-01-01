@@ -1,0 +1,154 @@
+# Flashcards of the AS Physics group: day of the plan | question | answer. Written for the 9702 syllabus (2025 to 2027).
+1 | What two parts does every physical quantity have? | A number (magnitude) and a unit.
+1 | Estimate the weight of an apple. | About 1 N (its mass is about 0.1 kg).
+1 | About how large is atmospheric pressure? | 1 × 10⁵ Pa
+1 | About how wide is an atom, and a nucleus? | Atom 10⁻¹⁰ m, nucleus 10⁻¹⁵ to 10⁻¹⁴ m.
+2 | Name the five SI base quantities of the syllabus and their units. | Mass (kg), length (m), time (s), current (A), temperature (K).
+2 | The newton in base units? | kg m s⁻²
+2 | The joule in base units? | kg m² s⁻²
+2 | The pascal in base units? | kg m⁻¹ s⁻²
+2 | The volt in base units? | kg m² s⁻³ A⁻¹
+2 | When is an equation homogeneous? | When every term has the same base units.
+2 | What do pico, nano, micro and milli mean? | 10⁻¹², 10⁻⁹, 10⁻⁶, 10⁻³
+2 | What do kilo, mega, giga and tera mean? | 10³, 10⁶, 10⁹, 10¹²
+3 | What is a systematic error? Give an example. | All readings are wrong by the same amount or in the same way. Example: zero error. Repeating does not help.
+3 | How do you make the effect of random errors smaller? | Repeat the reading and take the mean.
+3 | Accurate or precise: what is the difference? | Accurate: close to the true value. Precise: repeated readings close to each other.
+3 | How do you find the uncertainty of a − b? | Add the absolute uncertainties.
+3 | How do you find the uncertainty of a × b or a ÷ b? | Add the percentage uncertainties.
+3 | The diameter has an uncertainty of 2%. What about the area? | 4%, because the area depends on d².
+4 | Name four scalars and four vectors. | Scalars: distance, speed, mass, energy. Vectors: displacement, velocity, force, momentum.
+4 | A force F acts at angle θ to the horizontal. Its two components? | Horizontal F cos θ, vertical F sin θ.
+4 | The component of weight W down a slope at angle θ? | W sin θ
+4 | How do you subtract a vector b from a? | Add the vector that points opposite to b: a + (−b).
+5 | Define displacement. | Distance in a stated direction.
+5 | Define acceleration. | Rate of change of velocity.
+5 | What do the gradient and the area of a velocity–time graph give? | Gradient: acceleration. Area: displacement.
+5 | What does the gradient of a displacement–time graph give? | Velocity
+6 | When may you use the four equations of motion? | Only for constant acceleration in a straight line.
+6 | The equation of motion without s? | v = u + at
+6 | The equation of motion without t? | v² = u² + 2as
+6 | The equation of motion without v? | s = ut + ½at²
+6 | The equation of motion without a? | s = ½(u + v)t
+8 | A ball is thrown up. Its velocity and acceleration at the top? | Velocity zero; acceleration still 9.81 m s⁻² downwards.
+8 | You plot h against t² for a falling ball. How do you get g? | h = ½gt², so g = 2 × gradient.
+9 | What do the two directions of a projectile have in common? | Only the time.
+9 | A projectile without air resistance: what happens to its horizontal velocity? | It stays constant, because no horizontal force acts.
+10 | Define mass. | The property of an object that resists change in its motion.
+10 | What is weight? | The force of a gravitational field on a mass: W = mg.
+10 | State Newton's first law. | An object stays at rest or at constant velocity unless a resultant force acts on it.
+10 | State Newton's second law in terms of momentum. | The resultant force is equal to the rate of change of momentum and acts in the same direction.
+10 | State Newton's third law. | If A exerts a force on B, B exerts a force on A that is equal in size, opposite in direction and of the same type.
+11 | Why does a falling object reach terminal velocity? | Drag increases with speed until it equals the weight. Then the resultant force and the acceleration are zero.
+11 | What happens to the acceleration of an object that falls through air? | It starts at g and decreases to zero.
+12 | Define linear momentum and give its unit. | Mass × velocity. kg m s⁻¹ (or N s).
+12 | State the principle of conservation of momentum. | The total momentum of a system is constant if no external resultant force acts on it.
+13 | What is conserved in an elastic collision? | Momentum and total kinetic energy.
+13 | A quick test for an elastic collision? | Relative speed of approach = relative speed of separation.
+13 | What is conserved in an inelastic collision? | Momentum. Some kinetic energy changes into other forms.
+14 | What does the area under a force–time graph give? | The change in momentum.
+14 | A ball hits a wall at speed u and comes back at speed v. Its change of momentum? | m(u + v): the speeds add, because the direction changes.
+15 | How do you solve a collision in two dimensions? | Conserve momentum separately in two directions at right angles.
+15 | Something at rest breaks into two parts. Which has more kinetic energy? | The lighter one. Their momenta are equal in size and E = p²/2m.
+16 | Define the moment of a force. | Force × perpendicular distance from the pivot to the line of action of the force.
+16 | What is the centre of gravity? | The single point at which the whole weight of an object may be taken to act.
+16 | What is a couple? | Two equal and opposite forces, not in one line, that produce rotation only.
+16 | How do you work out the torque of a couple? | One of the forces × the perpendicular distance between them.
+18 | The two conditions for equilibrium? | No resultant force and no resultant torque.
+18 | State the principle of moments. | In equilibrium, the sum of clockwise moments about any point equals the sum of anticlockwise moments about that point.
+18 | Three forces are in equilibrium. What does their vector diagram look like? | A closed triangle with all arrows going round the same way.
+19 | Define pressure. | Force per unit area, with the force at right angles to the area.
+19 | Derive Δp = ρgΔh in one line. | Weight of a column ÷ area = ρAΔh g ÷ A = ρgΔh.
+19 | What causes upthrust? | The pressure on the bottom of an object is greater than on its top.
+19 | The formula for upthrust, and what ρ and V mean in it? | F = ρgV: density of the fluid, and volume of the object under the surface.
+21 | Define work done. | Force × displacement in the direction of the force.
+21 | State the principle of conservation of energy. | Energy cannot be created or destroyed, only changed from one form to another.
+22 | Derive ΔE = mgΔh. | Lifting force = mg. Work = force × distance = mgΔh.
+22 | Derive E = ½mv². | From rest v² = 2as, so as = ½v². Work = Fs = mas = ½mv².
+22 | The speed doubles. What happens to the kinetic energy? | It becomes four times as large.
+24 | Define power. | Work done per unit time.
+24 | Derive P = Fv. | P = W/t = Fs/t, and s/t = v.
+24 | What is efficiency? | Useful energy output ÷ total energy input.
+24 | A car moves at its top speed. How large is the engine's force? | Equal to the total resistive force.
+25 | State Hooke's law. | The extension is proportional to the load, up to the limit of proportionality.
+25 | What is the spring constant? | Force per unit extension, k = F/x, in N m⁻¹.
+25 | Two equal springs: total k in series and in parallel? | Series k/2, parallel 2k.
+26 | Define stress. | Force per unit cross-sectional area.
+26 | Define strain. Its unit? | Extension ÷ original length. No unit.
+26 | Define the Young modulus. | Stress ÷ strain (within the limit of proportionality).
+26 | Why use a long, thin wire to measure the Young modulus? | The extension is larger, so its percentage uncertainty is smaller.
+26 | With which instrument do you measure the diameter of a wire, and how? | A micrometer, at several places and in different directions; take the mean.
+28 | What is the difference between elastic and plastic deformation? | Elastic: goes back to its original shape when the load is removed. Plastic: does not.
+28 | What is the elastic limit? | The largest load (or stress) at which a material still goes back to its original shape.
+28 | What does the area under a force–extension graph give? | The work done on the material.
+28 | Two formulas for elastic potential energy? | ½Fx and ½kx² (within the limit of proportionality).
+30 | Define the amplitude of a wave. | The maximum displacement from the rest position.
+30 | Define the wavelength. | The smallest distance between two points of the wave that are in phase.
+30 | Derive v = fλ. | The wave moves λ in one period T, so v = λ/T, and 1/T = f.
+30 | Two points are λ/4 apart. Their phase difference? | 90° (π/2 rad)
+30 | What does a progressive wave transfer? | Energy, but not the material.
+32 | What is the difference between transverse and longitudinal waves? | Transverse: vibrations at right angles to the direction of energy transfer. Longitudinal: parallel to it.
+32 | How do you find the frequency from a CRO? | Period = divisions of one cycle × time-base. f = 1/T.
+33 | Define intensity. | Power per unit area (at right angles to the wave).
+33 | How does intensity depend on amplitude? | Intensity ∝ amplitude²
+33 | How does the intensity of a point source depend on the distance? | I ∝ 1/r²
+34 | The Doppler formula for a moving source? | f₀ = fₛv/(v ± vₛ): minus when it comes closer, plus when it moves away.
+34 | Why is the pitch higher when the source comes closer? | The waves are pressed together: shorter wavelength at the same speed of sound, so a higher frequency.
+35 | What do all electromagnetic waves have in common? | They are transverse and travel at 3.00 × 10⁸ m s⁻¹ in free space.
+35 | The wavelength range of visible light? | 400 nm (violet) to 700 nm (red)
+35 | The order from the longest to the shortest wavelength? | Radio, microwave, infrared, visible, ultraviolet, X-ray, γ-ray
+36 | What is plane-polarised light? | Its vibrations are in one plane only, at right angles to the direction of travel.
+36 | Why can sound not be polarised? | It is longitudinal. Only transverse waves can be polarised.
+36 | State Malus's law. | I = I₀ cos² θ, where θ is the angle between the plane of polarisation and the filter's axis.
+37 | State the principle of superposition. | When waves meet at a point, the resultant displacement is the sum of their displacements.
+37 | How does a stationary wave form? | Two waves of the same type, frequency and speed travel in opposite directions and overlap.
+37 | The distance between two neighbouring nodes? | λ/2
+37 | What is a node, and what is an antinode? | Node: amplitude zero. Antinode: amplitude largest.
+37 | The longest wavelength in a pipe of length L closed at one end? | 4L
+38 | What is diffraction? | The spreading of a wave when it passes through a gap or around an edge.
+38 | When is diffraction greatest? | When the gap is about as wide as the wavelength.
+38 | What does coherent mean? | A constant phase difference.
+38 | The path difference for a maximum and a minimum (sources in phase)? | Maximum nλ, minimum (n + ½)λ.
+38 | The double-slit formula, and its letters? | λ = ax/D: a slit separation, x fringe spacing, D distance to the screen.
+40 | The grating formula? | d sin θ = nλ
+40 | A grating has N lines per metre. What is d? | d = 1/N
+40 | How do you find the highest order of a grating? | n ≤ d/λ, rounded down, because sin θ cannot be more than 1.
+41 | What is electric current? | A flow of charge carriers.
+41 | What does "charge is quantised" mean? | It comes only in multiples of the elementary charge, 1.60 × 10⁻¹⁹ C.
+41 | I = Anvq: what do the letters mean? | A area, n number of carriers per unit volume, v drift velocity, q charge of each carrier.
+42 | Define potential difference. | Energy transferred per unit charge (from electrical to other forms).
+42 | Define resistance. | Potential difference ÷ current.
+42 | Three formulas for electrical power? | P = VI = I²R = V²/R
+43 | State Ohm's law. | The current in a metallic conductor is proportional to the p.d., provided its temperature is constant.
+43 | Why does the resistance of a filament lamp rise with the current? | The filament gets hotter; the ions vibrate more, so electrons collide with them more often.
+43 | Describe the I–V graph of a diode. | Almost no current backwards or below about 0.6 V; then the current rises steeply.
+44 | The formula for resistivity, and its unit? | R = ρL/A, with ρ in Ω m.
+44 | What happens to the resistance of an LDR in brighter light? | It decreases.
+44 | What happens to the resistance of a thermistor when it gets hotter? | It decreases (negative temperature coefficient).
+45 | Define e.m.f. | Energy transferred per unit charge in driving charge around a complete circuit.
+45 | Compare e.m.f. and p.d. in terms of energy. | E.m.f.: other forms into electrical energy. p.d.: electrical energy into other forms. Both per unit charge.
+45 | The formula for a cell with internal resistance? | E = V + Ir = I(R + r)
+45 | You plot terminal p.d. against current. What do the intercept and the gradient give? | Intercept: e.m.f. Gradient: −r.
+45 | Why does the terminal p.d. fall when more current flows? | More p.d. is lost across the internal resistance (Ir).
+48 | State Kirchhoff's first law. What is conserved? | The sum of currents into a junction equals the sum out of it. Charge.
+48 | State Kirchhoff's second law. What is conserved? | Around a closed loop the sum of e.m.f.s equals the sum of p.d.s. Energy.
+48 | Derive the formula for two resistors in parallel. | I = I₁ + I₂, so V/R = V/R₁ + V/R₂. Divide by V: 1/R = 1/R₁ + 1/R₂.
+50 | The formula for the output of a potential divider across R₁? | V₁ = V × R₁/(R₁ + R₂)
+50 | What is a null method? | You adjust until the galvanometer shows zero, so no current is taken from what you measure.
+50 | How do you compare two e.m.f.s with a potentiometer? | E₁/E₂ = L₁/L₂, the ratio of the balance lengths.
+50 | A thermistor in a divider gets hotter. What happens to the p.d. across it? | Its resistance falls, so its share of the p.d. falls.
+52 | Most α-particles go straight through gold foil. What does it show? | The atom is mostly empty space.
+52 | Very few α-particles come back. What does it show? | The nucleus is very small, charged and holds most of the mass.
+52 | What are isotopes? | Atoms of the same element with the same number of protons and different numbers of neutrons.
+53 | What is an α-particle? | Two protons and two neutrons (a helium nucleus), charge +2e, mass 4u.
+53 | What changes in β⁻ decay, and what comes out? | Z rises by 1, A stays. An electron and an electron antineutrino.
+53 | What changes in β⁺ decay, and what comes out? | Z falls by 1, A stays. A positron and an electron neutrino.
+53 | Which two quantities balance in a nuclear equation? | Nucleon number and charge (proton number).
+54 | Why do β-particles have a continuous range of energies? | The energy is shared with the (anti)neutrino.
+54 | What is an antiparticle? | It has the same mass but the opposite charge.
+55 | Name the six quarks with their charges. | Up, charm, top: +⅔e. Down, strange, bottom: −⅓e.
+55 | The quarks of a proton and a neutron? | Proton uud, neutron udd.
+55 | A baryon and a meson: what are they made of? | Baryon: three quarks. Meson: one quark and one antiquark.
+55 | Which particles in the syllabus are leptons? | Electrons and neutrinos (and their antiparticles). They are fundamental.
+55 | What happens to the quarks in β⁻ decay? | A down quark becomes an up quark.
+55 | What happens to the quarks in β⁺ decay? | An up quark becomes a down quark.

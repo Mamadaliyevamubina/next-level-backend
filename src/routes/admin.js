@@ -69,7 +69,7 @@ router.get('/overview', wrap(async (req, res) => {
   const [roles, activity, assignments] = await Promise.all([
     query(`SELECT role, status, count(*)::int AS count FROM users GROUP BY role, status ORDER BY role, status`),
     query(`SELECT count(*)::int AS attempts_week, count(DISTINCT user_id)::int AS active_students_week
-             FROM attempts WHERE created_at > now() - interval '7 days'`),
+             FROM attempts a JOIN users u ON u.id = a.user_id AND u.role = 'student' WHERE a.created_at > now() - interval '7 days'`),
     query(`SELECT count(*)::int AS total,
                   count(*) FILTER (WHERE due_at IS NULL OR due_at > now())::int AS open
              FROM assignments`),

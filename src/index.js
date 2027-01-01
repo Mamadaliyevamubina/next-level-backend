@@ -33,6 +33,7 @@ import noteRoutes from './routes/notes.js';
 import noteUploadRoutes from './routes/noteUploads.js';
 import cardRoutes from './routes/cards.js';
 import profileRoutes from './routes/profile.js';
+import physicsGroupRoutes from './routes/physicsGroup.js';
 
 // Only these browser origins may call the API. The live site is always allowed, and so is the Vite dev server
 // while developing;
@@ -86,7 +87,7 @@ app.use(['/api/teacher/uploads', '/api/note-uploads'], express.json({ limit: '1m
 app.use(express.json({ limit: '200kb' }));
 
 // Shows from outside which version is running. Change it with a release the website has to wait for.
-const VERSION = '2027-01-01 Easy reopen and fewer AI tokens';
+const VERSION = '2027-01-01 Private study group';
 app.get('/api/health', async (req, res) => {
   try {
     await pool.query('SELECT 1 FROM users LIMIT 1');
@@ -120,6 +121,7 @@ app.use('/api/notes', noteRoutes);
 app.use('/api/note-uploads', noteUploadRoutes);
 app.use('/api/cards', cardRoutes);
 app.use('/api/profiles', profileRoutes);
+app.use('/api/physics-group', physicsGroupRoutes);
 // Practice routes need an approved account. Only their own paths reach them, so a mistyped
 // address gets "Not found." below instead of "Please log in.".
 const PRACTICE_PATH = /^\/(papers|questions|bookmarks|stats|progress)(\/|$)/;
