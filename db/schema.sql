@@ -677,3 +677,23 @@ CREATE TABLE IF NOT EXISTS study_group_messages (
   body       TEXT NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Duels of the competition (src/duels.js): two students answer the same questions. Their answers are ordinary attempts.
+-- result: challenger, opponent, draw, void (nobody came) or declined. Ratings and leagues are not stored: they are
+-- worked out from the answers and these results (src/arena.js).
+CREATE TABLE IF NOT EXISTS duels (
+  id                 SERIAL PRIMARY KEY,
+  subject_id         INTEGER NOT NULL REFERENCES subjects(id) ON DELETE CASCADE,
+  challenger_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  opponent_id        INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  questions          TEXT[] NOT NULL,
+  created_at         TIMESTAMPTZ NOT NULL DEFAULT now(),
+  challenger_started TIMESTAMPTZ,
+  opponent_started   TIMESTAMPTZ,
+  settled_at         TIMESTAMPTZ,
+  result             TEXT,
+  challenger_score   INTEGER,
+  opponent_score     INTEGER
+);
+CREATE INDEX IF NOT EXISTS duels_challenger_idx ON duels (challenger_id, created_at);
+CREATE INDEX IF NOT EXISTS duels_opponent_idx ON duels (opponent_id, created_at);

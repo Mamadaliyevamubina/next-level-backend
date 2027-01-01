@@ -18,6 +18,7 @@ import notificationRoutes from './routes/notifications.js';
 import aiRoutes from './routes/ai.js';
 import practiceRoutes from './routes/practice.js';
 import leaderboardRoutes from './routes/leaderboard.js';
+import arenaRoutes from './routes/arena.js';
 import uploadRoutes, { uploadPictures } from './routes/uploads.js';
 import classesRoutes from './routes/classes.js';
 import chatRoutes from './routes/chat.js';
@@ -87,7 +88,7 @@ app.use(['/api/teacher/uploads', '/api/note-uploads'], express.json({ limit: '1m
 app.use(express.json({ limit: '200kb' }));
 
 // Shows from outside which version is running. Change it with a release the website has to wait for.
-const VERSION = '2027-01-01 Private study group';
+const VERSION = '2027-01-01 Ratings, leagues and duels';
 app.get('/api/health', async (req, res) => {
   try {
     await pool.query('SELECT 1 FROM users LIMIT 1');
@@ -115,6 +116,7 @@ app.use('/api/notifications', notificationRoutes);
 app.use('/api/admin/ai', aiRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/leaderboard', leaderboardRoutes);
+app.use('/api/arena', arenaRoutes);
 app.use('/api/classes', classesRoutes);
 app.use('/api/chat', chatRoutes);
 app.use('/api/notes', noteRoutes);

@@ -3,6 +3,7 @@ import { query } from '../db.js';
 import { requireApproved, requireAuth, requireStudent, requireTeacher, wrap } from '../auth.js';
 import { gainFrom, learning } from '../learning.js';
 import { visiblePapers } from '../scope.js';
+import { changeFrom } from '../arena.js';
 
 // Profiles of students, profile pictures, and who is online. Everybody with an approved account sees them, like the
 // competition: names, classes, points, badges and calendars, never the marks of single answers.
@@ -81,7 +82,11 @@ router.get('/online', wrap(async (req, res) => {
 }));
 
 // What an answer I just sent gave me.
-router.get('/gain/:attempt', requireStudent, wrap(async (req, res) => res.json(await gainFrom(req.userId, idOf(req.params.attempt)))));
+router.get('/gain/:attempt', requireStudent, wrap(async (req, res) => {
+  const id = idOf(req.params.attempt);
+  const gain = await gainFrom(req.userId, id);
+  res.json({ ...gain, arena: await changeFrom(req.userId, id, gain.gained) });
+}));
 
 router.get('/:id', wrap(async (req, res) => {
   const id = req.params.id === 'me' ? req.userId : idOf(req.params.id);

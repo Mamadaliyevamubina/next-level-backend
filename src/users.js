@@ -35,6 +35,8 @@ const SETTING_RULES = {
   compact: 'boolean',
   showStreak: 'boolean',
   showOnline: 'boolean',
+  showRating: 'boolean', // the competition at the top of their own pages
+  duels: 'boolean', // others may ask them for a duel
   defaultPaper: [null, 1, 2, 3, 4, 11, 12],
   dailyGoal: 'goal',
 };
@@ -48,6 +50,8 @@ const DEFAULT_SETTINGS = {
   compact: false,
   showStreak: true,
   showOnline: true,
+  showRating: true,
+  duels: true,
   defaultPaper: null,
   dailyGoal: 10,
 };

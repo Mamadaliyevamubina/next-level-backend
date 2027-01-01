@@ -8,7 +8,7 @@ import { query } from './db.js';
 //  - Practice answers sent within a few seconds of the one before are guesses, and do not count.
 // Nothing here is stored: it is worked out from the saved answers, so a corrected mark corrects the profile too.
 
-const ZONE = 'Asia/Tashkent'; // the school's day, not the server's
+export const ZONE = 'Asia/Tashkent'; // the school's day, not the server's
 const RUSHED_MS = 5000;
 export const DAY_NEEDS = 3; // questions with marks before a day counts for the streak
 const REST_EVERY = 7; // one missed day in this many days does not end a streak
@@ -25,19 +25,19 @@ export function levelOf(points) {
   return { level, from: levelStart(level), next: levelStart(level + 1) };
 }
 
-// Every try, oldest first. Released mock exams count on the day they were handed in.
-async function triesOf(userId) {
+// Every try of one student, or of all of them (null), oldest first. Released mock exams count on the day they were handed in.
+export async function triesOf(userId) {
   const { rows } = await query(
     `SELECT t.*, extract(epoch FROM t.at)::float * 1000 AS ms, to_char(t.at AT TIME ZONE '${ZONE}', 'YYYY-MM-DD') AS day,
-            q.paper, q.chapter, q.exam_code, p.hidden, s.id AS subject_id, s.name AS subject
-       FROM (SELECT id, question_id, awarded, marks, marked_by, assignment_id, created_at AS at FROM attempts
-              WHERE user_id = $1 AND marked_by <> 'waiting'
+            q.paper, q.chapter, q.exam_code, q.answer_type, p.hidden, s.id AS subject_id, s.name AS subject
+       FROM (SELECT user_id, id, question_id, awarded, marks, marked_by, assignment_id, created_at AS at FROM attempts
+              WHERE ($1::int IS NULL OR user_id = $1) AND marked_by <> 'waiting'
              UNION ALL
-             SELECT NULL, m.question_id, coalesce(m.mark, 0), mq.marks, 'teacher', m.assignment_id, ast.submitted_at
+             SELECT m.student_id, NULL, m.question_id, coalesce(m.mark, 0), mq.marks, 'teacher', m.assignment_id, ast.submitted_at
                FROM mock_answers m JOIN assignments a ON a.id = m.assignment_id AND a.results_released_at IS NOT NULL
                JOIN assignment_students ast ON ast.assignment_id = a.id AND ast.student_id = m.student_id AND ast.submitted_at IS NOT NULL
                JOIN questions mq ON mq.id = m.question_id
-              WHERE m.student_id = $1 AND btrim(m.answer) <> '') t
+              WHERE ($1::int IS NULL OR m.student_id = $1) AND btrim(m.answer) <> '') t
        JOIN questions q ON q.id = t.question_id JOIN papers p ON p.number = q.paper LEFT JOIN subjects s ON s.id = p.subject_id
       ORDER BY t.at, t.id`, [userId]);
   return rows;
@@ -53,7 +53,7 @@ export function gainsOf(tries) {
     before = t.ms;
     const awarded = honest ? t.awarded : 0;
     const q = questions.get(t.question_id);
-    const gain = (points, more) => gains.push({ id: t.id, question_id: t.question_id, day: t.day, points, subject_id: t.subject_id, subject: t.subject, ...more });
+    const gain = (points, more) => gains.push({ id: t.id, question_id: t.question_id, day: t.day, ms: t.ms, points, subject_id: t.subject_id, subject: t.subject, ...more });
     if (!q) {
       questions.set(t.question_id, { ...t, honest, first: awarded, best: awarded, last: t.day });
       if (awarded > 0) gain(awarded, { first: true, full: awarded >= t.marks });
@@ -132,7 +132,7 @@ function summary(tries, { notes, sizes }, today) {
   return { points, ...levelOf(points), counts, today: counts[today] || 0, ...run, badges, gains, questions: all };
 }
 
-const todayHere = async () => (await query(`SELECT to_char(now() AT TIME ZONE '${ZONE}', 'YYYY-MM-DD') AS day`)).rows[0].day;
+export const todayHere = async () => (await query(`SELECT to_char(now() AT TIME ZONE '${ZONE}', 'YYYY-MM-DD') AS day`)).rows[0].day;
 
 // Everything for the profile page.
 export async function learning(userId) {

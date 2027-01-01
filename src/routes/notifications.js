@@ -5,6 +5,8 @@ import { IS_THEIR_TEACHER, UNDECIDED } from '../left.js';
 import { isStaff, requireApproved, requireAuth, wrap } from '../auth.js';
 import { roomsOf } from './chat.js';
 import { scope } from './teacher.js';
+import { LEAGUES, arena } from '../arena.js';
+import { DUEL_HOURS } from '../duels.js';
 
 // The bell at the top of every page: what happened in the last two weeks, newest first. Nothing is stored for it. Each
 // notification is read from the data it is about, so it goes away by itself when, for example, the homework is deleted.
@@ -35,9 +37,23 @@ async function forStudent(id) {
      UNION ALL
      SELECT CASE WHEN n.status = 'ready' THEN 'notes_ok' ELSE 'notes_back' END, n.decided_at, n.id, n.title, NULL
        FROM note_uploads n WHERE n.user_id = $1 AND n.decided_at > ${SINCE} AND (n.status = 'ready' OR (n.status = 'review' AND n.comment <> ''))
+     UNION ALL
+     SELECT 'duel_in', d.created_at, d.id, c.name, NULL FROM duels d JOIN users c ON c.id = d.challenger_id
+      WHERE d.opponent_id = $1 AND d.settled_at IS NULL AND d.opponent_started IS NULL AND d.created_at > now() - interval '${DUEL_HOURS} hours'
+     UNION ALL
+     SELECT CASE WHEN d.result = 'draw' THEN 'duel_draw' WHEN (d.result = 'challenger') = (d.challenger_id = $1) THEN 'duel_won' ELSE 'duel_lost' END, d.settled_at, d.id, o.name, NULL
+       FROM duels d JOIN users o ON o.id = CASE WHEN d.challenger_id = $1 THEN d.opponent_id ELSE d.challenger_id END
+      WHERE $1 IN (d.challenger_id, d.opponent_id) AND d.result IN ('challenger', 'opponent', 'draw') AND d.settled_at > ${SINCE}
       ORDER BY at DESC LIMIT ${MOST}`,
     [id],
   );
+  // How the last two weeks ended in the league.
+  const s = await arena();
+  const p = s.players.get(id);
+  for (const l of (p?.leagues || []).slice(-2)) {
+    const at = new Date(Date.parse(`${l.week}T00:00:00+05:00`) + 7 * 86400000);
+    if (Date.now() - at < 14 * 86400000) rows.push({ kind: `league_${l.go}`, at, id: Date.parse(l.week), title: LEAGUES[l.league + { up: 1, down: -1, stay: 0 }[l.go]], count: l.place });
+  }
   return rows;
 }
 
