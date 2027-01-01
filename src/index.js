@@ -30,6 +30,7 @@ import { aiStatus } from './ai.js';
 import { loadKeys } from './aiKeys.js';
 import { runBot } from './telegram.js';
 import noteRoutes from './routes/notes.js';
+import noteUploadRoutes from './routes/noteUploads.js';
 import cardRoutes from './routes/cards.js';
 
 // Only these browser origins may call the API. The live site is always allowed, and so is the Vite dev server
@@ -80,11 +81,11 @@ app.use((req, res, next) => {
 app.use(cors((req, done) => done(null, { origin: isLocal(req) ? [...corsOrigins, ...DEV_ORIGINS] : corsOrigins, maxAge: 600 })));
 // A whole school shares one address, so this only stops floods.
 app.use('/api', limitPerAddress(3000, 1, 'Too many requests from this network. Wait a minute, then try again.'));
-app.use('/api/teacher/uploads', express.json({ limit: '1mb' })); // the text of a whole exam paper
+app.use(['/api/teacher/uploads', '/api/note-uploads'], express.json({ limit: '1mb' })); // the text of a whole exam paper or notebook
 app.use(express.json({ limit: '200kb' }));
 
 // Shows from outside which version is running. Change it with a release the website has to wait for.
-const VERSION = '2027-01-01 Reasons and Ask why';
+const VERSION = '2027-01-01 Shared notes and corrected marks';
 app.get('/api/health', async (req, res) => {
   try {
     await pool.query('SELECT 1 FROM users LIMIT 1');
@@ -115,6 +116,7 @@ app.use('/api/leaderboard', leaderboardRoutes);
 app.use('/api/classes', classesRoutes);
 app.use('/api/chat', chatRoutes);
 app.use('/api/notes', noteRoutes);
+app.use('/api/note-uploads', noteUploadRoutes);
 app.use('/api/cards', cardRoutes);
 // Practice routes need an approved account. Only their own paths reach them, so a mistyped
 // address gets "Not found." below instead of "Please log in.".

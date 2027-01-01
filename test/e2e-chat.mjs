@@ -110,13 +110,40 @@ r = await call(b, 'GET', M); check('students do not see a removed message inside
 await call(t1, 'DELETE', `/${c1}/pin`);
 r = await call(b, 'GET', M); check('unpinned', r, 200, r.data.pinned === null);
 
+// One chat for the whole class: the subjects are tags.
+const bio = (await db.query('SELECT id FROM subjects ORDER BY id OFFSET 1 LIMIT 1')).rows[0].id;
+const tb = await user('TBio', 'teacher'), onlyBio = await user('OnlyBio', 'student');
+const both = (await db.query("INSERT INTO classes (name, grade, teacher_id, subject_id, capacity) VALUES ($1, 11, $2, $3, 20), ($4, 10, $2, $3, 20) RETURNING id", [` x${tag} `, tb.id, bio, `X${tag}`])).rows.map((x) => x.id);
+const cb = both[0];
+await db.query('INSERT INTO student_subjects (student_id, subject_id, teacher_id, class_id) VALUES ($1, $3, $4, $5), ($2, $3, $4, $5)', [a.id, onlyBio.id, bio, tb.id, cb]);
+await db.query("UPDATE class_messages SET created_at = now() - interval '1 hour' WHERE user_id = ANY($1)", [[a.id, t1.id]]);
+r = await call(a, 'GET', '/rooms'); check('one chat for the class, with a tag for each subject', r, 200, r.data.rooms.length === 1 && r.data.rooms[0].id === c1 && r.data.rooms[0].tags.length === 2 && r.data.rooms[0].tags.every((x) => x.mine));
+r = await call(tb, 'GET', '/rooms'); check('the same name in another grade is another class', r, 200, r.data.rooms.length === 2 && r.data.rooms.find((x) => x.id === c1)?.open === true);
+check('a student of two subjects must choose the tag', await call(a, 'POST', M, { body: 'no tag' }), 400);
+check('a tag of another class is refused', await call(a, 'POST', M, { body: 'x', tag: c2 }), 400);
+check('a subject the student does not take is refused', await call(onlyBio, 'POST', M, { body: 'x', tag: c1 }), 400);
+await call(tb, 'GET', M);
+r = await call(a, 'POST', M, { body: 'about biology', tag: cb }); check('a tagged message', r, 201); const tagged = r.data.id;
+r = await call(a, 'POST', M, { body: 'about the other one', tag: c1, reply_to: tagged }); check('a reply may have another tag', r, 201); const second = r.data.id;
+r = await call(tb, 'GET', '/rooms'); const his = r.data.rooms.find((x) => x.id === c1); check('the teacher sees all, and how many are about their subject', r, 200, his.unread === 2 && his.unread_mine === 1);
+const bells = async (u) => (await (await fetch(B.replace('/chat', '/notifications'), { headers: { Authorization: `Bearer ${u.token}` } })).json()).items.find((x) => x.kind === 'chat');
+check('the bell counts only the teacher’s subject', { status: 200 }, 200, (await bells(tb))?.count === 1);
+r = await call(tb, 'GET', `/${cb}/messages`); check('any class of the room opens the same chat', r, 200, got(tagged)?.tag === cb && got(second)?.tag === c1 && got(second).reply.body === 'about biology' && r.data.students.length === 3);
+check('either teacher can look after every message', await call(tb, 'DELETE', `${M}/${second}`), 200);
+check('a teacher mutes for the whole class chat', await call(tb, 'PUT', `/${c1}/mutes/${b.id}`), 200);
+check('a muted student cannot use another tag', await call(b, 'POST', M, { body: 'hi', tag: c1 }), 403);
+check('the other teacher unmutes', await call(t1, 'DELETE', `/${c1}/mutes/${b.id}`), 200);
+await call(t1, 'PUT', `/${c1}/pin/${tagged}`); r = await call(onlyBio, 'GET', M); check('the pin is for the whole class', r, 200, r.data.pinned?.id === tagged && r.data.messages.length === 50 && !r.data.students);
+check('a student of another class still gets nothing', await call(other, 'GET', `/${cb}/messages`), 404);
+
 check('the teacher closes the chat', await call(t1, 'PATCH', `/${c1}`, { open: false }), 200);
 check('then students cannot write', await call(b, 'POST', M, { body: 'hi' }), 409);
+check('in no subject', await call(onlyBio, 'POST', M, { body: 'hi' }), 409);
 await db.query('DELETE FROM student_subjects WHERE student_id = $1', [b.id]);
 check('a student who leaves the class loses the chat', await call(b, 'GET', M), 404);
 
-await db.query('DELETE FROM classes WHERE id = ANY($1)', [[c1, c2, old, none]]);
-await db.query('DELETE FROM users WHERE id = ANY($1)', [[t1, t2, admin, a, b, other, waiting, oldIn, sneaky, orphan].map((u) => u.id)]);
+await db.query('DELETE FROM classes WHERE id = ANY($1)', [[c1, c2, old, none, ...both]]);
+await db.query('DELETE FROM users WHERE id = ANY($1)', [[t1, t2, admin, a, b, other, waiting, oldIn, sneaky, orphan, tb, onlyBio].map((u) => u.id)]);
 await db.end();
 console.log(fails ? `\n${fails} failed` : '\nAll chat checks passed');
 process.exit(fails ? 1 : 0);

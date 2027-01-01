@@ -22,6 +22,7 @@ export async function upsertBank(client, info, bank) {
       [info.prefix + code, info.number, p.code, p.qp?.startsWith('http') ? p.qp : '', p.ms?.startsWith('http') ? p.ms : ''],
     );
   }
+  const before = new Map((await client.query('SELECT id, marks, criteria FROM questions WHERE paper = $1', [info.number])).rows.map((r) => [r.id, r]));
   for (const q of bank.items) {
     const examCode = `${q.session}-${q.variant}`;
     await client.query(
@@ -47,5 +48,36 @@ export async function upsertBank(client, info, bank) {
         q.answer_key ? JSON.stringify(q.answer_key) : null,
       ],
     );
+    const old = before.get(q.id);
+    if (old) await correctMarks(client, q, old);
+  }
+}
+
+const pointsOf = (criteria) => (criteria || []).map((c) => c.point);
+
+// When a question's maximum or its mark-scheme points were wrong and are corrected in the file, the marks already given
+// follow: 1 / 6 becomes 1 / 2 (never above the new maximum), and each tick stays with its point. An answer without a mark
+// stays without one: least(NULL, 2) is 2 in PostgreSQL, hence the CASE.
+const atMost = (column) => `${column} = CASE WHEN ${column} > $2 THEN $2 ELSE ${column} END`;
+async function correctMarks(client, q, old) {
+  if (old.marks !== q.marks) {
+    await client.query(
+      `UPDATE attempts SET marks = $2, ${atMost('awarded')}, ${atMost('first_mark')}
+        WHERE question_id = $1 AND marks <> $2`, [q.id, q.marks]);
+    await client.query(
+      `UPDATE mock_answers SET ${atMost('mark')}, ${atMost('ai_mark')} WHERE question_id = $1`, [q.id, q.marks]);
+  }
+  const was = pointsOf(old.criteria);
+  const now = pointsOf(q.criteria);
+  if (was.length === now.length && was.every((p, i) => p === now[i])) return;
+  const place = was.map((p) => now.indexOf(p)); // -1: this point is gone
+  const moved = (ticked) => [...new Set(ticked.map((i) => place[i] ?? -1).filter((i) => i >= 0))].sort((a, b) => a - b);
+  const attempts = await client.query("SELECT id, ticked FROM attempts WHERE question_id = $1 AND ticked <> '{}'", [q.id]);
+  for (const a of attempts.rows) await client.query('UPDATE attempts SET ticked = $2 WHERE id = $1', [a.id, moved(a.ticked)]);
+  const mocks = await client.query(
+    "SELECT assignment_id, student_id, ticked, ai_ticked FROM mock_answers WHERE question_id = $1 AND (ticked <> '{}' OR ai_ticked IS NOT NULL)", [q.id]);
+  for (const m of mocks.rows) {
+    await client.query('UPDATE mock_answers SET ticked = $4, ai_ticked = $5 WHERE assignment_id = $1 AND student_id = $2 AND question_id = $3',
+      [m.assignment_id, m.student_id, q.id, moved(m.ticked), m.ai_ticked && moved(m.ai_ticked)]);
   }
 }
