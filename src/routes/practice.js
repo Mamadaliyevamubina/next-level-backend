@@ -258,7 +258,7 @@ router.get('/bookmarks', wrap(async (req, res) => {
 router.get('/stats', wrap(async (req, res) => {
   const [totals, weakest, recent, streak, activity, weekly, mocks] = await Promise.all([
     stats.totals(req.userId, req.papers), stats.weakest(req.userId), stats.recent(req.userId),
-    stats.streak(req.userId), stats.activity(req.userId, 14), stats.weekly(req.userId, 8), stats.mocks(req.userId),
+    stats.streak(req.userId), stats.activity(req.userId), stats.weekly(req.userId, 8), stats.mocks(req.userId),
   ]);
   res.json({ totals, weakest, recent, streak, activity, weekly, mocks });
 }));

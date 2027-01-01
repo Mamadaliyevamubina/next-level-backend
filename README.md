@@ -265,6 +265,8 @@ All routes except `/api/catalog`, `/api/auth/register`, `/api/auth/login`, `/api
 | POST | `/api/assignments/:id/start` | Student: start the clock of a mock exam or of homework with a time limit; the work is handed in when time is up |
 | POST | `/api/assignments/:id/left` | Student's page: the student left timed homework. It is only counted; the student goes on |
 | POST | `/api/teacher/assignments/:id/students/:studentId/disqualify` | Teacher: stop a student's timed homework (Reopen undoes it) |
+| GET | `/api/teacher/statistics`, `/class?name=&subject=`, `/students/:id` | Teacher: average and correct answers by class, by student, by assignment (first tries only) |
+| GET, POST | `/api/notifications`, `/seen` | The messages under the bell, newest first; `/seen` marks them as read |
 | GET | `/api/teacher/news` | Teacher: first place this week, homework of the last day, students who left timed homework, sign-ups waiting |
 | POST | `/api/assignments/:id/submit` | Student: hand it in (answers lock until the teacher reopens it) |
 | GET | `/api/account/security` | Devices that are logged in, recent security events, two-step login |
@@ -275,6 +277,8 @@ All routes except `/api/catalog`, `/api/auth/register`, `/api/auth/login`, `/api
 | GET, POST | `/api/admin/roster` | Super admin: replace every account with the school list |
 | POST | `/api/admin/roster/teacher` | Super admin: give whole classes a teacher for one more subject |
 | GET, PATCH | `/api/admin/requests` | Super admin: website requests from the Telegram bot; approve, reject, mark as done |
+| POST, DELETE | `/api/admin/requests/key` | Super admin: make the reading key (shown once, only its hash is stored) or delete it |
+| GET | `/api/approved-requests` | With the reading key as Bearer token: the approved requests still to build, without their senders |
 | PUT, DELETE, POST | `/api/admin/requests/bot`, `/link` | Super admin: connect the bot, and the Telegram account that approves |
 | GET, PUT, DELETE | `/api/admin/ai`, `/:service` | Super admin: the AI services, their keys (never sent back) and this month's use |
 | GET | `/api/admin/overview` | Admin: accounts by role and status, weekly activity, assignment counts |
@@ -314,6 +318,9 @@ written to the bot can change the website. The code is in `src/telegram.js`.
 In Telegram the approver can approve, reject, block, ask the person one question (their next message is the answer), list
 what is waiting or still to build, and mark a request as finished. People can see their own requests and take one back.
 
+The reading key lets a program on the developer's computer see which approved requests are waiting. It can only read that
+list. The page shows how to save it in a file on that computer; never put it in this repository.
+
 Limits: 1,000 characters a request, 5 a day from one person, 100 waiting. `TELEGRAM_BOT=false` turns the bot off, for
 example on a second copy of the server: only one copy can read a bot's messages.
 
@@ -327,5 +334,6 @@ node test/e2e-api.mjs
 node test/e2e-chat.mjs
 node test/e2e-roster.mjs
 node test/e2e-homework.mjs
+node test/e2e-statistics.mjs # the server must have loaded its questions
 node test/e2e-telegram.mjs   # start the server with TELEGRAM_API=http://127.0.0.1:4999 for this one
 ```

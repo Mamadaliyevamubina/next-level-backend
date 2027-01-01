@@ -564,3 +564,13 @@ CREATE TABLE IF NOT EXISTS upload_pages (
   image     BYTEA NOT NULL,
   PRIMARY KEY (upload_id, part, number)
 );
+
+-- The key that only reads the approved website requests (routes/requests.js): at most one, kept as a hash.
+CREATE TABLE IF NOT EXISTS request_key (
+  id         INTEGER PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+  key_hash   TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  used_at    TIMESTAMPTZ
+);
+-- When the person last opened the bell: newer notifications count as unread.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS notified_at TIMESTAMPTZ;

@@ -25,7 +25,7 @@ export const scope = (req, alias = 's') => (isStaff(req.role)
     params: [req.userId],
   });
 
-async function findStudent(req, id) {
+export async function findStudent(req, id) {
   const { sql, params } = scope(req);
   const { rows } = await query(
     `SELECT s.id, s.username, s.student_id, s.name, s.email, s.status, s.grade, s.class_name, s.created_at, s.approved_at, s.last_seen_at, s.id_login, s.pin_hash IS NOT NULL AS has_pin,
@@ -193,22 +193,11 @@ router.get('/students/:id', wrap(async (req, res) => {
   if (!student) return res.status(404).json({ error: 'Student not found.' });
   const id = student.id;
   const course = await visiblePapers(id, 'student');
-  const [totals, papers, chapters, weakest, recent, streak, activity] = await Promise.all([
+  const [totals, papers, chapters, weakest, recent, streak, activity, assignments] = await Promise.all([
     stats.totals(id, course), stats.byPaper(id, course), stats.byChapter(id, course), stats.weakest(id, 10),
-    stats.recent(id, 25, true), stats.streak(id), stats.activity(id, 28),
+    stats.recent(id, 25, true), stats.streak(id), stats.activity(id), stats.assignments(id),
   ]);
-  const assignments = await query(
-    `SELECT a.id, a.title, a.due_at, ast.assigned_at, ast.submitted_at,
-            (SELECT count(*)::int FROM assignment_questions WHERE assignment_id = a.id) AS questions,
-            (SELECT coalesce(sum(q.marks), 0)::int FROM assignment_questions aq JOIN questions q ON q.id = aq.question_id
-              WHERE aq.assignment_id = a.id) AS marks,
-            (SELECT count(*)::int FROM first_assignment_attempts l WHERE l.assignment_id = a.id AND l.user_id = $1) AS answered,
-            (SELECT coalesce(sum(l.awarded), 0)::int FROM first_assignment_attempts l WHERE l.assignment_id = a.id AND l.user_id = $1) AS earned
-       FROM assignment_students ast JOIN assignments a ON a.id = ast.assignment_id
-      WHERE ast.student_id = $1 ORDER BY a.created_at DESC`,
-    [id],
-  );
-  res.json({ student, totals, papers, chapters, weakest, recent, streak, activity, assignments: assignments.rows });
+  res.json({ student, totals, papers, chapters, weakest, recent, streak, activity, assignments });
 }));
 
 // Approve, block or move a student back to pending.
