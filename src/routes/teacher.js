@@ -204,7 +204,7 @@ router.get('/students/:id', wrap(async (req, res) => {
   const course = await visiblePapers(id, 'student');
   const [totals, papers, chapters, weakest, recent, streak, activity, assignments] = await Promise.all([
     stats.totals(id, course), stats.byPaper(id, course), stats.byChapter(id, course), stats.weakest(id, 10),
-    stats.recent(id, 25, true), stats.streak(id), stats.activity(id), stats.assignments(id),
+    stats.recent(id, 25, true), stats.streak(id), stats.activity(id), stats.assignments(id, null, { id: req.userId, staff: isStaff(req.role) }),
   ]);
   res.json({ student, totals, papers, chapters, weakest, recent, streak, activity, assignments });
 }));

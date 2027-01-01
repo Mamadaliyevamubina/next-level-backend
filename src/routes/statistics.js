@@ -55,7 +55,7 @@ router.get('/students/:id', wrap(async (req, res) => {
   await settleExpired();
   res.json({
     student: { id: student.id, name: student.name, class_name: student.class_name },
-    assignments: await assignments(student.id, isStaff(req.role) ? null : req.userId),
+    assignments: await assignments(student.id, isStaff(req.role) ? null : req.userId, { id: req.userId, staff: isStaff(req.role) }),
   });
 }));
 

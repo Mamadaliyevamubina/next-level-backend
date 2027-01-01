@@ -256,7 +256,7 @@ All routes except `/api/catalog`, `/api/auth/register`, `/api/auth/login`, `/api
 | POST | `/api/teacher/assignments` | Teacher: create `{ title, instructions?, due_at?, kind?, time_limit_min?, question_ids, student_ids?, class_names? }` |
 | GET | `/api/teacher/assignments/:id` | Teacher: questions and each student's score and submission |
 | PATCH | `/api/teacher/assignments/:id` | Teacher: change `{ title?, instructions?, due_at?, time_limit_min?, question_ids?, add_student_ids?, add_class_names?, remove_student_ids? }` |
-| POST | `/api/teacher/assignments/:id/students/:studentId/reopen` | Teacher: let a student change a handed-in assignment |
+| POST | `/api/teacher/assignments/:id/students/:studentId/reopen` | Teacher: let a student change a handed-in assignment. `can_reopen` in the assignments of `/api/teacher/students/:id` and `/api/teacher/statistics/students/:id` says where the button belongs |
 | GET | `/api/teacher/assignments/:id/students/:studentId/check` | Teacher: one student's homework answers with the mark schemes |
 | PUT | `/api/teacher/assignments/:id/students/:studentId/check/:questionId` | Teacher: mark one homework answer `{ mark, ticked?, comment? }` |
 | POST | `/api/teacher/assignments/:id/students/:studentId/check-all` | Teacher: agree with every mark not checked yet |

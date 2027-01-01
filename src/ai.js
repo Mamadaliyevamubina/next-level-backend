@@ -175,6 +175,10 @@ const SIMPLE_TYPES = new Set(['text', 'calculation', 'equation', 'expression']);
 const neededFigures = (q) => (q.figures || []).filter((f) => !f.startsWith('figures/alevel/'));
 export const isSimple = (q) => q.marks <= 2 && SIMPLE_TYPES.has(q.answer_type) && !neededFigures(q).length && !q.answer_figures?.length;
 
+// "I don't know" needs no AI: it is 0 marks, for every question.
+const NO_IDEA = /^(i (really |just )?(do not|don'?t|dont) know( (it|this|how|the answer|how to (do|answer) (it|this)))?|idk|dunno|(i have )?no (idea|clue)|bilmayman|bilmadim|не знаю)$/;
+const hasNoIdea = (answer) => NO_IDEA.test(answer.toLowerCase().replace(/’/g, "'").replace(/[.,!?;:()\s]+/g, ' ').trim());
+
 // Turns whatever the model returned into a clean result, never trusting numbers it made up.
 function toResult(data, question) {
   const marks = question.marks;
@@ -204,9 +208,29 @@ function claude() {
   return client;
 }
 
-async function askClaude(system, text, images, schema = SCHEMA, effort = 'medium') {
+// Claude keeps the start of a request for five minutes when it is asked to (prompt caching). Reading it again costs a twentieth
+// of the price, keeping it costs a quarter more. The marking rules are the same for every answer, so they are always kept. A
+// question with its pictures and mark scheme is kept only when it was also marked in the last five minutes: then a class is
+// working on it, and the next answer needs it again.
+const KEEP = { cache_control: { type: 'ephemeral' } };
+const KEPT_MS = 5 * 60_000;
+const lastMarked = new Map(); // question id → when
+function classIsOnIt(id) {
+  const now = Date.now();
+  const again = now - (lastMarked.get(id) || 0) < KEPT_MS;
+  lastMarked.set(id, now);
+  if (lastMarked.size > 1000) for (const [k, at] of lastMarked) if (now - at >= KEPT_MS) lastMarked.delete(k);
+  return again;
+}
+// What a request cost, in tokens at the normal price, for the estimate on the settings page.
+const paidIn = (u) => Math.ceil((u?.input_tokens || 0) + (u?.cache_creation_input_tokens || 0) * 1.25 + (u?.cache_read_input_tokens || 0) * 0.05);
+
+// `system` is a text, or blocks with what Claude should keep. `question` (optional) is the part of the text that is the same for
+// everybody who answers; `text` is the rest.
+async function askClaude(system, text, images, { schema = SCHEMA, effort = 'medium', question = '', keep = false } = {}) {
   const content = [];
   if (images.length) content.push({ type: 'text', text: 'Images from the question paper and mark scheme:' }, ...images.map((im) => ({ type: 'image', source: { type: 'base64', media_type: im.media, data: im.data } })));
+  if (question) content.push({ type: 'text', text: question, ...(keep && KEEP) });
   content.push({ type: 'text', text });
   const message = await claude().beta.messages.create({
     model: PROVIDERS.claude.model(),
@@ -218,7 +242,7 @@ async function askClaude(system, text, images, schema = SCHEMA, effort = 'medium
     system,
     messages: [{ role: 'user', content }],
   });
-  countUse('claude', message.usage?.input_tokens, message.usage?.output_tokens);
+  countUse('claude', paidIn(message.usage), message.usage?.output_tokens);
   if (message.stop_reason !== 'end_turn') throw new Error(`stopped with ${message.stop_reason}`);
   return JSON.parse(message.content.filter((b) => b.type === 'text').map((b) => b.text).join(''));
 }
@@ -228,7 +252,7 @@ export const askAboutPictures = (system, text, figures, schema) => slot(async ()
   const images = (await Promise.all(figures.slice(0, 4).map(loadImage))).filter(Boolean);
   if (images.length < Math.min(4, figures.length)) throw new Error('a picture of the question could not be loaded');
   try {
-    return await askClaude(system, text, images, schema, 'low');
+    return await askClaude(system, text, images, { schema, effort: 'low' });
   } catch (err) {
     explainFailure(err); // switches Claude off when the key or the credit is the reason
     throw err;
@@ -317,7 +341,7 @@ export async function askAboutFile(system, content, schema) {
           system,
           messages: [{ role: 'user', content }],
         }, { timeout: 15 * 60_000 }).finalMessage();
-        countUse('claude', message.usage?.input_tokens, message.usage?.output_tokens);
+        countUse('claude', paidIn(message.usage), message.usage?.output_tokens);
         if (message.stop_reason === 'max_tokens') throw new MarkingError('This file is too long to read at once. Split it into two files.', 422);
         if (message.stop_reason === 'end_turn') return JSON.parse(message.content.filter((b) => b.type === 'text').at(-1).text);
         if (message.stop_reason !== 'schema_enforcement_failed' || attempt === 2) throw new Error(`stopped with ${message.stop_reason}`);
@@ -362,6 +386,9 @@ export async function markAnswer(question, rawAnswer) {
     };
   }
   if (isDrawing(question)) throw new MarkingError('This answer is on paper, so it is marked by a person.', 400);
+  if (hasNoIdea(answer)) {
+    return { mark: 0, ticked: [], correct: false, marked_by: 'auto', feedback: 'Wrote that they do not know.', hint: 'Next step: Write down anything you know about it. A part of the answer can already earn a mark.' };
+  }
   const counted = byRules(question, answer);
   if (counted) return counted;
   const numbers = question.answer_key && checkNumbers(question.answer_key, answer);
@@ -375,10 +402,11 @@ export async function markAnswer(question, rawAnswer) {
   const hit = cache.get(key);
   if (hit && hit.at > Date.now() - CACHE_MS) return { ...hit.result };
 
-  const system = SYSTEM + (/9609|9708/.test(question.subject_name || '') ? LEVELS_NOTE : /0580/.test(`${question.subject_name} ${question.exam_label}`) ? MATHS_NOTE : '');
+  const note = (/9609|9708/.test(question.subject_name || '') ? LEVELS_NOTE : /0580/.test(`${question.subject_name} ${question.exam_label}`) ? MATHS_NOTE : '');
   const scheme = question.criteria.map((c, i) => `${i + 1}. ${clip(c.point, 600)}`).join('\n');
   const showModel = question.final_answer && !/^Answer matches the mark scheme answer shown/.test(question.final_answer);
-  const text = [
+  // The question comes first and the student's answer last: what is the same for everybody has to be at the start to be kept.
+  const asked = [
     `Subject: ${question.subject_name || 'Cambridge'}`,
     `Paper: ${question.exam_label || ''}, question ${question.label} (${question.answer_type})`,
     `Marks available: ${marks}`,
@@ -387,6 +415,8 @@ export async function markAnswer(question, rawAnswer) {
     `<mark_scheme>\n${question.max_note ? `${clip(question.max_note, 400)}\n` : ''}${scheme}\n</mark_scheme>`,
     question.rejects.length && `<examiner_notes>\n${question.rejects.map((r) => clip(r, 400)).join('\n')}\n</examiner_notes>`,
     showModel && `<model_answer>\n${clip(question.final_answer, LIMITS.field)}\n</model_answer>`,
+  ].filter(Boolean).join('\n\n');
+  const text = [
     `<student_answer>\n${answer}\n</student_answer>`,
     boxes && `<checked_by_program>\nA program compared the final answer with the scheme, with units and rounding. Trust it: ${boxes.right ? 'the final answer is right, with its unit.' : boxes.notes.join(' ')}\n${boxes.right ? 'Decide the marks for the working or explanation.' : 'The mark for the final answer is lost, unless the only fault is a missing unit that the working shows correctly, or the scheme allows an error carried forward. Give the marks that the working earns, and help the student find the first wrong step without only repeating the answer.'}\n</checked_by_program>`,
     'Mark the student answer.',
@@ -397,13 +427,15 @@ export async function markAnswer(question, rawAnswer) {
     && !/\becf\b|carried forward|candidate/i.test(`${question.max_note} ${question.rejects.join(' ')} ${question.criteria.map((c) => c.point).join(' ')}`);
   const capped = (r) => (wrong && r.mark >= marks ? { ...r, mark: marks - 1, correct: false } : r);
 
-  const free = isSimple(question) && await askGroq(system, text);
+  const free = isSimple(question) && await askGroq(SYSTEM + note, `${asked}\n\n${text}`);
   if (free) return remember(key, capped(toResult(free, question)));
 
   const images = (await Promise.all([...neededFigures(question), ...(question.answer_figures || [])].slice(0, LIMITS.figures).map(loadImage))).filter(Boolean);
+  const system = [SYSTEM, note].filter(Boolean).map((t) => ({ type: 'text', text: t, ...KEEP }));
+  const keep = classIsOnIt(question.id);
   let result;
   try {
-    result = capped(toResult(await slot(() => askClaude(system, text, images)), question));
+    result = capped(toResult(await slot(() => askClaude(system, text, images, { question: asked, keep })), question));
   } catch (err) {
     throw explainFailure(err);
   }

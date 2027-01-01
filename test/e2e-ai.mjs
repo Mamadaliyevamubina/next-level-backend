@@ -79,6 +79,14 @@ check('written: asks Claude Sonnet 5.6 with the answer and the scheme', sent.mod
 check("written: does not send the student's name", !JSON.stringify(sent).includes('Secret Name'));
 await call('POST', `/questions/${w.id}/check`, { answer: 'my own  words about it' }); check('written: the same answer is not paid twice', seen.claude.length === 1, seen.claude.length);
 let s = await service('claude'); check('use: counted, with the cost', s.calls === 1 && s.cost === 0.3, s);
+// What is the same for everybody comes first and is kept by Claude, so it is paid once.
+const kept = (b) => [b.system.every((x) => x.cache_control), ...b.messages[0].content.map((x) => Boolean(x.cache_control))].join();
+check('tokens: the rules are kept, one answer alone does not keep the question', /^true(,false)+$/.test(kept(sent)) && !/My own words/.test(JSON.stringify(sent.messages[0].content.slice(0, -1))), kept(sent));
+claudeSays = (reply) => claude(marked)((c, b) => reply(c, { ...b, usage: { input_tokens: 1000, cache_creation_input_tokens: 40000, cache_read_input_tokens: 980000, output_tokens: 0 } }));
+await call('POST', `/questions/${w.id}/check`, { answer: 'A classmate writes this' }); const second = seen.claude.at(-1);
+check('tokens: the next answer to the same question keeps it too, without the answer', seen.claude.length === 2 && /true,false$/.test(kept(second)) && JSON.stringify(second.messages[0].content.slice(0, -1)).replace(/,"cache_control":\{[^}]*\}/g, '') === JSON.stringify(sent.messages[0].content.slice(0, -1)), kept(second));
+s = await service('claude'); check('tokens: kept and reused parts are counted at their own price', s.calls === 2 && s.cost === 0.5, s);
+for (const words of ["I don’t know.", 'idk', 'Bilmayman']) { r = await call('POST', `/questions/${w.id}/check`, { answer: words }); check(`tokens: "${words}" is 0 marks without the AI`, r.data.attempt?.awarded === 0 && r.data.attempt.marked_by === 'auto' && seen.claude.length === 2, r); }
 claudeSays = claude(marked, 'refusal'); r = await call('POST', `/questions/${w.id}/check`, { answer: 'Another answer' }); check('written: a refusal is an error, not a mark', r.status === 502, r);
 claudeSays = (reply) => reply(429, { type: 'error', error: { type: 'rate_limit_error', message: 'slow down' } }, { 'retry-after-ms': '1' });
 r = await call('POST', `/questions/${w.id}/check`, { answer: 'Another answer' }); check('written: busy', r.status === 429 && /busy/.test(r.data.error), r);
