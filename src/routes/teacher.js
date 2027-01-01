@@ -45,7 +45,7 @@ router.get('/news', wrap(async (req, res) => {
   const { sql, params } = scope(req);
   const n = params.length;
   const mine = '($1::boolean OR a.teacher_id = $2)';
-  const [first, waiting, work, out, missed] = await Promise.all([
+  const [first, waiting, work, out, missed, ask] = await Promise.all([
     // Solved = full marks at the first try, as in the competition.
     query(
       `WITH week AS (
@@ -62,7 +62,7 @@ router.get('/news', wrap(async (req, res) => {
     query(
       `SELECT a.id, a.title, count(*)::int AS students
          FROM assignment_students ast JOIN assignments a ON a.id = ast.assignment_id
-        WHERE ${mine} AND ast.submitted_at > now() - interval '1 day'
+        WHERE ${mine} AND ast.submitted_at > now() - interval '1 day' AND NOT (a.kind <> 'mock' AND a.review IS NULL AND a.teacher_id = $2)
         GROUP BY a.id ORDER BY max(ast.submitted_at) DESC LIMIT 5`,
       [isStaff(req.role), req.userId],
     ),
@@ -81,8 +81,16 @@ router.get('/news', wrap(async (req, res) => {
         GROUP BY a.id ORDER BY a.due_at DESC LIMIT 5`,
       [isStaff(req.role), req.userId],
     ),
+    // Homework that is in, and the teacher has not said whether they will check it.
+    query(
+      `SELECT a.id, a.title, count(*)::int AS students
+         FROM assignment_students ast JOIN assignments a ON a.id = ast.assignment_id
+        WHERE a.teacher_id = $1 AND a.kind <> 'mock' AND a.review IS NULL AND ast.submitted_at > now() - interval '14 days'
+        GROUP BY a.id ORDER BY max(ast.submitted_at) DESC LIMIT 5`,
+      [req.userId],
+    ),
   ]);
-  res.json({ first: first.rows, waiting: waiting.rows[0].n, handed_in: work.rows, disqualified: [], left: out.rows, unfinished: missed.rows });
+  res.json({ first: first.rows, waiting: waiting.rows[0].n, handed_in: work.rows, disqualified: [], left: out.rows, unfinished: missed.rows, ask: ask.rows });
 }));
 
 // Every student with their headline numbers.

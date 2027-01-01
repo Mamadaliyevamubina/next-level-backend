@@ -273,7 +273,7 @@ CREATE TABLE IF NOT EXISTS mock_answers (
 );
 -- Mock-exam marks released by a teacher are saved as attempts marked by 'teacher'.
 ALTER TABLE attempts DROP CONSTRAINT IF EXISTS attempts_marked_by_check;
-ALTER TABLE attempts ADD CONSTRAINT attempts_marked_by_check CHECK (marked_by IN ('self', 'ai', 'auto', 'teacher'));
+ALTER TABLE attempts ADD CONSTRAINT attempts_marked_by_check CHECK (marked_by IN ('self', 'ai', 'auto', 'teacher', 'waiting'));
 
 -- AI feedback: every answer the AI marks gets a note for the teacher (what was right and wrong, with the mark
 -- scheme in mind) and a hint for the student that never gives the answer away.
@@ -288,11 +288,18 @@ ALTER TABLE attempts ADD COLUMN IF NOT EXISTS teacher_comment TEXT NOT NULL DEFA
 ALTER TABLE attempts ADD COLUMN IF NOT EXISTS checked_at TIMESTAMPTZ;
 ALTER TABLE attempts ADD COLUMN IF NOT EXISTS first_mark INTEGER;
 ALTER TABLE attempts ADD COLUMN IF NOT EXISTS first_marked_by TEXT;
+-- Homework is never marked by the student. 'waiting' = handed over but not marked yet: the AI could not answer (it is tried
+-- again), or it is drawn on paper and the teacher marks it. awarded is 0 until then, so the score views leave it out.
+-- Who checks the handed-in homework: NULL = the teacher is asked, 'teacher' = they check it, 'ai' = the AI's marks are enough.
+ALTER TABLE assignments ADD COLUMN IF NOT EXISTS review TEXT CHECK (review IN ('teacher', 'ai'));
+UPDATE assignments a SET review = 'teacher'
+ WHERE review IS NULL AND EXISTS (SELECT 1 FROM attempts t WHERE t.assignment_id = a.id AND t.checked_at IS NOT NULL);
 -- A student's score for a question is their FIRST try. Later tries are kept but never change it: the answer is shown
 -- after the first one. Everything that shows a score reads one of these two views.
 CREATE OR REPLACE VIEW first_attempts AS
 SELECT DISTINCT ON (user_id, question_id) *
 FROM attempts
+WHERE marked_by <> 'waiting'
 ORDER BY user_id, question_id, created_at, id;
 CREATE OR REPLACE VIEW first_assignment_attempts AS
 SELECT DISTINCT ON (assignment_id, user_id, question_id) *
@@ -303,6 +310,7 @@ ORDER BY assignment_id, user_id, question_id, created_at, id;
 CREATE OR REPLACE VIEW latest_attempts AS
 SELECT DISTINCT ON (user_id, question_id) *
 FROM attempts
+WHERE marked_by <> 'waiting'
 ORDER BY user_id, question_id, created_at DESC, id DESC;
 
 -- Classes: the list students choose from at sign-up and that staff move students between.

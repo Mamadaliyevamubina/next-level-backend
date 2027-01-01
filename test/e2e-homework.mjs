@@ -119,7 +119,7 @@ r = await call('POST', `${work}/start`, undefined, pupil.token); check('Start ag
 r = await call('GET', work, undefined, pupil.token); check('the questions and earlier answers are there', r.data.questions.length === 3 && r.data.questions[0].my_attempt && r.data.server_time, r);
 r = await try_(qs[2]); check('an answer in time is saved', r.status === 201, r);
 const ago = (sql) => db.query(`UPDATE assignment_students SET started_at = now() - interval '${sql}' WHERE assignment_id = $1 AND student_id = $2`, [a.id, pupil.id]);
-await ago('70 minutes 10 seconds'); r = await try_(qs[2]); check('the last answer may arrive a few seconds late', r.status === 201, r);
+await db.query('DELETE FROM attempts WHERE assignment_id = $1 AND question_id = $2', [a.id, qs[2].id]); await ago('70 minutes 10 seconds'); r = await try_(qs[2]); check('the last answer may arrive a few seconds late', r.status === 201, r);
 await ago('71 minutes'); r = await try_(qs[2]); check('after that it is refused', r.status === 409, r);
 r = await call('GET', work, undefined, pupil.token);
 check('handed in by itself, at the end of the time', r.data.assignment.submitted_at && Math.abs(new Date(r.data.assignment.submitted_at) - Date.now() + 60000) < 5000, r.data.assignment);
@@ -199,6 +199,31 @@ r = await call('GET', `/leaderboard?period=week&subject=all&class=A${tag}`, unde
 check('one class: only its students, all classes in the table', r.data.leaders.every((x) => x.class_name === `A${tag}`) && r.data.competitors === 1 && cls('B'), r);
 
 {
+console.log('--- the AI marks, the teacher is asked');
+{
+  const { rows: [h] } = await db.query("INSERT INTO assignments (teacher_id, title) VALUES ($1, 'Asked') RETURNING id", [teacher.id]);
+  await db.query('INSERT INTO assignment_questions VALUES ($1, $2, 0)', [h.id, qs[0].id]); await db.query('INSERT INTO assignment_students (assignment_id, student_id) VALUES ($1, $2)', [h.id, pupil.id]);
+  const mine = async () => (await call('GET', `/assignments/${h.id}`, undefined, pupil.token)).data; const url = `/teacher/assignments/${h.id}`;
+  const bell = async (who) => (await call('GET', '/notifications', undefined, who.token)).data.items.filter((n) => n.id === h.id).map((n) => n.kind).sort().join();
+  let d = await mine(); check('without the AI too: no self-marking and no answer before the first try', !d.questions[0].self_marking && d.questions[0].scheme_hidden && !d.questions[0].criteria.length, d.questions[0]);
+  r = await call('POST', `/assignments/${h.id}/questions/${qs[0].id}/attempts`, { answer: 'mine', ticked: [0, 1], awarded: 99 }, pupil.token); check("a mark the student sends is ignored", r.status === 201 && r.data.waiting && r.data.attempt.awarded === null, r);
+  check('not handed in: the teacher is not asked', await bell(teacher) === '', await bell(teacher));
+  await call('POST', `/assignments/${h.id}/submit`, undefined, pupil.token);
+  check('handed in: the teacher is asked', await bell(teacher) === 'ask_check', await bell(teacher)); check('an admin only sees that it is in', await bell(admin) === 'homework_in', await bell(admin)); check('another teacher sees nothing', await bell(other) === '', await bell(other));
+  r = await call('GET', '/teacher/news', undefined, teacher.token); check('also after login, and only once', r.data.ask.some((x) => x.id === h.id && x.students === 1) && !r.data.handed_in.some((x) => x.id === h.id), r);
+  r = await call('PUT', `${url}/review`, { by: 'ai' }, other.token); check('another teacher cannot answer', r.status === 404, r);
+  r = await call('PUT', `${url}/review`, { by: 'ai' }, pupil.token); check('a student cannot answer', r.status === 403, r);
+  r = await call('PUT', `${url}/review`, { by: 'me' }, teacher.token); check('only the two answers', r.status === 400, r);
+  r = await call('PUT', `/teacher/assignments/${mock.id}/review`, { by: 'ai' }, teacher.token); check('not for a mock exam', r.status === 400, r);
+  r = await call('PUT', `${url}/review`, { by: 'ai' }, teacher.token); check('no: the AI is enough, and the student knows', r.status === 200 && (await mine()).assignment.review === 'ai' && await bell(teacher) === 'homework_in', r);
+  await db.query("UPDATE attempts SET created_at = now() - interval '2 hours' WHERE assignment_id = $1", [h.id]); check('an answer the AI could not mark for an hour goes to the teacher', await bell(teacher) === 'homework_in,to_mark', await bell(teacher));
+  r = await call('GET', url, undefined, teacher.token); check("the teacher's page counts it as waiting", r.data.students[0].waiting === 1 && r.data.students[0].results[0].awarded === null, r.data.students);
+  await db.query('UPDATE assignments SET review = NULL WHERE id = $1', [h.id]);
+  r = await call('PUT', `${url}/students/${pupil.id}/check/${qs[0].id}`, { mark: 1 }, teacher.token); d = await mine();
+  check('marking it answers the question too', r.status === 200 && d.assignment.review === 'teacher' && d.questions[0].my_attempt.awarded === 1 && d.questions[0].my_attempt.marked_by === 'teacher' && await bell(teacher) === 'homework_in', d.questions[0].my_attempt);
+  await db.query('DELETE FROM assignments WHERE id = $1', [h.id]);
+}
+
 console.log('--- competition by accuracy, and one student for teachers');
 await db.query('DELETE FROM attempts WHERE user_id = ANY($1)', [[pupil.id, outsider.id]]);
 const many = (await db.query("SELECT q.id, q.marks, p.subject_id FROM questions q JOIN papers p ON p.number = q.paper WHERE NOT p.hidden AND q.answer_type <> 'drawing' AND q.marks >= 2 AND p.subject_id = $1 ORDER BY q.id LIMIT 12", [sub])).rows;

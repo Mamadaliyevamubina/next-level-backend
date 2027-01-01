@@ -166,14 +166,14 @@ router.get('/:id', wrap(async (req, res) => {
   const students = await query(
     `SELECT s.id, s.name, s.username, s.class_name, ast.assigned_at, ast.submitted_at, ast.started_at, ast.disqualified_at, ast.left_count, ast.copy_count, ast.left_at, ${UNDECIDED} AS left_waiting,
             mk.mock_answered, mk.mock_marked, mk.mock_total, mk.mock_ai_pending,
-            coalesce(r.answered, 0) AS answered, coalesce(r.checked, 0) AS checked, coalesce(r.earned, 0) AS earned, r.last_attempt,
+            coalesce(r.answered, 0) AS answered, coalesce(r.checked, 0) AS checked, coalesce(r.waiting, 0) AS waiting, coalesce(r.earned, 0) AS earned, r.last_attempt,
             coalesce(r.results, '[]') AS results, ${COMPLETED} AS completed, ${FINISHED} AS finished
        FROM assignment_students ast
        JOIN assignments a ON a.id = ast.assignment_id
        JOIN users s ON s.id = ast.student_id
        LEFT JOIN LATERAL (
-         SELECT count(*)::int AS answered, count(l.checked_at)::int AS checked, sum(l.awarded)::int AS earned, max(l.created_at) AS last_attempt,
-                json_agg(json_build_object('question_id', l.question_id, 'awarded', l.awarded, 'marks', l.marks)) AS results
+         SELECT count(*)::int AS answered, count(l.checked_at)::int AS checked, count(*) FILTER (WHERE l.marked_by = 'waiting')::int AS waiting, sum(l.awarded)::int AS earned, max(l.created_at) AS last_attempt,
+                json_agg(json_build_object('question_id', l.question_id, 'awarded', CASE WHEN l.marked_by <> 'waiting' THEN l.awarded END, 'marks', l.marks, 'marked_by', l.marked_by)) AS results
            FROM first_assignment_attempts l
           WHERE l.assignment_id = ast.assignment_id AND l.user_id = s.id
        ) r ON true
@@ -313,7 +313,7 @@ router.get('/:id/students/:studentId/check', wrap(async (req, res) => {
   if (!found) return;
   const { rows } = await query(
     `SELECT ${MARKING_COLUMNS}, p.label AS paper_label, aq.position,
-            l.id AS attempt_id, l.answer, l.ticked, l.awarded, l.marked_by, l.ai_feedback, l.teacher_comment, l.checked_at,
+            l.id AS attempt_id, l.answer, l.ticked, CASE WHEN l.marked_by <> 'waiting' THEN l.awarded END AS awarded, l.marked_by, l.ai_feedback, l.teacher_comment, l.checked_at,
             l.first_mark, l.first_marked_by, l.created_at AS answered_at
        FROM assignment_questions aq
        JOIN questions q ON q.id = aq.question_id
@@ -333,6 +333,19 @@ const CHECKED = `first_mark = CASE WHEN checked_at IS NULL THEN awarded ELSE fir
        first_marked_by = CASE WHEN checked_at IS NULL THEN marked_by ELSE first_marked_by END,
        marked_by = 'teacher', checked_at = now(), feedback_seen_at = coalesce(feedback_seen_at, now())`;
 
+// A teacher who starts to check has answered the question whether they will.
+const nowChecking = (id) => query("UPDATE assignments SET review = 'teacher' WHERE id = $1 AND review IS NULL", [id]);
+
+// "Will you check it?": { by: 'teacher' } or { by: 'ai' } when the AI's marks are enough. For the whole assignment.
+router.put('/:id/review', wrap(async (req, res) => {
+  const assignment = await findAssignment(req, Number(req.params.id));
+  if (!assignment) return res.status(404).json({ error: 'Assignment not found.' });
+  if (assignment.kind === 'mock') return res.status(400).json({ error: 'You always mark a mock exam yourself.' });
+  if (!['teacher', 'ai'].includes(req.body.by)) return res.status(400).json({ error: 'Choose who checks the work.' });
+  await query('UPDATE assignments SET review = $2 WHERE id = $1', [assignment.id, req.body.by]);
+  res.json({ review: req.body.by });
+}));
+
 // The teacher's mark for one homework answer: { mark, ticked?, comment? }
 router.put('/:id/students/:studentId/check/:questionId', wrap(async (req, res) => {
   const found = await findStudent(req, res, 'practice');
@@ -350,20 +363,22 @@ router.put('/:id/students/:studentId/check/:questionId', wrap(async (req, res) =
   const { error, mark, ticked, comment } = readMark(req.body, answer.marks, answer.criteria);
   if (error) return res.status(400).json({ error });
   await query(`UPDATE attempts SET ${CHECKED}, awarded = $2, ticked = $3, teacher_comment = $4 WHERE id = $1`, [answer.id, mark, ticked, comment]);
+  await nowChecking(found.assignment.id);
   res.json({ saved: true });
 }));
 
-// Agree with the marks of every answer the teacher has not checked yet.
+// Agree with the marks of every answer the teacher has not checked yet. Answers that have no mark stay waiting.
 router.post('/:id/students/:studentId/check-all', wrap(async (req, res) => {
   const found = await findStudent(req, res, 'practice');
   if (!found) return;
   const { rowCount } = await query(
-    `UPDATE attempts SET ${CHECKED} WHERE checked_at IS NULL AND id IN (
+    `UPDATE attempts SET ${CHECKED} WHERE checked_at IS NULL AND marked_by <> 'waiting' AND id IN (
        SELECT l.id FROM first_assignment_attempts l
          JOIN assignment_questions aq ON aq.assignment_id = l.assignment_id AND aq.question_id = l.question_id
         WHERE l.assignment_id = $1 AND l.user_id = $2)`,
     [found.assignment.id, found.student.id],
   );
+  await nowChecking(found.assignment.id);
   res.json({ checked: rowCount });
 }));
 
