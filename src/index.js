@@ -83,7 +83,7 @@ app.use('/api/teacher/uploads', express.json({ limit: '1mb' })); // the text of 
 app.use(express.json({ limit: '200kb' }));
 
 // Shows from outside which version is running. Change it with a release the website has to wait for.
-const VERSION = '2027-01-01 First login';
+const VERSION = '2027-01-01 Accuracy competition';
 app.get('/api/health', async (req, res) => {
   try {
     await pool.query('SELECT 1 FROM users LIMIT 1');
