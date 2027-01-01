@@ -265,6 +265,7 @@ All routes except `/api/catalog`, `/api/auth/register`, `/api/auth/login`, `/api
 | POST | `/api/assignments/:id/start` | Student: start the clock of a mock exam or of homework with a time limit; the work is handed in when time is up |
 | POST | `/api/assignments/:id/left` | Student's page: the student left timed homework. It is only counted; the student goes on |
 | POST | `/api/teacher/assignments/:id/students/:studentId/disqualify` | Teacher: stop a student's timed homework (Reopen undoes it) |
+| GET | `/api/leaderboard?by=solved\|accuracy`, `/api/leaderboard/students/:id` | The competition (accuracy needs 10 answers); teachers open one student by subject |
 | GET | `/api/teacher/statistics`, `/class?name=&subject=`, `/students/:id` | Teacher: average and correct answers by class, by student, by assignment (first tries only) |
 | GET, POST | `/api/notifications`, `/seen` | The messages under the bell, newest first; `/seen` marks them as read |
 | GET | `/api/teacher/news` | Teacher: first place this week, homework of the last day, students who left timed homework, sign-ups waiting |

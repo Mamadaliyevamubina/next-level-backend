@@ -198,6 +198,31 @@ check('the better class is higher', cls('B').place < cls('A').place && r.data.my
 r = await call('GET', `/leaderboard?period=week&subject=all&class=A${tag}`, undefined, outsider.token);
 check('one class: only its students, all classes in the table', r.data.leaders.every((x) => x.class_name === `A${tag}`) && r.data.competitors === 1 && cls('B'), r);
 
+{
+console.log('--- competition by accuracy, and one student for teachers');
+await db.query('DELETE FROM attempts WHERE user_id = ANY($1)', [[pupil.id, outsider.id]]);
+const many = (await db.query("SELECT q.id, q.marks, p.subject_id FROM questions q JOIN papers p ON p.number = q.paper WHERE NOT p.hidden AND q.answer_type <> 'drawing' AND q.marks >= 2 AND p.subject_id = $1 ORDER BY q.id LIMIT 12", [sub])).rows;
+const answer = (who, q, awarded) => db.query('INSERT INTO attempts (user_id, question_id, answer, awarded, marks) VALUES ($1, $2, $3, $4, $5)', [who.id, q.id, 'x', awarded, q.marks]);
+for (const [i, q] of many.entries()) await answer(pupil, q, i < 8 ? q.marks : 1); // 8 solved of 12
+for (const q of many.slice(0, 9)) await answer(outsider, q, q.marks); // all right, but only 9
+const board = async (by) => (await call('GET', `/leaderboard?period=week&subject=all&by=${by}`, undefined, outsider.token)).data;
+const of = (b, who) => b.leaders.find((x) => x.id === who.id);
+let b = await board('accuracy'); check('9 right answers: no place for accuracy yet', of(b, outsider).place === null && b.me.place === null && b.min_answers === 10, b.me);
+check('12 answers: a place, above those without one', of(b, pupil).place >= 1 && b.leaders.indexOf(of(b, pupil)) < b.leaders.indexOf(of(b, outsider)), b.leaders);
+check('a class needs 10 answers too', b.class_table.find((c) => c.name === `B${tag}`).place === null && b.class_table.find((c) => c.name === `A${tag}`).place >= 1, b.class_table);
+b = await board('solved'); check('most solved: the one with 9 is ahead of 8', of(b, outsider).place < of(b, pupil).place, b.leaders);
+await answer(outsider, many[9], many[9].marks);
+b = await board('accuracy'); check('the tenth answer brings the place, and 100% is ahead', of(b, outsider).place < of(b, pupil).place, b.leaders);
+await answer(outsider, many[0], 0); b = await board('accuracy'); check('a second try changes nothing', of(b, outsider).earned === of(b, outsider).available, of(b, outsider));
+const person = `/leaderboard/students/${pupil.id}?period=week`;
+r = await call('GET', person, undefined, outsider.token); check('students cannot open each other', r.status === 403, r);
+r = await call('GET', person, undefined, other.token); const row = r.data.subjects?.[0];
+check('a teacher sees the results by subject', r.status === 200 && r.data.subjects.length === 1 && row.id === sub && row.tried === 12 && row.solved === 8 && row.partly === 4 && row.wrong === 0, r);
+check('homework pages open only for their own teacher', r.data.own === false && (await call('GET', person, undefined, admin.token)).data.own === true, r);
+r = await call('GET', `/leaderboard/students/${teacher.id}`, undefined, admin.token); check('only students can be opened', r.status === 404, r);
+r = await call('GET', '/leaderboard/students/abc', undefined, admin.token); check('a wrong address is no error', r.status === 404, r);
+}
+
 await db.end();
 console.log(fails ? `\n${fails} FAILED` : '\nAll passed');
 process.exit(fails ? 1 : 0);
