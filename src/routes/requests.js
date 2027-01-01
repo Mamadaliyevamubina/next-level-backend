@@ -1,6 +1,8 @@
+import crypto from 'node:crypto';
 import { Router } from 'express';
 import { query } from '../db.js';
 import { requireAuth, requireConfirmed, requireSuperAdmin, wrap } from '../auth.js';
+import { limitPerAddress } from '../security.js';
 import { approverLink, botStatus, connectBot, decide, disconnectBot } from '../telegram.js';
 
 // Website requests that people send to the Telegram bot (src/telegram.js). Super admins only.
@@ -13,8 +15,20 @@ router.get('/', wrap(async (req, res) => {
   const { rows } = await query(
     `SELECT id, sender, body, status, created_at, decided_at FROM change_requests WHERE status <> 'cancelled'
       ORDER BY (status = 'new') DESC, (status = 'approved') DESC, id DESC LIMIT 300`);
-  res.json({ bot: await botStatus(), requests: rows });
+  const { rows: [key] } = await query('SELECT created_at, used_at FROM request_key');
+  res.json({ bot: await botStatus(), requests: rows, key: key || null });
 }));
+
+// The reading key: lets the super admin's own computer see which requests are approved, and nothing else. It is shown
+// once and only its hash is kept. A new key replaces the old one.
+const hash = (key) => crypto.createHash('sha256').update(key).digest('hex');
+router.post('/key', requireConfirmed, wrap(async (req, res) => {
+  const key = `nlread_${crypto.randomBytes(32).toString('base64url')}`;
+  await query(`INSERT INTO request_key (key_hash) VALUES ($1)
+    ON CONFLICT (id) DO UPDATE SET key_hash = EXCLUDED.key_hash, created_at = now(), used_at = NULL`, [hash(key)]);
+  res.status(201).json({ key });
+}));
+router.delete('/key', wrap(async (req, res) => { await query('DELETE FROM request_key'); res.json({ ok: true }); }));
 
 router.put('/bot', requireConfirmed, wrap(async (req, res) => answer(res, await connectBot(String(req.body?.token || '').trim()))));
 router.delete('/bot', requireConfirmed, wrap(async (req, res) => { await disconnectBot(); res.json({ ok: true }); }));
@@ -25,6 +39,16 @@ router.patch('/:id', wrap(async (req, res) => {
   if (!Number.isInteger(id) || id < 1 || id > 2147483647) return res.status(404).json({ error: 'Request not found.' });
   if (!['approved', 'rejected', 'done'].includes(req.body?.status)) return res.status(400).json({ error: 'Choose approved, rejected or done.' });
   return answer(res, await decide(id, req.body.status), 409);
+}));
+
+// GET /api/approved-requests with "Authorization: Bearer <reading key>": the approved requests, without who sent them.
+export const approvedRequests = Router();
+approvedRequests.get('/', limitPerAddress(30, 1, 'Too many requests. Wait a minute, then try again.'), wrap(async (req, res) => {
+  const key = (req.get('authorization') || '').replace(/^Bearer /, '').trim();
+  const { rowCount } = await query('UPDATE request_key SET used_at = now() WHERE key_hash = $1', [hash(key)]);
+  if (!rowCount) return res.status(401).json({ error: 'This reading key does not work.' });
+  const { rows } = await query("SELECT id, body, decided_at FROM change_requests WHERE status = 'approved' ORDER BY id LIMIT 300");
+  return res.json({ requests: rows });
 }));
 
 export default router;

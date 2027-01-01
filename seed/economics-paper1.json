@@ -6095,7 +6095,7 @@
    "marks": 1,
    "chapter": 13,
    "subtopic": "3.2 Methods and effects of government intervention",
-   "prompt": "Three types of tax are listed.\n a sales tax (VAT) on fuel\n a specific tax of 10% on cigarettes\n the percentage of income tax on individual earnings increases as taxable income\nincreases\nWhich combination describes the effect of each of these types of tax?\nVAT specific tax income tax\nA progressive progressive regressive\nB progressive regressive progressive\nC regressive progressive regressive\nD regressive regressive progressive\n\nWrite A, B, C or D.",
+   "prompt": "Three types of tax are listed.\n• a sales tax (VAT) on fuel\n• a specific tax of 10% on cigarettes\n• the percentage of income tax on individual earnings increases as taxable income\nincreases\nWhich combination describes the effect of each of these types of tax?\nVAT specific tax income tax\nA progressive progressive regressive\nB progressive regressive progressive\nC regressive progressive regressive\nD regressive regressive progressive\n\nWrite A, B, C or D.",
    "context_note": "",
    "answer_type": "multiple-choice",
    "criteria": [
@@ -17108,7 +17108,7 @@
    "marks": 1,
    "chapter": 25,
    "subtopic": "6.1 The reasons for international trade",
-   "prompt": "Country R and country S are going to trade 1 unit of product X for 2 1 unit of product Y.\nWith a given amount of resources:\n country R can produce either 30 units of product X or 50 units of product Y\n country S can produce either 20 units of product X or 25 units of product Y.\nWhich statement is correct, according to the theory of comparative advantage?\nA Free trade will benefit both R and S.\nB Free trade will benefit neither R nor S.\nC Free trade will benefit R but not S.\nD Free trade will benefit S but not R.\n\nWrite A, B, C or D.",
+   "prompt": "Country R and country S are going to trade 1 unit of product X for 2 1 unit of product Y.\nWith a given amount of resources:\n• country R can produce either 30 units of product X or 50 units of product Y\n• country S can produce either 20 units of product X or 25 units of product Y.\nWhich statement is correct, according to the theory of comparative advantage?\nA Free trade will benefit both R and S.\nB Free trade will benefit neither R nor S.\nC Free trade will benefit R but not S.\nD Free trade will benefit S but not R.\n\nWrite A, B, C or D.",
    "context_note": "",
    "answer_type": "multiple-choice",
    "criteria": [

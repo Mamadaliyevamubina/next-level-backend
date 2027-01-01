@@ -12,7 +12,9 @@ import teacherAssignmentRoutes from './routes/teacherAssignments.js';
 import assignmentRoutes from './routes/assignments.js';
 import adminRoutes from './routes/admin.js';
 import rosterRoutes from './routes/roster.js';
-import requestRoutes from './routes/requests.js';
+import requestRoutes, { approvedRequests } from './routes/requests.js';
+import statisticsRoutes from './routes/statistics.js';
+import notificationRoutes from './routes/notifications.js';
 import aiRoutes from './routes/ai.js';
 import practiceRoutes from './routes/practice.js';
 import leaderboardRoutes from './routes/leaderboard.js';
@@ -81,7 +83,7 @@ app.use('/api/teacher/uploads', express.json({ limit: '1mb' })); // the text of 
 app.use(express.json({ limit: '200kb' }));
 
 // Shows from outside which version is running. Change it with a release the website has to wait for.
-const VERSION = '2026-12-31 A Level Physics Paper 4';
+const VERSION = '2027-01-01 Statistics';
 app.get('/api/health', async (req, res) => {
   try {
     await pool.query('SELECT 1 FROM users LIMIT 1');
@@ -98,11 +100,14 @@ app.use('/api/auth', authRoutes);
 app.use('/api/account', accountRoutes);
 app.use('/api/teacher/assignments', teacherAssignmentRoutes);
 app.use('/api/teacher/uploads', uploadRoutes);
+app.use('/api/teacher/statistics', statisticsRoutes);
 app.use('/api/uploads', uploadPictures);
 app.use('/api/teacher', teacherRoutes);
 app.use('/api/assignments', assignmentRoutes);
 app.use('/api/admin/roster', rosterRoutes);
 app.use('/api/admin/requests', requestRoutes);
+app.use('/api/approved-requests', approvedRequests);
+app.use('/api/notifications', notificationRoutes);
 app.use('/api/admin/ai', aiRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/leaderboard', leaderboardRoutes);

@@ -49,7 +49,8 @@ const message = wrap(async (req, res, next) => {
   next();
 });
 
-router.get('/rooms', wrap(async (req, res) => {
+// The chats of one account, with what is new in them. Also used by the notifications.
+export async function roomsOf(userId, role) {
   const { rows } = await query(
     `SELECT q.*,
             (SELECT count(*)::int FROM class_messages m WHERE m.class_id = q.id AND m.removed_at IS NULL AND m.user_id IS DISTINCT FROM $1
@@ -59,10 +60,11 @@ router.get('/rooms', wrap(async (req, res) => {
             (SELECT json_build_object('id', m.id, 'author', m.author_name, 'mine', coalesce(m.user_id = $1, false), 'body', left(m.body, 120), 'created_at', m.created_at)
                FROM class_messages m WHERE m.class_id = q.id AND m.removed_at IS NULL ORDER BY m.id DESC LIMIT 1) AS last
        FROM (${ROOMS_SQL}) q ORDER BY q.grade NULLS LAST, q.name, q.subject_name`,
-    [req.userId, isStaff(req.role)],
+    [userId, isStaff(role)],
   );
-  res.json({ rooms: rows });
-}));
+  return rows;
+}
+router.get('/rooms', wrap(async (req, res) => res.json({ rooms: await roomsOf(req.userId, req.role) })));
 
 // The newest messages, oldest first. ?before=<id> gives the page above. Students never receive the text of a removed message.
 router.get('/:classId/messages', room, wrap(async (req, res) => {

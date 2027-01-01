@@ -1,0 +1,117 @@
+// Statistics, notifications, activity and the reading key: the numbers, and who may see them. LOCAL test database only.
+// Run: DATABASE_URL=<local db> API=<local server> node test/e2e-statistics.mjs   (the server must have loaded its questions)
+import pg from 'pg';
+import { loginAs } from './login.mjs';
+
+const host = new URL(process.env.DATABASE_URL || 'postgres://none').hostname;
+if (!['localhost', '127.0.0.1'].includes(host)) { console.log('Skipped: set DATABASE_URL to a local test database.'); process.exit(0); }
+const db = new pg.Client(process.env.DATABASE_URL);
+await db.connect();
+let fails = 0;
+const check = (name, good, r) => { if (!good) fails++; console.log(`${good ? 'ok  ' : 'FAIL'} ${name}${good ? '' : `  -> ${r?.status ?? ''} ${JSON.stringify(r?.data ?? r)?.slice(0, 400)}`}`); };
+const call = async (method, path, token, body) => {
+  const res = await fetch(`${process.env.API || 'http://localhost:4000'}/api${path}`, { method, headers: { ...(token && { Authorization: `Bearer ${token}` }), ...(body && { 'Content-Type': 'application/json' }) }, body: body && JSON.stringify(body) });
+  return { status: res.status, data: await res.json().catch(() => null) };
+};
+const tag = Date.now().toString(36);
+const cls = `S${tag}`;
+const make = async (role, name) => {
+  const { rows: [u] } = await db.query("INSERT INTO users (name, username, password_hash, role, status, grade, class_name) VALUES ($1, $2, 'x', $3, 'approved', $4, $5) RETURNING id",
+    [name, `${name.toLowerCase()}.${tag}`, role, role === 'student' ? 10 : null, role === 'student' ? cls : '']);
+  return { id: u.id, token: await loginAs(db, u.id) };
+};
+const people = [];
+for (const a of [['teacher', 'Tess'], ['teacher', 'Otto'], ['admin', 'Ada'], ['super_admin', 'Sue'], ['student', 'Ana'], ['student', 'Ben']]) people.push(await make(...a));
+const [teacher, other, admin, boss, ana, ben] = people;
+const { rows: subs } = await db.query("SELECT p.subject_id AS id, min(p.number) AS paper FROM papers p WHERE p.subject_id IS NOT NULL AND NOT p.hidden AND EXISTS (SELECT 1 FROM questions q WHERE q.paper = p.number AND q.marks = 2) GROUP BY 1 ORDER BY 1 LIMIT 2");
+const pick = async (paper, n) => (await db.query('SELECT id, marks FROM questions WHERE paper = $1 AND marks = 2 ORDER BY id LIMIT $2', [paper, n])).rows;
+const mine = await pick(subs[0].paper, 4); const foreign = await pick(subs[1].paper, 1);
+for (const s of [ana, ben]) await db.query('INSERT INTO student_subjects (student_id, subject_id, teacher_id) VALUES ($1, $2, $3), ($1, $4, $5)', [s.id, subs[0].id, teacher.id, subs[1].id, other.id]);
+const assign = async (kind, title, qs, who) => {
+  const { rows: [a] } = await db.query('INSERT INTO assignments (teacher_id, title, kind, time_limit_min) VALUES ($1, $2, $3, $4) RETURNING id', [teacher.id, title, kind, kind === 'mock' ? 30 : null]);
+  for (const [i, q] of qs.entries()) await db.query('INSERT INTO assignment_questions VALUES ($1, $2, $3)', [a.id, q.id, i]);
+  for (const s of who) await db.query('INSERT INTO assignment_students (assignment_id, student_id) VALUES ($1, $2)', [a.id, s.id]);
+  return a.id;
+};
+const quiz = await assign('practice', 'Quiz one', mine.slice(0, 3), [ana, ben]);
+const mock = await assign('mock', 'Mock one', mine.slice(0, 3), [ana]);
+const answer = (s, q, awarded, assignment = null, at = 'now()') => db.query(`INSERT INTO attempts (user_id, question_id, answer, awarded, marks, assignment_id, marked_by, created_at) VALUES ($1, $2, 'my answer', $3, $4, $5, 'ai', ${at})`, [s.id, q.id, awarded, q.marks, assignment]);
+await answer(ana, mine[0], 2, quiz, "now() - interval '2 minutes'");
+await answer(ana, mine[1], 1, quiz, "now() - interval '2 minutes'");
+await answer(ana, mine[1], 2, quiz); // the second try must not count
+await answer(ana, foreign[0], 2);    // another subject must not count for this teacher
+await db.query("INSERT INTO mock_answers (assignment_id, student_id, question_id, answer, ai_mark, mark) VALUES ($1,$2,$3,'a',1,2), ($1,$2,$4,'b',2,NULL), ($1,$2,$5,'c',NULL,NULL)", [mock, ana.id, mine[0].id, mine[1].id, mine[2].id]);
+let r;
+
+console.log('--- classes and students');
+r = await call('GET', '/teacher/statistics', teacher.token);
+const c = r.data?.classes?.[0];
+check('the teacher sees one class with one subject', r.data?.classes?.length === 1 && c.class_name === cls && c.subject_id === subs[0].id && c.students === 2, r);
+check('first tries of that subject only', c?.answered === 2 && c.correct === 1 && c.earned === 3 && c.available === 4, r);
+r = await call('GET', `/teacher/statistics/class?name=${cls}&subject=${subs[0].id}`, teacher.token);
+check('both students, in order', r.data?.students?.map((s) => s.name).join() === 'Ana,Ben' && r.data.students[0].correct === 1 && r.data.students[1].answered === 0, r);
+r = await call('GET', `/teacher/statistics/class?name=${cls}&subject=${subs[1].id}`, teacher.token); check('a subject of another teacher is not shown', r.status === 404, r);
+r = await call('GET', `/teacher/statistics/class?name=${cls}&subject=${subs[0].id}`, other.token); check('another teacher cannot open the class', r.status === 404, r);
+r = await call('GET', `/teacher/statistics/class?name=${cls}&subject=abc`, teacher.token); check('a strange subject is 404', r.status === 404, r);
+r = await call('GET', '/teacher/statistics', admin.token); check('an admin sees both subjects', r.data?.classes?.filter((x) => x.class_name === cls).length === 2, r);
+for (const p of ['', `/class?name=${cls}&subject=${subs[0].id}`, `/students/${ana.id}`]) { r = await call('GET', `/teacher/statistics${p}`, ben.token); check(`a student cannot open statistics${p && ' below'}`, r.status === 403, r); }
+
+console.log('--- assignments of one student');
+r = await call('GET', `/teacher/statistics/students/${ana.id}`, teacher.token);
+const q1 = r.data?.assignments?.find((a) => a.id === quiz); const m1 = r.data?.assignments?.find((a) => a.id === mock);
+check('quiz: first tries', q1?.questions === 3 && q1.marks === 6 && q1.answered === 2 && q1.earned === 3 && q1.correct === 1 && q1.unmarked === 0, q1);
+check('mock: the teacher’s mark, then the AI’s, then unmarked', m1?.earned === 4 && m1.correct === 2 && m1.answered === 3 && m1.unmarked === 1, m1);
+r = await call('GET', `/teacher/statistics/students/${ana.id}`, other.token); check('another teacher of this student sees none of them', r.status === 200 && r.data.assignments.length === 0, r);
+r = await call('GET', '/teacher/statistics/students/99999999999', teacher.token); check('a strange student is 404', r.status === 404, r);
+r = await call('GET', `/teacher/students/${ana.id}`, teacher.token);
+check('the student page has the same assignments', r.data?.assignments?.find((a) => a.id === mock)?.earned === 4, r);
+check('activity starts on 27 December 2026 or a year ago', r.data?.activity?.[0]?.day >= '2026-12-27' && r.data.activity.length <= 371, r.data?.activity?.[0]);
+check('activity counts questions, not tries', r.data?.activity?.reduce((t, d) => t + d.attempts, 0) === 3, r.data?.activity);
+
+console.log('--- the bell');
+const bell = async (u) => (await call('GET', '/notifications', u.token)).data;
+const kinds = (d) => d.items.map((n) => n.kind).sort().join();
+let b = await bell(ana);
+check('a student sees new work', kinds(b) === 'new_homework,new_mock' && b.unread === 2, b);
+check('nothing about other people', !JSON.stringify(b).includes('Ben'), b);
+await call('POST', '/notifications/seen', ana.token);
+b = await bell(ana); check('opening the bell makes it read', b.unread === 0 && b.items.length === 2, b);
+await db.query('UPDATE attempts SET checked_at = now() WHERE user_id = $1 AND assignment_id = $2 AND question_id = $3 AND awarded = 2', [ana.id, quiz, mine[0].id]);
+await db.query("UPDATE assignments SET results_released_at = now(), due_at = now() + interval '2 hours' WHERE id = ANY($1)", [[mock]]);
+await db.query("UPDATE assignments SET due_at = now() + interval '2 hours' WHERE id = $1", [quiz]);
+b = await bell(ana); check('checked homework and a due date', kinds(b) === 'checked,due,due,new_homework,new_mock', b);
+await db.query('UPDATE assignment_students SET submitted_at = now() WHERE student_id = $1', [ana.id]);
+b = await bell(ana); check('handed in: no due date, mock results ready', kinds(b) === 'checked,new_homework,new_mock,results', b);
+b = await bell(teacher); check('the teacher sees who handed in', kinds(b) === 'homework_in,mock_in' && b.items.every((n) => n.who === 'Ana' && n.student_id === ana.id), b);
+await db.query("UPDATE assignment_students SET left_at = now(), left_count = 2 WHERE student_id = $1 AND assignment_id = $2", [ben.id, quiz]);
+await db.query("UPDATE assignments SET due_at = now() - interval '1 minute' WHERE id = $1", [quiz]);
+b = await bell(teacher); check('left the page, and not finished', kinds(b) === 'homework_in,left,mock_in,unfinished' && b.items.find((n) => n.kind === 'unfinished').count === 2, b);
+b = await bell(other); check('another teacher sees nothing of it', b.items.length === 0, b);
+r = await call('GET', '/notifications'); check('not without a login', r.status === 401, r);
+
+console.log('--- the reading key');
+const { rows: [old] } = await db.query('SELECT * FROM request_key');
+const { rows: [asked] } = await db.query("INSERT INTO change_requests (update_id, chat_id, sender, body, status) VALUES ($1, 1, 'Somebody Private', $2, 'approved') RETURNING id", [Date.now(), `wish ${tag}`]);
+await db.query("INSERT INTO change_requests (update_id, chat_id, body, status) VALUES ($1, 2, $2, 'new')", [Date.now(), `waiting ${tag}`]);
+for (const [who, u] of [['an admin', admin], ['a teacher', teacher], ['a student', ana]]) { r = await call('POST', '/admin/requests/key', u.token); check(`${who} cannot make a key`, r.status === 403 && r.data.code !== 'confirm', r); }
+await db.query('UPDATE user_sessions SET confirmed_at = to_timestamp(0) WHERE user_id = $1', [boss.id]);
+r = await call('POST', '/admin/requests/key', boss.token); check('the super admin must type the password first', r.status === 403 && r.data.code === 'confirm', r);
+await db.query('UPDATE user_sessions SET confirmed_at = now() WHERE user_id = $1', [boss.id]);
+r = await call('POST', '/admin/requests/key', boss.token); const key = r.data?.key; check('then the key is made', r.status === 201 && /^nlread_.{40,}$/.test(key), r);
+check('only a hash is kept', !JSON.stringify((await db.query('SELECT * FROM request_key')).rows).includes(key));
+r = await call('GET', '/admin/requests', boss.token); check('the page shows that there is a key, not the key', r.data.key?.created_at && !JSON.stringify(r.data).includes(key) && !('key_hash' in r.data.key), r.data.key);
+r = await call('GET', '/approved-requests', key);
+check('the key reads the approved requests only', r.status === 200 && r.data.requests.some((x) => x.id === asked.id) && !JSON.stringify(r.data).includes(`waiting ${tag}`), r);
+check('without the name of the person', !JSON.stringify(r.data).includes('Somebody Private'), r);
+for (const [m, p] of [['GET', '/admin/requests'], ['PATCH', `/admin/requests/${asked.id}`], ['GET', '/teacher/students'], ['GET', '/notifications'], ['GET', '/account']]) { r = await call(m, p, key, m === 'PATCH' ? { status: 'done' } : undefined); check(`the key opens nothing else: ${m} ${p.replace(/\d+/, 'n')}`, [401, 404].includes(r.status), r); }
+for (const [name, k] of [['no key', ''], ['a wrong key', `${key}x`], ['a login', boss.token]]) { r = await call('GET', '/approved-requests', k); check(`${name} is refused`, r.status === 401, r); }
+r = await call('POST', '/admin/requests/key', boss.token); const second = r.data.key; r = await call('GET', '/approved-requests', key); check('a new key ends the old one', r.status === 401, r);
+await call('DELETE', '/admin/requests/key', boss.token); r = await call('GET', '/approved-requests', second); check('a deleted key no longer works', r.status === 401, r);
+
+await db.query('DELETE FROM change_requests WHERE body LIKE $1', [`%${tag}`]);
+if (old) await db.query('INSERT INTO request_key (key_hash, created_at, used_at) VALUES ($1, $2, $3)', [old.key_hash, old.created_at, old.used_at]);
+await db.query('DELETE FROM assignments WHERE teacher_id = $1', [teacher.id]);
+await db.query('DELETE FROM users WHERE id = ANY($1)', [[teacher, other, admin, boss, ana, ben].map((u) => u.id)]);
+await db.end();
+console.log(fails ? `\n${fails} FAILED` : '\nAll passed');
+process.exit(fails ? 1 : 0);

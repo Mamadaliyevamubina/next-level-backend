@@ -82,14 +82,46 @@ export async function recent(userId, limit = 8, withAnswers = false) {
   return rows;
 }
 
-// Attempts per day for the last `days` days (oldest first), for activity charts.
-export async function activity(userId, days = 14) {
+// Questions answered per day since the school started using the site (oldest first), for the activity squares.
+// At most the last 53 weeks, so the chart always fits.
+const FIRST_DAY = '2026-12-27';
+export async function activity(userId) {
   const { rows } = await query(
-    `SELECT to_char(d, 'YYYY-MM-DD') AS day, count(a.id)::int AS attempts
-       FROM generate_series(date_trunc('day', now()) - ($2::int - 1) * interval '1 day', date_trunc('day', now()), interval '1 day') d
-       LEFT JOIN attempts a ON a.user_id = $1 AND date_trunc('day', a.created_at) = d
+    `SELECT to_char(d, 'YYYY-MM-DD') AS day, count(DISTINCT a.question_id)::int AS attempts
+       FROM generate_series(greatest($2::date::timestamptz, date_trunc('day', now()) - interval '370 days'), date_trunc('day', now()), interval '1 day') d
+       LEFT JOIN attempts a ON a.user_id = $1 AND a.created_at >= d AND a.created_at < d + interval '1 day'
       GROUP BY d ORDER BY d`,
-    [userId, days],
+    [userId, FIRST_DAY],
+  );
+  return rows;
+}
+
+// Every assignment of a student, newest first, with how they did. Homework counts the first try; a mock exam counts the
+// teacher's mark, or the AI's suggestion until the teacher has marked it (`unmarked` = answers with no mark at all yet).
+// With teacherId, only the assignments that teacher set.
+export async function assignments(studentId, teacherId = null) {
+  const { rows } = await query(
+    `SELECT a.id, a.title, a.kind, a.due_at, a.results_released_at, ast.assigned_at, ast.submitted_at, ast.disqualified_at, r.*
+       FROM assignment_students ast JOIN assignments a ON a.id = ast.assignment_id
+      CROSS JOIN LATERAL (
+        SELECT count(*)::int AS questions, coalesce(sum(q.marks), 0)::int AS marks,
+               count(*) FILTER (WHERE x.answered)::int AS answered,
+               coalesce(sum(x.awarded), 0)::int AS earned,
+               count(*) FILTER (WHERE x.awarded >= q.marks)::int AS correct,
+               count(*) FILTER (WHERE x.answered AND x.awarded IS NULL)::int AS unmarked
+          FROM assignment_questions aq JOIN questions q ON q.id = aq.question_id
+          LEFT JOIN LATERAL (
+            SELECT coalesce(m.mark, m.ai_mark) AS awarded, btrim(m.answer) <> '' AS answered FROM mock_answers m
+             WHERE a.kind = 'mock' AND m.assignment_id = a.id AND m.student_id = ast.student_id AND m.question_id = q.id
+            UNION ALL
+            SELECT l.awarded, true FROM first_assignment_attempts l
+             WHERE a.kind <> 'mock' AND l.assignment_id = a.id AND l.user_id = ast.student_id AND l.question_id = q.id
+          ) x ON true
+         WHERE aq.assignment_id = a.id
+      ) r
+      WHERE ast.student_id = $1 AND ($2::int IS NULL OR a.teacher_id = $2)
+      ORDER BY a.created_at DESC, a.id DESC`,
+    [studentId, teacherId],
   );
   return rows;
 }
