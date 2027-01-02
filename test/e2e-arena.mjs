@@ -84,7 +84,7 @@ const key = async (id) => (await db.query('SELECT final_answer FROM questions WH
 const answer = async (u, id, right) => { const k = await key(id); return call('POST', `/questions/${id}/check`, { answer: right ? k : k === 'A' ? 'B' : 'A' }, u); };
 const age = (u) => db.query("UPDATE attempts SET created_at = created_at - interval '1 minute' WHERE user_id = $1", [u.id]);
 
-for (const path of ['/arena/me', '/arena/league', '/arena/boards/rating', '/arena/awards', '/arena/names', `/arena/players/${me.id}`, '/arena/duels']) {
+for (const path of ['/arena/me', '/arena/league', '/arena/league/class', '/arena/boards/rating', '/arena/awards', '/arena/names', `/arena/players/${me.id}`, '/arena/duels']) {
   const [a, b] = [await call('GET', path), await call('GET', path, undefined, waiting)];
   check(`${path} needs an approved login`, a.status === 401 && b.status === 403, [a.status, b.status]);
 }
@@ -111,6 +111,15 @@ check('teachers see the league, without a place of their own', r.status === 200 
 check('teachers have no own rating', (await call('GET', '/arena/me', undefined, teacher)).status === 403 && !r.data.players.some((p) => p.id === teacher.id));
 check('somebody waiting for approval is not in it', !r.data.players.some((p) => p.id === waiting.id));
 for (const b of ['rating', 'climb', 'streak', 'fixer', 'duels', 'awards']) { r = await call('GET', `/arena/boards/${b}`, undefined, me); check(`the table ${b}`, r.status === 200 && Array.isArray(r.data.players), r); }
+r = await call('GET', '/arena/league/class', undefined, me);
+check('the league of my class: places by points, all leagues together', r.status === 200 && r.data.class === '9U' && r.data.mine === '9U' && r.data.players.length === 4 && r.data.players[0].name === 'Bek' && r.data.players.find((p) => p.me).place === 2 && r.data.players.filter((p) => p.points === 0).every((p) => p.place === 3), r);
+check('class against class: points for each student', r.data.classes.length === 1 && r.data.classes[0].students === 4 && r.data.classes[0].active === 2 && r.data.classes[0].average === Math.round(r.data.players.reduce((n, p) => n + p.points, 0) / 4 * 10) / 10, r.data.classes);
+await db.query("UPDATE users SET class_name = '9V' WHERE id = $1", [other.id]); await new Promise((ok) => setTimeout(ok, 50));
+for (let i = 0; i < 40; i++) { r = await call('GET', '/arena/league/class?class=9V', undefined, me); if (r.data.class === '9V') break; await new Promise((ok) => setTimeout(ok, 300)); }
+check('another class can be opened', r.data.class === '9V' && r.data.players.length === 1 && r.data.players[0].name === 'Chess' && !r.data.players.some((p) => p.me), r.data);
+r = await call('GET', '/arena/league/class?class=__proto__', undefined, teacher); check('an unknown class: the first one, for a teacher', r.status === 200 && r.data.mine === null && r.data.class === '9U', r.data);
+r = await call('GET', '/arena/boards/climb?class=9V', undefined, me); check('the other tables for one class', r.status === 200 && r.data.players.every((p) => p.class_name === '9V') && r.data.me === null, r.data);
+await db.query("UPDATE users SET class_name = '9U' WHERE id = $1", [other.id]);
 check('no other table', (await call('GET', '/arena/boards/constructor', undefined, me)).status === 404);
 r = await call('GET', `/arena/boards/rating?subject=${bio}`, undefined, me);
 check('the rating of one subject', r.data.subject === bio && r.data.players.length === 2, r.data);

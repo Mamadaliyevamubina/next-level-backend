@@ -37,6 +37,35 @@ router.get('/me', requireStudent, wrap(async (req, res) => {
   });
 }));
 
+// A list in order, with places: equal values share one.
+const placed = (list, value) => {
+  const rows = list.map((x) => ({ x, v: value(x) })).sort((a, b) => b.v - a.v || a.x.name.localeCompare(b.x.name, 'en', { numeric: true }));
+  return rows.map(({ x }) => ({ ...x, place: 1 + rows.findIndex((y) => y.v === value(x)) }));
+};
+const classOf = (s, name) => (typeof name === 'string' && name ? [...s.players.values()].filter((p) => p.class_name === name) : null);
+
+// The classes this week, by points for each student, so that big and small classes are equal.
+function classTable(s) {
+  const classes = new Map();
+  for (const p of s.players.values()) {
+    if (!p.class_name) continue;
+    const c = classes.get(p.class_name) || { name: p.class_name, students: 0, active: 0, points: 0 };
+    c.students += 1; c.points += p.week.points; c.active += p.week.points > 0 ? 1 : 0;
+    classes.set(p.class_name, c);
+  }
+  return placed([...classes.values()].map((c) => ({ ...c, average: Math.round((c.points / c.students) * 10) / 10 })), (c) => c.average);
+}
+
+// One class this week (?class=10A), all leagues together. Going up and down is decided in the leagues only.
+router.get('/league/class', wrap(async (req, res) => {
+  const s = await arena();
+  const my = s.players.get(req.userId)?.class_name || null;
+  const classes = classTable(s);
+  const name = classes.find((c) => c.name === req.query.class)?.name || (classes.some((c) => c.name === my) ? my : classes[0]?.name) || null;
+  const players = placed((classOf(s, name) || []).map((p) => ({ ...card(p), points: p.week.points, me: p.id === req.userId })), (p) => p.points);
+  res.json({ class: name, mine: my, classes, players, ends: s.ends, rules: RULES });
+}));
+
 // One league this week (?league=0 to 5, or my own).
 router.get('/league', wrap(async (req, res) => {
   const s = await arena();
@@ -66,7 +95,8 @@ router.get('/boards/:board', wrap(async (req, res) => {
   const subject = req.params.board === 'rating' ? subjects.find((x) => String(x.id) === req.query.subject)?.id : undefined;
   const value = subject ? (p) => p.ratings.get(subject)?.rating ?? 0 : board.of;
   const inIt = subject ? (p) => (p.ratings.get(subject)?.answers || 0) >= 10 : board.who || ((p) => board.of(p) > 0);
-  const list = [...s.players.values()].filter(inIt).map((p) => ({ p, value: value(p) })).sort((a, b) => b.value - a.value || a.p.name.localeCompare(b.p.name));
+  const inClass = classOf(s, req.query.class);
+  const list = (inClass || [...s.players.values()]).filter(inIt).map((p) => ({ p, value: value(p) })).sort((a, b) => b.value - a.value || a.p.name.localeCompare(b.p.name));
   const rows = list.map((x) => ({ ...card(x.p), value: x.value, place: 1 + list.findIndex((y) => y.value === x.value), me: x.p.id === req.userId }));
   return res.json({ subjects, subject: subject || null, players: rows.slice(0, 100), me: rows.find((r) => r.me) || null });
 }));
