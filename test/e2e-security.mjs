@@ -1,6 +1,7 @@
 // Tries to break into the LOCAL test backend: forged and stolen logins, guessing, spoofed addresses, more rights than
 // an account has. Never point it at the live site.
 // Run: DATABASE_URL=<local db> JWT_SECRET=<same as the server> node test/e2e-security.mjs
+import fs from 'node:fs';
 import pg from 'pg';
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
@@ -99,6 +100,34 @@ r = await call('POST', '/auth/confirm', { password: 'wrong' }, boss.token); chec
 r = await call('POST', '/auth/confirm', { password: PASSWORD }, boss.token); check('confirm: right password', r.status === 200, r);
 r = await call('GET', '/admin/roster/copy', undefined, boss.token); check('then it works', r.status === 200, r);
 check('the copy has no secrets', !/password_hash|pin_hash|totp|token_hash|backup_codes/.test(JSON.stringify(r.data)));
+
+console.log('--- every door of the server, tried by people who should not get in');
+// The addresses are read from the code, so a new one that somebody forgets to lock fails here.
+const src = (f) => fs.readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8');
+const index = src('index.js');
+const files = new Map([...index.matchAll(/import (?:(\w+)|\{([^}]+)\}|(\w+), \{([^}]+)\}) from '\.\/(routes\/\w+\.js)'/g)].flatMap((m) => [m[1], m[3], ...(m[2] || m[4] || '').split(',')].filter(Boolean).map((x) => [x.trim().split(' as ').pop(), m[5]])));
+const doors = [];
+for (const [, mount, name] of index.matchAll(/app\.use\('(\/api[^']*)', (\w+)\);/g)) {
+  if (!files.has(name)) continue;
+  for (const [, router, method, path] of src(files.get(name)).matchAll(/^(\w+)\.(get|post|put|patch|delete)\('([^']+)'/gm)) {
+    if (router === 'router' || router === name) doors.push([method.toUpperCase(), `${mount.slice(4)}${path === '/' ? '' : path}`.replace(/:\w+\??(\([^)]*\))?/g, '1')]);
+  }
+}
+for (const [, method, path] of src('routes/practice.js').matchAll(/^router\.(get|post|put|patch|delete)\('([^']+)'/gm)) doors.push([method.toUpperCase(), path.replace(/:\w+/g, '1')]);
+check(`found the addresses in the code (${doors.length})`, doors.length > 120, doors.length);
+const OPEN = /^\/(auth\/(setup|options|register|login|student|first|google)|catalog|approved-requests)/; // for people without a login; approved-requests has its own key
+const tryAll = async (list, token) => {
+  const out = [];
+  for (let i = 0; i < list.length; i += 20) out.push(...await Promise.all(list.slice(i, i + 20).map(async ([m, p]) => [m, p, (await call(m, p, m === 'GET' ? undefined : {}, token)).status])));
+  return out;
+};
+let got = await tryAll(doors.filter(([, p]) => !OPEN.test(p)));
+let leaks = got.filter(([, , s]) => s !== 401); check(`without a login: all ${got.length} are shut`, !leaks.length, leaks);
+const staffDoors = doors.filter(([, p]) => /^\/(teacher|admin|physics-group)/.test(p) && p !== '/physics-group/me'); // that one only says "not a member"
+got = await tryAll(staffDoors, (await make('student')).token);
+leaks = got.filter(([, , s]) => s !== 403 && s !== 404); check(`a student: all ${got.length} pages of teachers and admins are shut`, !leaks.length, leaks);
+got = await tryAll(doors.filter(([, p]) => /^\/admin/.test(p)), (await make('teacher')).token);
+leaks = got.filter(([, , s]) => s !== 403); check(`a teacher: all ${got.length} admin pages are shut`, !leaks.length, leaks);
 
 console.log('--- guessing');
 await clearTries();

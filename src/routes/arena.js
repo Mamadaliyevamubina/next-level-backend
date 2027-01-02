@@ -134,7 +134,7 @@ router.get('/duels', wrap(async (req, res) => {
   // Who can be asked: students with one of my subjects who allow it, those closest to my rating first.
   const { rows } = await query(
     `SELECT u.id, array_agg(ss.subject_id) AS subjects FROM users u JOIN student_subjects ss ON ss.student_id = u.id
-      WHERE u.id <> $1 AND u.role = 'student' AND u.status = 'approved' AND coalesce((u.settings->>'duels')::boolean, true)
+      WHERE u.id <> $1 AND u.role = 'student' AND u.status = 'approved' AND coalesce(u.grade, 9) >= 9 AND coalesce((u.settings->>'duels')::boolean, true)
         AND ss.subject_id IN (SELECT subject_id FROM student_subjects WHERE student_id = $1)
         AND EXISTS (SELECT 1 FROM papers p WHERE p.subject_id = ss.subject_id AND NOT p.hidden) GROUP BY u.id`, [req.userId]);
   const names = new Map((await query('SELECT id, name FROM subjects')).rows.map((r) => [r.id, r.name]));
@@ -154,7 +154,7 @@ router.post('/duels', wrap(homeworkFirst), wrap(async (req, res) => {
   const subject = Number.isInteger(req.body.subject) ? req.body.subject : 0;
   const { rows: [o] } = await query(
     `SELECT u.id, coalesce((u.settings->>'duels')::boolean, true) AS open FROM users u
-      WHERE u.id = $1 AND u.id <> $2 AND u.role = 'student' AND u.status = 'approved'
+      WHERE u.id = $1 AND u.id <> $2 AND u.role = 'student' AND u.status = 'approved' AND coalesce(u.grade, 9) >= 9
         AND (SELECT count(*) FROM student_subjects WHERE subject_id = $3 AND student_id IN ($1, $2)) = 2`, [opponent, req.userId, subject]);
   if (!o) return res.status(400).json({ error: 'Choose a student who has this subject too.' });
   if (!o.open) return res.status(400).json({ error: 'This student does not want duels now.' });

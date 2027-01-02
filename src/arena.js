@@ -245,7 +245,7 @@ let building = null;
 async function build() {
   const today = await todayHere();
   const [{ rows: students }, tries, { rows: duels }] = await Promise.all([
-    query("SELECT id, name, coalesce(class_name, '') AS class_name FROM users WHERE role = 'student' AND status = 'approved' ORDER BY id"),
+    query("SELECT id, name, coalesce(class_name, '') AS class_name FROM users WHERE role = 'student' AND status = 'approved' AND coalesce(grade, 9) >= 9 ORDER BY id"),
     triesOf(null),
     query(`SELECT id, subject_id, challenger_id, opponent_id, result, extract(epoch FROM settled_at)::float * 1000 AS ms, to_char(settled_at AT TIME ZONE '${ZONE}', 'YYYY-MM-DD') AS day
              FROM duels WHERE result IN ('challenger', 'opponent', 'draw') ORDER BY settled_at, id`),
@@ -258,7 +258,7 @@ const keyNow = async () => (await query(
           (SELECT concat_ws('|', count(*), max(settled_at)) FROM duels WHERE settled_at IS NOT NULL) AS d,
           (SELECT concat_ws('|', count(*), max(results_released_at)) FROM assignments WHERE results_released_at IS NOT NULL) AS m,
           (SELECT concat_ws('|', count(*), sum(mark)) FROM mock_answers) AS k,
-          (SELECT md5(string_agg(concat_ws('|', id, name, class_name), ',' ORDER BY id)) FROM users WHERE role = 'student' AND status = 'approved') AS u,
+          (SELECT md5(string_agg(concat_ws('|', id, name, class_name), ',' ORDER BY id)) FROM users WHERE role = 'student' AND status = 'approved' AND coalesce(grade, 9) >= 9) AS u,
           to_char(now() AT TIME ZONE '${ZONE}', 'YYYY-MM-DD') AS day`)).rows.map((r) => Object.values(r).join('~'))[0];
 
 export async function arena() {

@@ -42,7 +42,8 @@ const ROOMS_SQL = `
                  ((u.role <> 'student' AND c.teacher_id = u.id) OR (${MEMBER_SQL})) IS TRUE AS mine,
                  EXISTS (SELECT 1 FROM class_chat_mutes k WHERE k.class_id = c.id AND k.user_id = u.id) AS muted
             FROM classes c JOIN users u ON u.id = $1
-            LEFT JOIN subjects s ON s.id = c.subject_id LEFT JOIN users t ON t.id = c.teacher_id) z
+            LEFT JOIN subjects s ON s.id = c.subject_id LEFT JOIN users t ON t.id = c.teacher_id
+           WHERE coalesce(c.grade, 9) >= 9) z
    GROUP BY lower(btrim(z.name)), z.grade
   HAVING $2::boolean OR bool_or(z.mine)`;
 

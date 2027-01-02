@@ -180,8 +180,15 @@ CREATE TABLE IF NOT EXISTS examiner_comments (
 );
 
 -- Levels: Cambridge IGCSE syllabus codes start with 0 (0478, 0620), AS & A Level codes with 9 (9618, 9701, 9700).
+-- Computer Science of the younger classes: 0059 Cambridge Primary (grades 4–6), 0860 Lower Secondary (grades 7–8).
+-- The column is worked out from the code, so an older one (without these two) is simply made again.
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM pg_attrdef d JOIN pg_attribute a ON a.attrelid = d.adrelid AND a.attnum = d.adnum
+              WHERE d.adrelid = 'subjects'::regclass AND a.attname = 'level' AND pg_get_expr(d.adbin, d.adrelid) NOT LIKE '%0860%')
+  THEN ALTER TABLE subjects DROP COLUMN level; END IF;
+END $$;
 ALTER TABLE subjects ADD COLUMN IF NOT EXISTS level TEXT
-  GENERATED ALWAYS AS (CASE WHEN code LIKE '0%' THEN 'igcse' ELSE 'alevel' END) STORED;
+  GENERATED ALWAYS AS (CASE WHEN code = '0059' THEN 'primary' WHEN code = '0860' THEN 'lower' WHEN code LIKE '0%' THEN 'igcse' ELSE 'alevel' END) STORED;
 
 -- all_grades: an A Level subject that grade 9 takes as well (Business and Economics; set by src/content.js).
 ALTER TABLE subjects ADD COLUMN IF NOT EXISTS all_grades BOOLEAN NOT NULL DEFAULT false;
@@ -194,10 +201,12 @@ CREATE TABLE IF NOT EXISTS content_files (
 );
 
 -- A student's school grade decides their level: grade 9 takes IGCSE, grades 10–12 take A Level.
-ALTER TABLE users ADD COLUMN IF NOT EXISTS grade INTEGER CHECK (grade BETWEEN 9 AND 12);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS grade INTEGER;
+ALTER TABLE users DROP CONSTRAINT IF EXISTS users_grade_check;
+ALTER TABLE users ADD CONSTRAINT users_grade_check CHECK (grade BETWEEN 4 AND 12);
 -- Students from before grades existed: take the grade from the start of their class name (e.g. 9B → 9).
-UPDATE users SET grade = substring(class_name FROM '^(9|10|11|12)(?!\d)')::int
- WHERE role = 'student' AND grade IS NULL AND class_name ~ '^(9|10|11|12)(?!\d)';
+UPDATE users SET grade = substring(class_name FROM '^([4-9]|10|11|12)(?!\d)')::int
+ WHERE role = 'student' AND grade IS NULL AND class_name ~ '^([4-9]|10|11|12)(?!\d)';
 
 -- A student can take several subjects, each with its own teacher.
 -- users.subject_id and users.teacher_id keep the first of them, for older screens and pgAdmin.
@@ -321,10 +330,12 @@ ORDER BY user_id, question_id, created_at DESC, id DESC;
 CREATE TABLE IF NOT EXISTS classes (
   id         SERIAL PRIMARY KEY,
   name       TEXT NOT NULL,
-  grade      INTEGER CHECK (grade BETWEEN 9 AND 12),
+  grade      INTEGER,
   teacher_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+ALTER TABLE classes DROP CONSTRAINT IF EXISTS classes_grade_check;
+ALTER TABLE classes ADD CONSTRAINT classes_grade_check CHECK (grade BETWEEN 4 AND 12);
 -- A class made by a teacher is for one of their subjects and has a number of places. Two subjects can each
 -- have their own "11A". Older classes have no subject or limit.
 ALTER TABLE classes ADD COLUMN IF NOT EXISTS subject_id INTEGER REFERENCES subjects(id) ON DELETE CASCADE;
@@ -333,7 +344,7 @@ DROP INDEX IF EXISTS classes_name_idx;
 CREATE UNIQUE INDEX IF NOT EXISTS classes_name_subject_idx ON classes (lower(name), coalesce(subject_id, 0));
 -- Classes students typed in before the list existed, e.g. 9A, with the grade taken from the start of the name.
 INSERT INTO classes (name, grade)
-SELECT DISTINCT ON (lower(class_name)) class_name, substring(class_name FROM '^(9|10|11|12)(?!\d)')::int
+SELECT DISTINCT ON (lower(class_name)) class_name, substring(class_name FROM '^([4-9]|10|11|12)(?!\d)')::int
   FROM users WHERE role = 'student' AND class_name <> ''
    AND NOT EXISTS (SELECT 1 FROM classes c WHERE lower(c.name) = lower(users.class_name))
  ORDER BY lower(class_name), class_name

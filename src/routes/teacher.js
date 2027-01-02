@@ -6,7 +6,8 @@ import { passwordProblem, savePassword, savePin } from '../security.js';
 import { logEvent } from '../sessions.js';
 import bcrypt from 'bcryptjs';
 import { inTransaction, query } from '../db.js';
-import { isStaff, requireAuth, requireTeacher, wrap } from '../auth.js';
+import { isStaff, requireAuth, requireConfirmed, requireTeacher, wrap } from '../auth.js';
+import { makeStartCodes } from '../firstLogin.js';
 import * as stats from '../stats.js';
 import { WATCH_DAYS, watchedDuels } from '../duels.js';
 import { visiblePapers } from '../scope.js';
@@ -327,7 +328,8 @@ router.post('/students', wrap(async (req, res) => {
     await setStudentSubjects(client, rows[0].id, choices.pairs);
     return rows[0].id;
   });
-  res.status(201).json({ student: await findStudent(req, id) });
+  const [start] = await makeStartCodes([id]);
+  res.status(201).json({ student: await findStudent(req, id), start_code: start?.code });
 }));
 
 // { name?, email?, student_id?, grade?, class_name?, subjects?: [subject_id, ...] }
@@ -387,14 +389,27 @@ router.patch('/students/:id', wrap(async (req, res) => {
   res.json({ student: await findStudent(req, student.id) });
 }));
 
-// Clears a forgotten PIN: the student is logged out and chooses a new one at the next login.
-router.delete('/students/:id/pin', wrap(async (req, res) => {
+// Start codes for the students of one class who have not chosen a PIN yet: { class_name } → { students: [{ name, student_id, code }], until }.
+// Shown once, to print and cut; asking again makes new ones.
+router.post('/start-codes', requireConfirmed, wrap(async (req, res) => {
+  const { sql, params } = scope(req);
+  const { rows } = await query(
+    `SELECT s.id, s.name, s.student_id FROM users s WHERE ${sql} AND lower(s.class_name) = lower($${params.length + 1})
+        AND s.id_login AND s.pin_hash IS NULL AND s.status = 'approved' ORDER BY s.name`, [...params, String(req.body.class_name ?? '')]);
+  const codes = new Map((await makeStartCodes(rows.map((r) => r.id))).map((c) => [c.id, c]));
+  for (const r of rows) await logEvent(r.id, 'start_code', req, req.userId);
+  res.status(201).json({ students: rows.map((r) => ({ name: r.name, student_id: r.student_id, code: codes.get(r.id)?.code })), until: codes.values().next().value?.until ?? null });
+}));
+
+// Clears a forgotten PIN: the student is logged out and chooses a new one at the next login, with the start code in the answer.
+router.delete('/students/:id/pin', requireConfirmed, wrap(async (req, res) => {
   const student = await findStudent(req, Number(req.params.id));
   if (!student) return res.status(404).json({ error: 'Student not found.' });
   if (!student.id_login) return res.status(400).json({ error: 'This student logs in with a password, not a PIN.' });
   await savePin(student.id, null);
   await logEvent(student.id, 'pin_reset', req, req.userId);
-  res.json({ ok: true });
+  const [start] = await makeStartCodes([student.id]);
+  res.json({ ok: true, start_code: start?.code, until: start?.until });
 }));
 
 // Set a new password for a student who forgot theirs: { password }

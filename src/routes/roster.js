@@ -5,7 +5,7 @@ import { inTransaction, query } from '../db.js';
 import { requireAuth, requireConfirmed, requireSuperAdmin, wrap } from '../auth.js';
 import { makeFirstCode } from '../firstLogin.js';
 import { clearLoginAttempts, passwordMatches, paused } from '../security.js';
-import { STUDENT_ID_RE, USERNAME_RE, fitsGrade, levelForGrade, setStudentSubjects } from '../users.js';
+import { STUDENT_ID_RE, USERNAME_RE, YOUNG_SUBJECTS, fitsGrade, levelForGrade, setStudentSubjects } from '../users.js';
 
 // Start the school again from a list: deletes every account, class, answer and message, then creates the
 // teachers, classes and students in the list. Questions, notes and flashcards stay. The list is sent by the
@@ -41,12 +41,12 @@ async function readRoster(raw) {
   }
   for (const c of classes) {
     const level = levelForGrade(c.grade);
-    if (!c.name || c.name.length > 40 || !level) return { error: `Class ${c.name || '?'} needs a name and a grade from 9 to 12.` };
+    if (!c.name || c.name.length > 40 || !level) return { error: `Class ${c.name || '?'} needs a name and a grade from 4 to 12.` };
     if (!c.teachers.length) return { error: `Class ${c.name} has no teachers.` };
     if (c.students.length > 100) return { error: `Class ${c.name} has more than 100 students.` };
     for (const { code, username } of c.teachers) {
       if (!teachers.some((t) => t.username === username && t.subjects.includes(code))) return { error: `Class ${c.name}: no teacher ${username} for ${code}.` };
-      if (!fitsGrade({ level: code.startsWith('0') ? 'igcse' : 'alevel', all_grades: open.has(code) }, c.grade)) return { error: `Class ${c.name}: ${code} is not a Grade ${c.grade} subject.` };
+      if (!fitsGrade({ level: Object.keys(YOUNG_SUBJECTS).find((l) => YOUNG_SUBJECTS[l].code === code) || (code.startsWith('0') ? 'igcse' : 'alevel'), all_grades: open.has(code) }, c.grade)) return { error: `Class ${c.name}: ${code} is not a Grade ${c.grade} subject.` };
     }
     for (const s of c.students) {
       if (!s.name || !STUDENT_ID_RE.test(s.student_id)) return { error: `Class ${c.name}: ${s.name || s.student_id || 'a student'} needs a name and an ID.` };
@@ -213,6 +213,85 @@ router.post('/teacher', wrap(async (req, res) => {
   const first = password && await makeFirstCode(teacher.id);
   // first_code is the easy way in (src/firstLogin.js); password works too. Both are shown this once; password is null for a teacher who already had an account.
   res.status(201).json({ teacher: { name: teacher.name, username: teacher.username, password, first_code: first?.code, first_until: first?.until }, subject: subject.name, classes: found.map((c) => c.name), students });
+}));
+
+// Add the younger classes (grades 4 to 8), each with its students and its Computer Science teacher. Only adds: a class or
+// student that exists already stops the whole list, so nothing is changed or doubled.
+// { teachers: [{ key, teacher_id } or { key, name, username }], classes: [{ name, grade, teacher: key, students: [{ name, id }] }] }
+router.post('/classes', requireConfirmed, wrap(async (req, res) => {
+  const bad = (error, status = 400) => res.status(status).json({ error });
+  const classes = list(req.body.classes).map((c) => ({
+    name: text(c?.name), grade: Number(c?.grade), level: levelForGrade(Number(c?.grade)), teacher: text(c?.teacher),
+    students: list(c?.students).map((s) => ({ name: text(s?.name), id: text(s?.id ?? s?.student_id).toUpperCase() })),
+  }));
+  if (!classes.length || classes.length > 60) return bad('The list has no classes, or too many.');
+  const teachers = new Map();
+  for (const t of list(req.body.teachers)) teachers.set(text(t?.key), { teacher_id: Number(t?.teacher_id) || null, name: text(t?.name), username: text(t?.username).toLowerCase() });
+  for (const c of classes) {
+    if (!c.name || c.name.length > 40 || !YOUNG_SUBJECTS[c.level]) return bad(`Class ${c.name || '?'} needs a name and a grade from 4 to 8.`);
+    if (!teachers.has(c.teacher)) return bad(`Choose a teacher for class ${c.name}.`);
+    if (!c.students.length || c.students.length > 100) return bad(`Class ${c.name} needs 1 to 100 students.`);
+    const wrong = c.students.find((s) => !s.name || s.name.length > 100 || !STUDENT_ID_RE.test(s.id));
+    if (wrong) return bad(`Class ${c.name}: ${wrong.name || wrong.id || 'a student'} needs a name and a DIS number.`);
+  }
+  const twice = (values) => values.find((v, i) => values.indexOf(v) !== i);
+  const ids = classes.flatMap((c) => c.students.map((s) => s.id.toLowerCase()));
+  const same = twice(classes.map((c) => c.name.toLowerCase())) || twice(ids);
+  if (same) return bad(`${same.toUpperCase()} is in the list twice.`);
+  for (const t of teachers.values()) {
+    if (t.teacher_id) {
+      if (!(await query("SELECT 1 FROM users WHERE id = $1 AND role IN ('teacher', 'admin', 'super_admin') AND status = 'approved'", [t.teacher_id])).rowCount) return bad('That teacher does not exist.');
+    } else {
+      if (!t.name || !USERNAME_RE.test(t.username)) return bad(`${t.name || 'A new teacher'} needs a name and a login name of 3–30 letters, numbers or dots.`);
+      if ((await query('SELECT 1 FROM users WHERE lower(username) = $1 OR lower(student_id) = $1', [t.username])).rowCount || ids.includes(t.username)) return bad(`The login name ${t.username} is already taken.`, 409);
+    }
+  }
+  if (twice([...teachers.values()].filter((t) => !t.teacher_id).map((t) => t.username))) return bad('Two new teachers have the same login name.');
+
+  const noPassword = await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 10); // nobody knows it: students use a PIN, teachers their first-login link
+  const problem = await inTransaction(async (client) => {
+    await client.query('LOCK TABLE users, classes IN SHARE ROW EXCLUSIVE MODE');
+    const there = (await client.query('SELECT DISTINCT name FROM classes WHERE lower(name) = ANY($1) ORDER BY name', [classes.map((c) => c.name.toLowerCase())])).rows.map((r) => r.name);
+    if (there.length) return `These classes are here already: ${there.join(', ')}. Nothing was added.`;
+    const known = (await client.query('SELECT student_id FROM users WHERE lower(student_id) = ANY($1) OR lower(username) = ANY($1) ORDER BY 1', [ids])).rows.map((r) => r.student_id);
+    if (known.length) return `${known.length} of these students have an account already, for example ${known[0]}. Nothing was added.`;
+    const subjectId = {};
+    for (const c of classes) {
+      if (subjectId[c.level]) continue;
+      const s = YOUNG_SUBJECTS[c.level];
+      subjectId[c.level] = (await client.query('INSERT INTO subjects (code, name) VALUES ($1, $2) ON CONFLICT (code) DO UPDATE SET code = EXCLUDED.code RETURNING id', [s.code, s.name])).rows[0].id;
+    }
+    for (const t of teachers.values()) {
+      if (t.teacher_id) continue;
+      t.isNew = true;
+      t.teacher_id = (await client.query(
+        `INSERT INTO users (name, username, password_hash, role, status, approved_at, created_by)
+         VALUES ($1, $2, $3, 'teacher', 'approved', now(), $4) RETURNING id`, [t.name, t.username, noPassword, req.userId])).rows[0].id;
+    }
+    for (const c of classes) {
+      const pair = { subject_id: subjectId[c.level], teacher_id: teachers.get(c.teacher).teacher_id };
+      await client.query('INSERT INTO teacher_subjects (teacher_id, subject_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [pair.teacher_id, pair.subject_id]);
+      const { rows: [row] } = await client.query(
+        'INSERT INTO classes (name, grade, teacher_id, subject_id, capacity) VALUES ($1, $2, $3, $4, NULL) RETURNING id', // no limit of places: nobody signs up into these classes
+        [c.name, c.grade, pair.teacher_id, pair.subject_id]);
+      for (const s of c.students) {
+        const { rows } = await client.query(
+          `INSERT INTO users (name, username, password_hash, role, status, approved_at, grade, class_name, created_by, student_id, id_login)
+           VALUES ($1, lower($2), $3, 'student', 'approved', now(), $4, $5, $6, $2, true) RETURNING id`,
+          [s.name, s.id, noPassword, c.grade, c.name, req.userId]);
+        await setStudentSubjects(client, rows[0].id, [{ ...pair, class_id: row.id }]);
+      }
+    }
+    return null;
+  });
+  if (problem) return bad(problem, 409);
+  const fresh = [];
+  for (const t of teachers.values()) {
+    if (!t.isNew) continue;
+    const first = await makeFirstCode(t.teacher_id);
+    fresh.push({ name: t.name, username: t.username, code: first.code, until: first.until });
+  }
+  res.status(201).json({ classes: classes.length, students: ids.length, teachers: fresh });
 }));
 
 export default router;

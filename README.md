@@ -242,7 +242,7 @@ All routes except `/api/catalog`, `/api/auth/register`, `/api/auth/login`, `/api
 | POST | `/api/auth/login` | Log in with login name (or email) and password `{ username, password, shared?, code? }`, returns a token, or `{ next: 'code' }` for two-step login |
 | POST | `/api/auth/logout` | Ends this login on the server |
 | POST | `/api/auth/confirm` | Password again before a harmful action `{ password }` (after a 403 with `code: 'confirm'`) |
-| POST | `/api/auth/student` | Student login `{ name, student_id, pin? or new_pin? }`; answers `{ next: 'pin' }` or `{ next: 'new_pin' }` when it needs one |
+| POST | `/api/auth/student` | Student login `{ name, student_id, pin? or new_pin? with start_code }`; answers `{ next: 'pin' }` or `{ next: 'new_pin' }` when it needs one |
 | GET | `/api/auth/me` | Current user, with subject, teacher and settings |
 | PATCH | `/api/account/profile` | Change name, login name, email, class, subject or teacher (a new teacher means re-approval) |
 | PATCH | `/api/account/settings` | Appearance and study settings |
@@ -281,12 +281,14 @@ All routes except `/api/catalog`, `/api/auth/register`, `/api/auth/login`, `/api
 | DELETE | `/api/account/sessions`, `/:id` | Log out all other devices, or one |
 | POST | `/api/account/two-step`, `/on`, `/off` | Staff: set up two-step login |
 | POST | `/api/account/pin` | Student: change own PIN `{ current, next }` |
-| DELETE | `/api/teacher/students/:id/pin` | Teacher: reset a forgotten PIN |
+| DELETE | `/api/teacher/students/:id/pin` | Teacher: reset a forgotten PIN; answers the student's start code, shown once |
+| POST | `/api/teacher/start-codes` | Teacher: new start codes `{ class_name }` for students without a PIN. They work once, for 30 days |
 | GET, POST | `/api/admin/first-logins`, `/api/admin/users/:id/first-code` | Admin: teachers and their first login; make a code that works once, for 14 days |
 | POST | `/api/auth/first` | Teacher's first login: `{ code }` tells who it is for, `{ code, password }` saves the password and logs in |
 | GET, POST | `/api/teacher/assignments/:id/students/:studentId/left`, `/allow`, `/disqualify`, `/reopen` | The student's teacher of the subject: what happened when they left timed work, and the decision |
 | GET, POST | `/api/admin/roster` | Super admin: replace every account with the school list |
 | POST | `/api/admin/roster/teacher` | Super admin: give whole classes a teacher for one more subject |
+| POST | `/api/admin/roster/classes` | Super admin: add classes of grades 4 to 8 with their students, Computer Science only. Adds all or nothing |
 | GET, PATCH | `/api/admin/requests` | Super admin: website requests from the Telegram bot; approve, reject, mark as done |
 | POST, DELETE | `/api/admin/requests/key` | Super admin: make the reading key (shown once, only its hash is stored) or delete it |
 | GET | `/api/approved-requests` | With the reading key as Bearer token: the approved requests still to build, without their senders. Their pictures: `/api/approved-requests/pictures/:id` |

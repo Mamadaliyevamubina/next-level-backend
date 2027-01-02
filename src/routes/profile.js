@@ -91,7 +91,7 @@ router.get('/gain/:attempt', requireStudent, wrap(async (req, res) => {
 router.get('/:id', wrap(async (req, res) => {
   const id = req.params.id === 'me' ? req.userId : idOf(req.params.id);
   const { rows: [user] } = await query(
-    "SELECT id, name, class_name, grade, created_at, settings->>'dailyGoal' AS goal FROM users WHERE id = $1 AND role = 'student' AND status = 'approved'", [id]);
+    "SELECT id, name, class_name, grade, created_at, settings->>'dailyGoal' AS goal FROM users WHERE id = $1 AND role = 'student' AND status = 'approved' AND ($2 OR coalesce(grade, 9) >= 9)", [id, req.role !== 'student']);
   if (!user) return res.status(404).json({ error: 'Student not found.' });
   const { questions, ...data } = await learning(id);
   const own = id === req.userId;

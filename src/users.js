@@ -1,13 +1,18 @@
 import { query } from './db.js';
 import { passwordProblem } from './security.js';
 
-// Grade 9 takes Cambridge IGCSE, grades 10–12 take AS & A Level.
-export const GRADES = [9, 10, 11, 12];
-export const LEVEL_NAMES = { igcse: 'IGCSE', alevel: 'A Level' };
-export const levelForGrade = (grade) => (grade === 9 ? 'igcse' : [10, 11, 12].includes(grade) ? 'alevel' : null);
+// Grades 4–6 are Cambridge Primary, 7–8 Lower Secondary, 9 takes Cambridge IGCSE, grades 10–12 take AS & A Level.
+// SIGN_UP: the grades that may make an account themselves. Younger students are added by the school.
+export const SIGN_UP = [9, 10, 11, 12];
+export const LEVEL_NAMES = { primary: 'Primary', lower: 'Lower Secondary', igcse: 'IGCSE', alevel: 'A Level' };
+export const levelForGrade = (grade) => ([4, 5, 6].includes(grade) ? 'primary' : [7, 8].includes(grade) ? 'lower'
+  : grade === 9 ? 'igcse' : [10, 11, 12].includes(grade) ? 'alevel' : null);
+// Younger students have no chat, competition, duels or "who is online": see requireApproved in src/auth.js.
+export const isYoung = (grade) => Boolean(grade) && grade < 9;
+export const YOUNG_SUBJECTS = { primary: { code: '0059', name: 'Computer Science, grades 4–6 (0059)' }, lower: { code: '0860', name: 'Computer Science, grades 7–8 (0860)' } };
 
 // Grade 9 may also take an A Level subject that is open to all grades, such as Business.
-export const fitsGrade = (subject, grade) => subject.all_grades || subject.level === levelForGrade(Number(grade));
+export const fitsGrade = (subject, grade) => (subject.all_grades && Number(grade) >= 9) || subject.level === levelForGrade(Number(grade));
 
 // A student's subjects as one row: a JSON list plus comma-separated subject and teacher names.
 // Used as a LATERAL subquery; alias is the users table alias of the student.
@@ -102,7 +107,7 @@ export async function loadProfile(id) {
 export async function checkStudentChoices(gradeValue, list) {
   const grade = Number(gradeValue);
   const level = levelForGrade(grade);
-  if (!level) return { error: 'Choose your grade (9, 10, 11 or 12).' };
+  if (!level) return { error: 'Choose the grade, from 4 to 12.' };
   const items = Array.isArray(list) ? list : [];
   // teacher_id is null for a subject that has no teacher yet: an admin approves the student and assigns one later.
   // class_id: a number joins that class, null leaves the class, undefined keeps the one they are in.

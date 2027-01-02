@@ -1,4 +1,5 @@
 import { CONFIRM_MINUTES, findSession } from './sessions.js';
+import { isYoung } from './users.js';
 
 // Lets Express 4 pass errors from async route handlers to the error handler.
 export const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
@@ -29,6 +30,7 @@ export const requireAuth = wrap(async (req, res, next) => {
   req.userId = s.id;
   req.role = s.role;
   req.status = s.status;
+  req.young = s.role === 'student' && isYoung(s.grade);
   req.sessionId = s.session_id;
   req.shared = s.shared;
   req.confirmed = s.confirmed;
@@ -42,10 +44,14 @@ export function requireConfirmed(req, res, next) {
   next();
 }
 
+const OLDER_ONLY = /^\/api\/(chat|arena|leaderboard|profiles)$/i;
+
 export function requireApproved(req, res, next) {
   if (req.status !== 'approved') {
     return res.status(403).json({ error: 'Your account is waiting for your teacher to approve it.', code: 'pending' });
   }
+  // Grades 4 to 8 do not meet other students here: nobody can write to them, challenge them or see when they are online.
+  if (req.young && OLDER_ONLY.test(req.baseUrl)) return res.status(403).json({ error: 'This page opens in grade 9.', code: 'young' });
   next();
 }
 

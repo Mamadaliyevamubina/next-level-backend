@@ -4,10 +4,10 @@ import { inTransaction, pool, query } from '../db.js';
 import { requireAuth, wrap } from '../auth.js';
 import { googleClientId, verifyGoogleToken } from '../google.js';
 import { PIN_PAUSE, clearLoginAttempts, limitPerAddress, ownPasswordOk, passwordMatches, passwordProblem, paused, pinProblem, savePassword, savePin } from '../security.js';
-import { endSession, logEvent, sessionInfo, startSession } from '../sessions.js';
+import { endSession, findSession, logEvent, sessionInfo, startSession } from '../sessions.js';
 import { checkCode } from '../twoStep.js';
-import { findByFirstCode, useFirstCode } from '../firstLogin.js';
-import { EMAIL_RE, GRADES, PLACES_TAKEN_SQL, USERNAME_RE, checkClass, checkStudentChoices, choicesFromBody, loadProfile, nameKey, setStudentSubjects, levelForGrade } from '../users.js';
+import { findByFirstCode, startCodeOk, useFirstCode } from '../firstLogin.js';
+import { EMAIL_RE, SIGN_UP, PLACES_TAKEN_SQL, USERNAME_RE, YOUNG_SUBJECTS, checkClass, isYoung, checkStudentChoices, choicesFromBody, loadProfile, nameKey, setStudentSubjects, levelForGrade } from '../users.js';
 
 const router = Router();
 
@@ -75,6 +75,9 @@ router.post('/setup', wrap(async (req, res) => {
 
 // Grades, subjects (with their level: igcse or alevel) and teachers for the sign-up form.
 router.get('/options', wrap(async (req, res) => {
+  // Anybody can open the sign-up page, so the younger classes are only told to staff.
+  const session = await findSession((req.get('authorization') || '').replace(/^Bearer /, ''));
+  const staff = Boolean(session?.role && session.role !== 'student');
   const subjects = await query('SELECT id, code, name, level, all_grades FROM subjects ORDER BY name');
   const teachers = await query(
     `SELECT t.id, t.name, array_agg(ts.subject_id ORDER BY ts.subject_id) AS subject_ids
@@ -88,8 +91,8 @@ router.get('/options', wrap(async (req, res) => {
        FROM classes c LEFT JOIN users t ON t.id = c.teacher_id ORDER BY c.grade NULLS LAST, c.name`,
   );
   res.json({
-    grades: GRADES, levels: Object.fromEntries(GRADES.map((g) => [g, levelForGrade(g)])),
-    subjects: subjects.rows, teachers: teachers.rows, classes: classes.rows,
+    grades: SIGN_UP, levels: Object.fromEntries(SIGN_UP.map((g) => [g, levelForGrade(g)])),
+    subjects: subjects.rows.filter((s) => staff || !(s.level in YOUNG_SUBJECTS)), teachers: teachers.rows, classes: classes.rows.filter((c) => staff || !isYoung(c.grade)),
   });
 }));
 
@@ -109,6 +112,7 @@ router.post('/register', registerLimit, wrap(async (req, res) => {
   if (email && !EMAIL_RE.test(email)) return res.status(400).json({ error: 'Enter a valid email address, or leave it empty.' });
   const weak = passwordProblem(password, { name, username });
   if (weak) return res.status(400).json({ error: weak, field: 'password' });
+  if (isYoung(Number(req.body.grade))) return res.status(400).json({ error: 'Students of grades 4 to 8 are added by their teacher. Log in with your name and DIS number.' });
   const choices = await checkStudentChoices(req.body.grade, choicesFromBody(req.body));
   if (choices.error) return res.status(400).json({ error: choices.error });
   // A student who joined a teacher's class is in that class; otherwise they name their school class.
@@ -189,6 +193,13 @@ router.post('/student', loginLimit, wrap(async (req, res) => {
   if (!user.pin_hash) {
     if (req.body.new_pin === undefined) return res.json({ next: 'new_pin' });
     const pin = String(req.body.new_pin);
+    const codeTries = `start:${user.id}`;
+    if (await paused(res, codeTries, { help: ', or ask your teacher for a new code' })) return;
+    if (!(await startCodeOk(user.id, req.body.start_code))) {
+      await logEvent(user.id, 'wrong', req);
+      return res.status(401).json({ error: 'That start code does not work. Ask your teacher for the code on your slip of paper.', field: 'code' });
+    }
+    await clearLoginAttempts(codeTries);
     const weak = pinProblem(pin, user.student_id);
     if (weak) return res.status(400).json({ error: weak, field: 'pin' });
     if (user.status === 'rejected') return finishLogin(user, 'student', req, res);
