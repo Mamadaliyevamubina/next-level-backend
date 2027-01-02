@@ -100,6 +100,10 @@ export async function cleanUp() {
   await query("DELETE FROM security_events WHERE at < now() - interval '90 days'");
   await query("DELETE FROM login_attempts WHERE last_at < now() - interval '2 days' AND (locked_until IS NULL OR locked_until < now())");
   await query("DELETE FROM drawing_pictures WHERE created_at < now() - interval '30 days'");
+  // Pictures sent to the Telegram bot: gone when they never got words, and a month after the request was answered for good.
+  await query("DELETE FROM change_request_pictures WHERE request_id IS NULL AND created_at < now() - interval '1 day'");
+  await query(`DELETE FROM change_request_pictures p USING change_requests r
+    WHERE r.id = p.request_id AND r.status IN ('done', 'rejected', 'cancelled') AND r.decided_at < now() - interval '30 days'`);
   // Files a teacher sent but never approved.
   await query("DELETE FROM uploads WHERE approved_at IS NULL AND created_at < now() - interval '30 days'");
 }

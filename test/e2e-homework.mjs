@@ -33,6 +33,40 @@ const base = `/teacher/assignments/${a.id}/students/${pupil.id}`;
 const put = (q, body, token = teacher.token) => call('PUT', `${base}/check/${q.id}`, body, token);
 let r;
 
+console.log('--- homework first');
+{
+  const keen = await make('student', 'Keen'); const rival = await make('student', 'Rival');
+  const { rows: [sub] } = await db.query('SELECT p.subject_id AS id, q.paper FROM questions q JOIN papers p ON p.number = q.paper WHERE q.id = $1', [qs[0].id]);
+  for (const u of [keen, rival]) await db.query('INSERT INTO student_subjects (student_id, subject_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [u.id, sub.id]);
+  const { rows: [free] } = await db.query('SELECT id FROM questions WHERE paper = $1 AND NOT (id = ANY($2)) ORDER BY id DESC LIMIT 1', [sub.paper, qs.map((q) => q.id)]);
+  const { rows: [hw] } = await db.query("INSERT INTO assignments (teacher_id, title) VALUES ($1, 'First') RETURNING id", [teacher.id]);
+  await db.query('INSERT INTO assignment_questions VALUES ($1, $2, 0)', [hw.id, qs[0].id]);
+  const open = async (token = keen.token) => [await call('GET', `/papers/${sub.paper}/questions`, undefined, token), await call('GET', `/papers/${sub.paper}/next`, undefined, token), await call('GET', `/questions/${free.id}`, undefined, token)];
+  const all = (list, status) => list.every((x) => x.status === status && (status !== 409 || x.data.code === 'homework_first'));
+  let o = await open(); check('no homework: practice is open', all(o, 200), o);
+  await db.query('INSERT INTO assignment_students (assignment_id, student_id) VALUES ($1, $2)', [mock.id, keen.id]);
+  o = await open(); check('a mock exam does not close practice', all(o, 200), o);
+  await db.query('INSERT INTO assignment_students (assignment_id, student_id) VALUES ($1, $2)', [hw.id, keen.id]);
+  o = await open(); check('new homework: lists are closed, the question already open can be finished', o[0].status === 409 && o[1].status === 409 && o[2].status === 200, o);
+  await db.query("UPDATE assignment_students SET assigned_at = now() - interval '3 hours' WHERE assignment_id = $1", [hw.id]);
+  o = await open(); check('homework waiting: practice is closed', all(o, 409), o);
+  let x = await call('POST', `/questions/${free.id}/check`, { answer: 'x' }, keen.token); check('homework waiting: no practice answers', x.status === 409 && x.data.code === 'homework_first', x);
+  x = await call('POST', `/questions/${free.id}/attempts`, { answer: 'x', awarded: 1 }, keen.token); check('homework waiting: no self-marked answers', x.status === 409, x);
+  x = await call('POST', '/arena/duels', { opponent: rival.id, subject: sub.id }, keen.token); check('homework waiting: no new duels', x.status === 409 && x.data.code === 'homework_first', x);
+  o = await open(rival.token); check('other students are not closed', all(o, 200), o);
+  const { rows: [d] } = await db.query('INSERT INTO duels (subject_id, challenger_id, opponent_id, questions) VALUES ($1, $2, $3, $4) RETURNING id', [sub.id, rival.id, keen.id, [free.id]]);
+  x = await call('POST', `/arena/duels/${d.id}/start`, undefined, keen.token); check('homework waiting: a duel cannot be started', x.status === 409 && x.data.code === 'homework_first', x);
+  await db.query('UPDATE duels SET opponent_started = now() WHERE id = $1', [d.id]);
+  x = await call('GET', `/questions/${free.id}`, undefined, keen.token); check('a duel that is running can be finished', x.status === 200, x);
+  await db.query("UPDATE duels SET opponent_started = now() - interval '1 hour' WHERE id = $1", [d.id]);
+  x = await call('GET', `/questions/${free.id}`, undefined, keen.token); check('an old duel opens nothing', x.status === 409, x);
+  const still = [await call('GET', '/notes', undefined, keen.token), await call('GET', '/cards', undefined, keen.token), await call('GET', `/assignments/${hw.id}`, undefined, keen.token), await call('GET', '/papers', undefined, keen.token)];
+  check('notes, flashcards and the homework stay open', all(still, 200), still);
+  x = await call('POST', `/assignments/${hw.id}/submit`, undefined, keen.token); o = await open(); check('handed in: practice is open again', x.status === 200 && all(o, 200), [x, ...o]);
+  await db.query('UPDATE assignment_students SET submitted_at = NULL WHERE assignment_id = $1', [hw.id]); o = await open(); check('given back: closed again', all(o, 409), o);
+  await db.query('DELETE FROM duels WHERE id = $1', [d.id]); await db.query('DELETE FROM assignments WHERE id = $1', [hw.id]); await db.query('DELETE FROM users WHERE id = ANY($1)', [[keen.id, rival.id]]);
+}
+
 console.log('--- who may check');
 for (const [who, u] of [['another teacher', other], ['the student', pupil], ['a different student', outsider]]) {
   r = await call('GET', `${base}/check`, undefined, u.token); check(`${who} cannot open it`, [403, 404].includes(r.status), r);

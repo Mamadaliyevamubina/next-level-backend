@@ -15,16 +15,21 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /* The pretend Telegram */
 const TOKEN = `123456789:${'A'.repeat(35)}`;
+const JPEG = Buffer.concat([Buffer.from('ffd8ffe0', 'hex'), Buffer.alloc(400, 9)]); const PNG = Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), Buffer.alloc(400, 8)]);
+const FILES = { small: JPEG, good: JPEG, png: PNG, page: Buffer.from('<script>alert(1)</script>'), big: Buffer.concat([JPEG, Buffer.alloc(3_100_000)]) }; const asked = [];
 let messageId = 100; const profile = [];
 let updates = []; let sent = []; let nextId = 1; let waiting = [];
 const telegram = http.createServer((req, res) => {
   let raw = '';
   req.on('data', (d) => { raw += d; });
   req.on('end', () => {
+    const file = req.url.match(/^\/file\/bot([^/]+)\/photos\/(\w+)\.jpg$/);
+    if (file) { if (file[1] !== TOKEN || !FILES[file[2]]) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'Content-Type': 'application/octet-stream' }); return res.end(FILES[file[2]]); }
     const [, token, method] = req.url.match(/^\/bot([^/]+)\/(\w+)$/) || [];
     const reply = (code, body) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(body)); };
     if (token !== TOKEN) return reply(401, { ok: false, description: 'Unauthorized' });
     const body = raw ? JSON.parse(raw) : {};
+    if (method === 'getFile') { asked.push(body.file_id); return reply(200, { ok: true, result: { file_path: body.file_id === 'path' ? '../../etc/passwd' : `photos/${body.file_id}.jpg`, file_size: FILES[body.file_id]?.length } }); }
     if (method === 'getMe') return reply(200, { ok: true, result: { username: 'pretend_bot' } });
     if (method === 'getUpdates') {
       const answer = () => { const list = updates.filter((u) => u.update_id >= body.offset); if (!list.length) return false; reply(200, { ok: true, result: list }); return true; };
@@ -64,7 +69,7 @@ const call = async (method, path, body, token = boss) => {
 };
 const row = async (id) => (await db.query('SELECT * FROM change_requests WHERE id = $1', [id])).rows[0];
 const last = async () => (await db.query('SELECT * FROM change_requests ORDER BY id DESC LIMIT 1')).rows[0];
-await db.query('TRUNCATE change_requests, telegram_bot, telegram_blocked');
+await db.query('TRUNCATE change_requests, change_request_pictures, telegram_bot, telegram_blocked');
 
 let r = await call('GET', '', undefined, null); check('list: needs a login', r.status === 401, r);
 r = await call('GET', '', undefined, admin); check('list: super admin only', r.status === 403, r);
@@ -106,6 +111,38 @@ r = await call('PATCH', `/${q.id}`, { status: 'approved' }, admin); check('page:
 
 check('page: the card in Telegram follows', edits().some((m) => /on the website/.test(m.text)), sent);
 
+/* Pictures */
+const photo = (id, caption, extra = {}) => ({ photo: [{ file_id: 'small', width: 90, height: 90 }, { file_id: id, width: 1280, height: 900 }, { file_id: 'huge', width: 2560, height: 1800 }], caption, ...extra });
+const pics = async (id) => (await db.query('SELECT * FROM change_request_pictures WHERE request_id = $1 ORDER BY id', [id])).rows;
+const shown = () => sent.filter((m) => /^send(Photo|Document)$/.test(m.method) && m.chat_id === 1);
+await write(60, undefined, photo('good', 'This button does not work')); q = await last(); let p = await pics(q.id);
+check('picture: words and picture in one message', q.body === 'This button does not work' && p.length === 1 && p[0].image.equals(JPEG) && p[0].media === 'image/jpeg' && asked.at(-1) === 'good' && /with your picture/.test(to(60)), { q, sent });
+check('picture: the approver sees it, with a button to see it again', shown().length === 1 && shown()[0].photo === 'good' && sent.some((m) => m.chat_id === 1 && JSON.stringify(m.reply_markup || '').includes(`pics:${q.id}`)), sent);
+await press(1, `pics:${q.id}`); check('picture: the button shows it again', shown().length === 1, sent);
+await press(60, `pics:${q.id}`); check('picture: only for the approver', !sent.some((m) => m.method === 'sendPhoto'), sent);
+await write(60, undefined, photo('good')); check('picture: one more after the words is added', (await pics(q.id)).length === 2 && /Added to your request/.test(to(60)) && shown().length === 1, sent);
+await write(61, undefined, photo('good')); check('picture: first a picture, then the bot asks for words', /Now write in one message/.test(to(61)) && (await last()).id === q.id, sent);
+await write(61, 'Make this table bigger'); let q2 = await last(); check('picture: the words after it get the picture', q2.chat_id === '61' && (await pics(q2.id)).length === 1 && shown().length === 1, sent);
+await write(62, undefined, photo('good', 'Three screenshots of it', { media_group_id: 'g1' })); const three = await last(); await write(62, undefined, photo('good', undefined, { media_group_id: 'g1' })); const quietly = to(62); await write(62, undefined, photo('good', undefined, { media_group_id: 'g1' }));
+check('picture: several sent together make one request', (await last()).id === three.id && (await pics(three.id)).length === 3 && !quietly && !to(62), sent);
+for (let i = 0; i < 4; i++) await write(62, undefined, photo('good', undefined, { media_group_id: 'g1' })); check('picture: at most 5, said once', (await pics(three.id)).length === 5 && !to(62), sent);
+await write(63, undefined, { document: { file_id: 'png', mime_type: 'image/png', file_size: 408 }, caption: 'A picture sent as a file' }); q2 = await last(); p = await pics(q2.id); check('picture: sent as a file', p[0]?.media === 'image/png' && p[0].kind === 'document' && shown()[0]?.document === 'png', sent);
+await press(1, `ask:${q2.id}`); await write(1, 'Show me where', { reply_to_message: { text: `Your question about request ${q2.id}: write` } }); await write(63, undefined, photo('good')); check('picture: as the answer to a question', /Answer: \(a picture\)$/.test((await row(q2.id)).body) && (await pics(q2.id)).length === 2, await row(q2.id));
+const count = async () => Number((await db.query('SELECT count(*) FROM change_request_pictures')).rows[0].count); let had = await count();
+await write(64, undefined, photo('page')); check('picture: a file that is no picture is refused', /did not arrive/.test(to(64)) && await count() === had, sent);
+await write(64, undefined, photo('path')); check('picture: a strange path is refused', /did not arrive/.test(to(64)) && await count() === had, sent);
+await write(64, undefined, photo('big')); check('picture: too big', /too big/.test(to(64)) && await count() === had, sent);
+await write(64, undefined, photo('page', 'The words still count')); q2 = await last(); check('picture: when it fails, the words are still saved', q2.body === 'The words still count' && !(await pics(q2.id)).length, sent);
+await write(64, undefined, { document: { file_id: 'x', mime_type: 'application/pdf' } }); check('picture: other files are not read', /cannot be read/.test(to(64)) && await count() === had, sent);
+await write(1, undefined, photo('good', 'Move this to the left')); q2 = await last(); check('picture: the approver can send one too', q2.status === 'approved' && (await pics(q2.id)).length === 1, sent);
+const base = process.env.API || 'http://localhost:4000'; const get = (path, key) => fetch(base + path, { headers: key ? { Authorization: `Bearer ${key}` } : {} });
+r = await call('GET', ''); const listed = r.data.requests.find((x) => x.id === three.id); check('picture: listed on the page', listed?.pictures.length === 5, listed);
+let f = await get(`/api/admin/requests/pictures/${listed.pictures[0]}`, boss); check('picture: shown on the page', f.status === 200 && f.headers.get('content-type') === 'image/jpeg' && Buffer.from(await f.arrayBuffer()).equals(JPEG), f.status);
+check('picture: super admin only', (await get(`/api/admin/requests/pictures/${listed.pictures[0]}`, admin)).status === 403 && (await get(`/api/admin/requests/pictures/${listed.pictures[0]}`)).status === 401 && (await get('/api/admin/requests/pictures/abc', boss)).status === 404);
+const key = (await call('POST', '/key')).data?.key; const approved = key && await (await get('/api/approved-requests', key)).json(); const mine = approved?.requests.find((x) => x.id === q2.id);
+check('picture: the reading key sees those of approved requests only', mine?.pictures.length === 1 && (await get(`/api/approved-requests/pictures/${mine.pictures[0]}`, key)).status === 200 && (await get(`/api/approved-requests/pictures/${listed.pictures[0]}`, key)).status === 404 && (await get(`/api/approved-requests/pictures/${mine.pictures[0]}`, 'nlread_x')).status === 401, { key: Boolean(key), mine });
+await press(62, `cancel:${three.id}`); check('picture: taking a request back deletes its pictures', !(await pics(three.id)).length);
+
 /* A conversation about a request */
 await write(21, 'Make the quiz better'); q = await last(); const first = q.id;
 await press(22, `cancel:${first}`); check('take back: only your own request', (await row(first)).status === 'new');
@@ -135,9 +172,9 @@ await press(1, `done:${first}`); check('button: marks it finished and tells the 
 await write(23, 'Hello there!'); check('greeting: explains instead of saving', (await last()).chat_id !== '23' && /what you would like/.test(to(23)), sent);
 
 const before = (await last()).id;
-await write(20, 'hi'); await write(20, undefined, { photo: [{}] }); await write(20, 'x'.repeat(1001));
+await write(20, 'hi'); await write(20, undefined, { voice: {} }); await write(20, 'x'.repeat(1001));
 await deliver({ message: { chat: { id: -5, type: 'group' }, from: { id: 20 }, text: 'A message in a group' } });
-check('request: too short, pictures, too long and groups are not saved', (await last()).id === before);
+check('request: too short, voice, too long and groups are not saved', (await last()).id === before);
 for (let i = 0; i < 6; i++) await write(30, `Request number ${i}`);
 check('request: at most 5 a day from one person', Number((await db.query('SELECT count(*) FROM change_requests WHERE chat_id = 30')).rows[0].count) === 5 && /5 requests today/.test(to(30)), sent);
 await write(40, 'Something rude'); q = await last(); await press(1, `block:${q.id}`); await write(40, 'Something rude again');
@@ -146,7 +183,7 @@ await write(666, 'From someone who blocked the bot'); check('a person who blocke
 await write(1, 'My own idea for the site'); check('approver: own request is approved at once', (await last()).status === 'approved');
 const n = (await last()).id; const again = updates.at(-1);
 await db.query('UPDATE telegram_bot SET next_update = $1', [again.update_id]); await write(50, 'A new wish after a restart');
-check('the same message twice is saved once', Number((await db.query('SELECT count(*) FROM change_requests WHERE chat_id = 1')).rows[0].count) === 1 && (await last()).id > n);
+check('the same message twice is saved once', Number((await db.query('SELECT count(*) FROM change_requests WHERE chat_id = 1')).rows[0].count) === 2 && (await last()).id > n);
 
 r = await call('DELETE', '/bot'); r = await call('GET', ''); check('disconnect: bot gone, requests stay', r.data.bot === null && r.data.requests.length > 5, r);
 await db.query("DELETE FROM users WHERE username LIKE '%' || $1", [tag]);
