@@ -35,6 +35,7 @@ import noteUploadRoutes from './routes/noteUploads.js';
 import cardRoutes from './routes/cards.js';
 import profileRoutes from './routes/profile.js';
 import physicsGroupRoutes from './routes/physicsGroup.js';
+import quizRoutes, { teacherQuizzes } from './routes/quiz.js';
 
 // Only these browser origins may call the API. The live site is always allowed, and so is the Vite dev server
 // while developing;
@@ -89,7 +90,7 @@ app.use(['/api/questions', '/api/assignments'], express.json({ limit: '400kb' })
 app.use(express.json({ limit: '200kb' }));
 
 // Shows from outside which version is running. Change it with a release the website has to wait for.
-const VERSION = '2027-01-02 League of a class';
+const VERSION = '2027-01-02 Live quiz';
 app.get('/api/health', async (req, res) => {
   try {
     await pool.query('SELECT 1 FROM users LIMIT 1');
@@ -108,6 +109,8 @@ app.use('/api/teacher/assignments', teacherAssignmentRoutes);
 app.use('/api/teacher/uploads', uploadRoutes);
 app.use('/api/teacher/statistics', statisticsRoutes);
 app.use('/api/uploads', uploadPictures);
+app.use('/api/teacher/quizzes', teacherQuizzes);
+app.use('/api/quiz', quizRoutes);
 app.use('/api/teacher', teacherRoutes);
 app.use('/api/assignments', assignmentRoutes);
 app.use('/api/admin/roster', rosterRoutes);

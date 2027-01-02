@@ -51,7 +51,21 @@ const call = async (method, path, body, u) => {
   check('the top quarter goes up, the last quarter and the absent go down', z.slice(0, 3).every((x) => x === 'up') && z[3] === 'stay' && z[6] === 'stay' && z.slice(7).every((x) => x === 'down'), z);
   check('nobody leaves the first league downwards, or the last one upwards', !zones(list, 0).includes('down') && !zones(list, 5).includes('up'));
   check('too few points do not take you up', zones([{ points: UP_NEEDS - 1 }], 0)[0] === 'stay');
+  const tie = zones([50, 50, 40, 40, 40, 12, 12, 12].map((points) => ({ points })), 2);
+  check('equal points always go the same way, up and down', tie.slice(0, 5).every((x) => x === 'up') && tie.slice(5).every((x) => x === 'stay'), tie);
+  const order = (names) => zones(names.map(() => ({ points: 30 })), 1); check('five equal students: the alphabet decides nothing', new Set(order(['A', 'B', 'C', 'D', 'E'])).size === 1);
   check('a holiday takes nobody down', !zones(list, 2, true).includes('down'));
+
+  const mc = { answer_type: 'multiple-choice' };
+  const points = (tries, more) => { const s = run(tries, more); return s.leagues.flat().find((x) => x.id === 1).points; };
+  const mix = (right, wrong, more = mc) => Array.from({ length: right + wrong }, (_, i) => t(1, `w${i}`, i < right ? 1 : 0, 0, more));
+  check('guessing gives no league points: one right of four', points(mix(20, 60)) === 0, points(mix(20, 60)));
+  check('three wrong choices take one point, two take none', points(mix(10, 3)) === 9 && points(mix(10, 2)) === 10);
+  check('wrong written answers take nothing', points(mix(10, 9, { answer_type: 'text' })) === 10);
+  check('wrong choices never take the points of written answers', points([...mix(0, 30), t(1, 'text', 1, 0, { answer_type: 'text' })]) === 1);
+  check('the order of the answers changes nothing', points(mix(10, 9)) === points(mix(10, 9).reverse().map((x, i) => ({ ...x, ms: day0 + i * 60000 }))));
+  check('the limit of a day counts after that', points(mix(120, 30)) === DAY_CAP);
+  check('the points of a day are the sum of its parts', (() => { const s = run([...mix(7, 7), t(1, 'text', 1, 0, { answer_type: 'text' })], { duels: [{ id: 1, subject_id: 1, challenger_id: 1, opponent_id: 2, result: 'challenger', ms: day0, day: '2026-12-28' }] }); const d = s.players.get(1).days.get('2026-12-28'); return d.choice === 7 && d.wrong === 7 && d.written === 1 && d.duels === 1 && s.leagues.flat().find((x) => x.id === 1).points === 7 - 2 + 1 + 10; })());
 
   const many = (user, count, day) => Array.from({ length: count }, (_, i) => t(user, `m${user}-${day}-${i}`, 1, day));
   const weeks = run([...many(1, 40, 0), ...many(2, 5, 1), ...many(1, 120, 8)], { today: '2027-01-06' });
@@ -106,6 +120,19 @@ for (const q of qs.slice(24, 33)) { await age(mate); r = await answer(mate, q.id
 g = await call('GET', `/profiles/gain/${r.data.attempt.id}`, undefined, mate);
 check('passing somebody in the league is told', g.data.arena.place === 1 && g.data.arena.passed.includes('Anna'), g.data.arena);
 
+r = await call('GET', '/arena/league', undefined, teacher);
+const why = (id, u) => call('GET', `/arena/why/${id}`, undefined, u);
+{
+  const mine = await why('me', me); const row = (await call('GET', '/arena/league', undefined, me)).data.players.find((p) => p.me);
+  check('why I have my place: the days add up to my points', mine.status === 200 && mine.data.points === row.points && mine.data.place === row.place && mine.data.days.reduce((n, d) => n + d.points, 0) === row.points, mine);
+  check('and the last rating changes say why', mine.data.log.length > 0 && mine.data.log.every((x) => x.change !== undefined && (x.kind !== 'answer' || (x.subject && x.usual >= 0 && x.usual <= 100))), mine.data.log);
+  check('only for myself and for teachers', (await why(me.id, mate)).status === 403 && (await why(me.id, teacher)).data?.name === 'Anna' && (await why('me', null)).status === 401 && (await why(999999999, teacher)).status === 404);
+  check('the rules can be read by teachers too', (await call('GET', '/arena/rules', undefined, teacher)).data.day === DAY_CAP);
+  const solved = async () => (await call('GET', '/leaderboard?subject=all&period=week', undefined, me)).data.me.solved;
+  const n = await solved(); const { rows: [a] } = await db.query("SELECT id, marked_by, created_at FROM first_attempts WHERE user_id = $1 AND awarded = marks ORDER BY created_at DESC LIMIT 1", [me.id]);
+  await db.query("UPDATE attempts SET marked_by = 'self' WHERE id = $1", [a.id]); check('the solved table does not count marks students gave themselves', (await solved()) === n - 1);
+  await db.query('UPDATE attempts SET marked_by = $2 WHERE id = $1', [a.id, a.marked_by]);
+}
 r = await call('GET', '/arena/league', undefined, teacher);
 check('teachers see the league, without a place of their own', r.status === 200 && r.data.mine === null && r.data.players.length === 4 && r.data.players[0].name === 'Bek', r);
 check('teachers have no own rating', (await call('GET', '/arena/me', undefined, teacher)).status === 403 && !r.data.players.some((p) => p.id === teacher.id));

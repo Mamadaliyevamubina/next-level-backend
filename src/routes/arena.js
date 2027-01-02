@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { query } from '../db.js';
 import { requireApproved, requireAuth, requireStudent, wrap } from '../auth.js';
-import { DAY_CAP, LEAGUES, PAIR_COUNT, STAY_NEEDS, TITLES, UP_NEEDS, arena, card } from '../arena.js';
+import { DAY_CAP, DUEL_POINTS, GUESSES, LEAGUES, PAIR_COUNT, SETTLED, STAY_NEEDS, TITLES, UP_NEEDS, arena, card, why } from '../arena.js';
 import { DUEL_HOURS, DUEL_MINUTES, DUEL_QUESTIONS, pickQuestions, settleDuels } from '../duels.js';
 import { homeworkFirst } from '../homeworkFirst.js';
 import { todayHere } from '../learning.js';
@@ -12,7 +12,7 @@ const router = Router();
 router.use(requireAuth, requireApproved);
 
 const idOf = (v) => (/^\d{1,9}$/.test(v) ? Number(v) : 0);
-const RULES = { up: UP_NEEDS, stay: STAY_NEEDS, day: DAY_CAP, hours: DUEL_HOURS, minutes: DUEL_MINUTES, questions: DUEL_QUESTIONS, count: PAIR_COUNT, titles: TITLES };
+const RULES = { up: UP_NEEDS, stay: STAY_NEEDS, day: DAY_CAP, hours: DUEL_HOURS, minutes: DUEL_MINUTES, questions: DUEL_QUESTIONS, count: PAIR_COUNT, duel: DUEL_POINTS, guesses: GUESSES - 1, settled: SETTLED, titles: TITLES };
 
 // My place, for the top of every page: rating, league, who is just ahead, and what happened last week.
 router.get('/me', requireStudent, wrap(async (req, res) => {
@@ -35,6 +35,20 @@ router.get('/me', requireStudent, wrap(async (req, res) => {
     last: last && last.week === lastWeek ? { ...last, name: LEAGUES[last.league], now: LEAGUES[p.league] } : null,
     awards: p.awards.filter((a) => a.week === lastWeek),
   });
+}));
+
+// The rules in numbers, for everybody who reads them.
+router.get('/rules', (req, res) => res.json(RULES));
+
+// Where the points of this week came from, and what moved the rating. Each student for themselves, teachers for anybody.
+router.get('/why/:id', wrap(async (req, res) => {
+  const mine = req.params.id === 'me' || idOf(req.params.id) === req.userId;
+  if (!mine && req.role === 'student') return res.status(403).json({ error: 'Only the student and the teachers can see this.' });
+  const d = await why(mine ? req.userId : idOf(req.params.id));
+  if (!d) return res.status(404).json({ error: 'Student not found.' });
+  const { rows } = await query('SELECT q.id, q.label, q.subtopic, s.name AS subject FROM questions q JOIN papers p ON p.number = q.paper LEFT JOIN subjects s ON s.id = p.subject_id WHERE q.id = ANY($1)', [d.log.map((x) => x.question_id).filter(Boolean)]);
+  const about = new Map(rows.map((r) => [r.id, r]));
+  return res.json({ ...d, rules: RULES, log: d.log.map((x) => (x.question_id ? { ...x, topic: about.get(x.question_id)?.subtopic || about.get(x.question_id)?.label, subject: about.get(x.question_id)?.subject } : x)) });
 }));
 
 // A list in order, with places: equal values share one.

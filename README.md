@@ -308,7 +308,9 @@ All routes except `/api/catalog`, `/api/auth/register`, `/api/auth/login`, `/api
 | GET | `/api/cards` | Flashcard decks for my subjects with how many are due; `/api/cards/:subject?chapter=` returns the cards |
 | POST | `/api/cards/:id/review` | Record a review `{ known: true|false }`, moves the card between boxes |
 | * | `/api/physics-group` | The private study group of teachers who take AS Physics: plan, ticks, lists of questions, notes, cards, chat, members. Everybody who is not a member gets 404, admins too. A super admin starts it; its lead adds and removes members. The plan, notes and cards are the files in `seed/study/` |
-| * | `/api/arena` | The competition: `/me`, `/league` (everybody), `/league/class?class=` (one class, and class against class), `/boards/:board` (`?class=` for one class), `/awards`, `/names`, `/players/:id`, and `/duels`. Ratings, leagues and awards are worked out again from the saved answers (`src/arena.js`), only duels are stored. Two students can duel again and again, but only their first two duels of a day count |
+| * | `/api/arena` | The competition: `/me`, `/league` (everybody), `/league/class?class=` (one class, and class against class), `/boards/:board` (`?class=` for one class), `/awards`, `/names`, `/players/:id`, and `/duels`. Ratings, leagues and awards are worked out again from the saved answers (`src/arena.js`), only duels are stored. Two students can duel again and again, but only their first two duels of a day count. `/rules` has the numbers of the rules, and `/why/me` (teachers: `/why/:id`) shows where each point of the week came from and what moved the rating |
+| teacher | `/api/teacher/quizzes` | The live quiz: a teacher's quizzes, `/games` to open one with a class, `/games/:id` (the big screen), `/next` and `/end` |
+| student | `/api/quiz` | The live quiz: `/now` (is my class playing?), `/:id`, `/:id/join`, `/:id/answer`. A request with `?key=` waits until something changes (`src/quiz.js`) |
 | | Homework first | While a student has homework to hand in (not a mock exam), the lists of questions, practice questions and new duels answer 409 with `code: homework_first` (`src/homeworkFirst.js`). A question open when the homework arrived can be finished for two hours, and a started duel too |
 | GET | `/api/teacher/duels` | Teachers: the duels of the last 30 days with their own students: who asked whom, in what, and the result |
 | PUT | `/api/chat/:class/messages/:id/reaction` | React to a message in the class chat `{ emoji }`, one reaction for each person; `null` takes it back. The emojis are a fixed, friendly list (`src/routes/chat.js`) |
@@ -359,6 +361,7 @@ node test/e2e-notes.mjs   # shared notes, and corrected maximum marks
 node test/e2e-roster.mjs
 node test/e2e-homework.mjs
 node test/e2e-arena.mjs   # ratings, leagues, duels
+node test/e2e-quiz.mjs    # the live quiz: fair, no cheating, a full class
 node test/e2e-group.mjs   # the private study group
 node test/e2e-first.mjs
 node test/e2e-statistics.mjs # the server must have loaded its questions

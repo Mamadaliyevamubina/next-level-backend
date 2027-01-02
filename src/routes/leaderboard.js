@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { query } from '../db.js';
 import { requireApproved, requireAuth, requireTeacher, wrap } from '../auth.js';
 import { findStudent } from './teacher.js';
+import { ZONE } from '../learning.js';
 
 // The competition: students ranked by how many questions they have solved (full marks on at least one attempt)
 // or by their accuracy (share of the marks, ?by=accuracy), this week, this month or ever, in one subject or all of them,
@@ -10,8 +11,8 @@ const router = Router();
 router.use(requireAuth, requireApproved);
 
 const PERIODS = {
-  week: "date_trunc('week', now())",
-  month: "date_trunc('month', now())",
+  week: `date_trunc('week', now() AT TIME ZONE '${ZONE}') AT TIME ZONE '${ZONE}'`, // the same Monday as the league
+  month: `date_trunc('month', now() AT TIME ZONE '${ZONE}') AT TIME ZONE '${ZONE}'`,
   all: null,
 };
 
@@ -20,7 +21,9 @@ const MIN_ANSWERS = 10;
 
 // The answers that count: first tries, in $1 = a subject or null for all. Needs a = first_attempts, q and p.
 const counted = (period) => `NOT p.hidden AND ($1::int IS NULL OR p.subject_id = $1)
-          AND NOT (q.answer_type = 'drawing' AND a.marked_by = 'self') -- a mark students gave themselves is no fair score
+          AND a.marked_by <> 'self' -- a mark students gave themselves is no fair score
+          AND NOT (a.marked_by = 'auto' AND a.assignment_id IS NULL AND EXISTS ( -- and answers a few seconds after the one before are guesses
+            SELECT 1 FROM attempts b WHERE b.user_id = a.user_id AND b.id < a.id AND b.created_at <= a.created_at AND b.created_at > a.created_at - interval '5 seconds'))
           ${PERIODS[period] ? `AND a.created_at >= ${PERIODS[period]}` : ''}`;
 const periodOf = (req) => (Object.hasOwn(PERIODS, req.query.period) ? req.query.period : 'week');
 

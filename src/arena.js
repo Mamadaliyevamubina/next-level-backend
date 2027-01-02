@@ -23,6 +23,7 @@ export const STAY_NEEDS = 10; // points that keep a student in the league
 export const DAY_CAP = 100; // points of one day that count: coming back tomorrow beats staying up all night
 export const DUEL_POINTS = 10;
 export const PAIR_COUNT = 2; // so many duels of the same two count in a day; more are friendly, so friends cannot trade wins
+export const GUESSES = 4; // multiple choice has four answers: of four guesses one is right, so three wrong ones take one point back
 const SILENT = 0.1; // a week in which fewer students than this took part is a holiday: nobody goes down
 
 const DAY = 86400000;
@@ -43,16 +44,29 @@ export function expected(rating, mean, choice) {
 }
 const stepOf = (n) => (n < 20 ? 40 : n < 60 ? 28 : 18); // new ratings move faster
 
-// Who goes up and who goes down if the week ended now. list: the league in order, [{ points }].
-export function zones(list, league, silent = false) {
+// The points that take a student up, and those that keep them in the league, if the week ended now. list: the league in
+// order, [{ points }]. The lines are points and not places, so students with equal points always go the same way.
+export function lines(list) {
   const active = list.filter((p) => p.points > 0).length;
   const quarter = Math.max(3, Math.ceil(active / 4));
   const safe = active - Math.floor(active / 4); // the last quarter of those who took part goes down, and everybody under the minimum
-  return list.map((p, i) => {
-    if (league < LEAGUES.length - 1 && i < quarter && p.points >= UP_NEEDS) return 'up';
-    if (league > 0 && !silent && (p.points < STAY_NEEDS || i >= safe)) return 'down';
+  return { up: Math.max(UP_NEEDS, list[Math.min(quarter, list.length) - 1]?.points || 0), stay: Math.max(STAY_NEEDS, list[safe - 1]?.points || 0) };
+}
+export function zones(list, league, silent = false) {
+  const { up, stay } = lines(list);
+  return list.map(({ points }) => {
+    if (league < LEAGUES.length - 1 && points >= up) return 'up';
+    if (league > 0 && !silent && points < stay) return 'down';
     return 'stay';
   });
+}
+
+// What one day gave for the league. parts: marks of first tries (written, choice), wrong choices, mistakes put right, duels won.
+const NOTHING = { written: 0, choice: 0, wrong: 0, fixed: 0, duels: 0, fast: 0, self: 0 };
+export function dayPoints(parts) {
+  const back = Math.min(parts.choice, Math.floor(parts.wrong / (GUESSES - 1)));
+  const raw = parts.written + parts.choice - back + parts.fixed + parts.duels * DUEL_POINTS;
+  return { back, raw, points: Math.min(DAY_CAP, raw) };
 }
 
 const AWARDS = {
@@ -89,7 +103,7 @@ function awardsOf(stats, classOf, sizes) {
 export function replay({ students, tries, duels, today }) {
   const players = new Map(students.map((s) => [s.id, {
     ...s, ratings: new Map(), history: [], days: new Map(), changes: new Map(), lost: new Map(), weeks: new Map(),
-    league: 0, leagues: [], awards: [], duels: { won: 0, drawn: 0, lost: 0, run: 0, longest: 0 }, friendly: new Set(), met: new Map(), fixed: 0, points: 0,
+    league: 0, leagues: [], awards: [], gave: new Map(), log: [], duels: { won: 0, drawn: 0, lost: 0, run: 0, longest: 0 }, friendly: new Set(), met: new Map(), fixed: 0, points: 0,
   }]));
   const own = new Map();
   for (const t of tries) if (players.has(t.user_id)) { if (!own.has(t.user_id)) own.set(t.user_id, []); own.get(t.user_id).push(t); }
@@ -98,10 +112,11 @@ export function replay({ students, tries, duels, today }) {
     if (!p.weeks.has(w)) p.weeks.set(w, { id: p.id, points: 0, tried: 0, earned: 0, available: 0, rating: 0, fixed: 0, duels: 0 });
     return p.weeks.get(w);
   };
-  const score = (p, day, points) => {
-    const raw = p.days.get(day) || 0;
-    p.days.set(day, raw + points);
-    week(p, day).points += Math.min(DAY_CAP, raw + points) - Math.min(DAY_CAP, raw);
+  // `id`: the answer it came from, so that the page can say what that answer gave.
+  const score = (p, day, part, by, id) => {
+    if (!p.days.has(day)) p.days.set(day, { ...NOTHING });
+    p.days.get(day)[part] += by;
+    if (id) p.gave.set(id, { day, part, by });
   };
 
   const events = [];
@@ -113,10 +128,13 @@ export function replay({ students, tries, duels, today }) {
       counts[g.day] = (counts[g.day] || 0) + 1;
       p.points += g.points;
       if (g.fixed) { p.fixed += 1; week(p, g.day).fixed += 1; events.push({ ms: g.ms, kind: 'fixed', p, q: g, day: g.day }); }
-      score(p, g.day, g.points);
+      score(p, g.day, g.first ? (questions.get(g.question_id).answer_type === 'multiple-choice' ? 'choice' : 'written') : 'fixed', g.points, g.id);
     }
     Object.assign(p, streakOf(counts, today), { today: counts[today] || 0 });
     for (const q of questions.values()) {
+      if (q.marked_by === 'self') score(p, q.day, 'self', 1, q.id);
+      else if (q.awarded === 0 && q.answer_type === 'multiple-choice') score(p, q.day, 'wrong', 1, q.id);
+      else if (!q.honest && q.awarded > 0) score(p, q.day, 'fast', 1, q.id);
       if (q.hidden || q.marks <= 0 || q.marked_by === 'self') continue;
       if (q.honest) { const w = week(p, q.day); w.tried += 1; w.earned += q.first; w.available += q.marks; }
       // A right answer within a few seconds of the one before is a lucky guess: it changes nothing. A wrong one counts.
@@ -162,7 +180,7 @@ export function replay({ students, tries, duels, today }) {
         r.answers += 1;
         const change = move(p, key, by, day);
         if (change < 0) p.lost.set(`${key}|${q.question_id}`, -change);
-        if (key === 0) p.changes.set(q.id, change);
+        if (key === 0) { p.changes.set(q.id, change); p.log.push({ kind, day, question_id: q.question_id, awarded: q.awarded, marks: q.marks, usual: Math.round(mean * 100), change }); }
       }
       add(asked, q.question_id, result);
       add(papers, `${q.paper}|${choice}`, result);
@@ -171,7 +189,7 @@ export function replay({ students, tries, duels, today }) {
         const back = Math.ceil((p.lost.get(`${key}|${q.question_id}`) || 0) / 2);
         if (!back) continue;
         const change = move(p, key, back, day);
-        if (key === 0) p.changes.set(q.id, change);
+        if (key === 0) { p.changes.set(q.id, change); p.log.push({ kind, day, question_id: q.question_id, change }); }
         p.lost.delete(`${key}|${q.question_id}`);
       }
     } else {
@@ -186,16 +204,20 @@ export function replay({ students, tries, duels, today }) {
         [0, d.subject_id].forEach((key, k) => {
           const e = 1 / (1 + 10 ** ((before[k][1 - i] - before[k][i]) / 400));
           const change = move(x, key, Math.round(24 * ((draw ? 0.5 : won ? 1 : 0) - e)), day);
-          if (key === 0) x.changes.set(`duel-${d.id}`, change);
+          if (key === 0) { x.changes.set(`duel-${d.id}`, change); x.log.push({ kind, day, other: sides[1 - i][0].id, result: draw ? 'draw' : won ? 'won' : 'lost', change }); }
         });
         const t = x.duels;
-        if (draw) { t.drawn += 1; t.run = 0; } else if (won) { t.won += 1; t.run += 1; t.longest = Math.max(t.longest, t.run); week(x, day).duels += 1; score(x, day, DUEL_POINTS); } else { t.lost += 1; t.run = 0; }
+        if (draw) { t.drawn += 1; t.run = 0; } else if (won) { t.won += 1; t.run += 1; t.longest = Math.max(t.longest, t.run); week(x, day).duels += 1; score(x, day, 'duels', 1); } else { t.lost += 1; t.run = 0; }
       });
     }
   }
 
   // Week by week: who went up, who went down, and who won the awards.
   const all = [...players.values()];
+  for (const p of all) {
+    for (const [day, parts] of p.days) week(p, day).points += dayPoints(parts).points;
+    p.log = p.log.slice(-15).reverse();
+  }
   const sizes = new Map();
   for (const p of all) if (p.class_name) sizes.set(p.class_name, (sizes.get(p.class_name) || 0) + 1);
   const classOf = (id) => players.get(id).class_name;
@@ -273,22 +295,40 @@ export async function arena() {
   return building.done;
 }
 
-// The name, rating and title of a student, as shown in every list.
-export const card = (p) => ({ id: p.id, name: p.name, class_name: p.class_name, rating: p.rating, new: p.new, title: p.title, league: p.league });
-
-// What one answer changed: the rating, and who was passed in the league.
-export async function changeFrom(userId, attemptId, points) {
+// Why a student has this place: every day of this week in parts, the lines of the league, and the last rating changes.
+export async function why(userId) {
   const s = await arena();
   const p = s.players.get(userId);
   if (!p) return null;
   const list = s.leagues[p.league];
   const me = list.find((x) => x.id === userId);
-  const raw = p.days.get(s.today) || 0;
-  const counted = Math.min(DAY_CAP, raw) - Math.min(DAY_CAP, raw - points);
+  const ahead = [...list].reverse().find((x) => x.points > me.points);
+  const line = lines(list);
+  return {
+    name: p.name, league: LEAGUES[p.league], place: me.place, of: list.length, points: me.points, go: me.go, equal: list.filter((x) => x.points === me.points).length - 1,
+    up: p.league < LEAGUES.length - 1 ? line.up : null, stay: p.league > 0 ? line.stay : null, ahead: ahead ? { name: s.players.get(ahead.id).name, points: ahead.points } : null,
+    days: [...p.days].filter(([day]) => mondayOf(weekOf(day)) === s.week).sort().map(([day, parts]) => ({ day, ...parts, duels: parts.duels * DUEL_POINTS, ...dayPoints(parts) })),
+    rating: p.rating, new: p.new, log: p.log.map(({ other, ...x }) => (other ? { ...x, name: s.players.get(other).name } : x)),
+  };
+}
+
+// The name, rating and title of a student, as shown in every list.
+export const card = (p) => ({ id: p.id, name: p.name, class_name: p.class_name, rating: p.rating, new: p.new, title: p.title, league: p.league });
+
+// What one answer changed: the rating, and who was passed in the league.
+export async function changeFrom(userId, attemptId) {
+  const s = await arena();
+  const p = s.players.get(userId);
+  if (!p) return null;
+  const list = s.leagues[p.league];
+  const me = list.find((x) => x.id === userId);
+  const gave = p.gave.get(attemptId);
+  const parts = gave && p.days.get(gave.day);
+  const counted = gave ? dayPoints(parts).points - dayPoints({ ...parts, [gave.part]: parts[gave.part] - gave.by }).points : 0;
   const passed = counted > 0 ? list.filter((x) => x.id !== userId && x.points > 0 && x.points >= me.points - counted && x.points < me.points) : [];
   return {
     change: p.changes.get(attemptId) ?? null, rating: p.rating, new: p.new, needs: Math.max(0, SETTLED - p.answers),
-    league: LEAGUES[p.league], place: me.place, go: me.go, points: me.points, full_day: raw >= DAY_CAP,
+    league: LEAGUES[p.league], place: me.place, go: me.go, points: me.points, counted, why: gave?.part || null, full_day: dayPoints(p.days.get(s.today) || NOTHING).raw >= DAY_CAP,
     passed: passed.map((x) => s.players.get(x.id).name).slice(-3), day_needs: DAY_NEEDS,
   };
 }
