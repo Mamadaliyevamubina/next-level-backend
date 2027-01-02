@@ -1,5 +1,5 @@
 import { query } from './db.js';
-import { IS_THEIR_TEACHER } from './left.js';
+import { IS_THEIR_TEACHER } from './subjectTeacher.js';
 
 // Progress figures for one student, shared by the student dashboard and the teacher pages.
 

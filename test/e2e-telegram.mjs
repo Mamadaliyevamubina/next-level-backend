@@ -16,7 +16,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 /* The pretend Telegram */
 const TOKEN = `123456789:${'A'.repeat(35)}`;
 const JPEG = Buffer.concat([Buffer.from('ffd8ffe0', 'hex'), Buffer.alloc(400, 9)]); const PNG = Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), Buffer.alloc(400, 8)]);
-const FILES = { small: JPEG, good: JPEG, png: PNG, page: Buffer.from('<script>alert(1)</script>'), big: Buffer.concat([JPEG, Buffer.alloc(3_100_000)]) }; const asked = [];
+const FILES = { small: JPEG, good: JPEG, png: PNG, page: Buffer.from('<script>alert(1)</script>'), big: Buffer.concat([JPEG, Buffer.alloc(3_100_000)]), clip: Buffer.concat([Buffer.from('00000018', 'hex'), Buffer.from('ftypmp42'), Buffer.alloc(500, 7)]), fakeclip: Buffer.from('<script>alert(1)</script>') }; const asked = [];
 let messageId = 100; const profile = [];
 let updates = []; let sent = []; let nextId = 1; let waiting = [];
 const telegram = http.createServer((req, res) => {
@@ -29,7 +29,7 @@ const telegram = http.createServer((req, res) => {
     const reply = (code, body) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(body)); };
     if (token !== TOKEN) return reply(401, { ok: false, description: 'Unauthorized' });
     const body = raw ? JSON.parse(raw) : {};
-    if (method === 'getFile') { asked.push(body.file_id); return reply(200, { ok: true, result: { file_path: body.file_id === 'path' ? '../../etc/passwd' : `photos/${body.file_id}.jpg`, file_size: FILES[body.file_id]?.length } }); }
+    if (method === 'getFile') { asked.push(body.file_id); return reply(200, { ok: true, result: { file_path: body.file_id === 'path' ? '../../etc/passwd' : `photos/${body.file_id}.jpg`, file_size: body.file_id === 'longclip' ? 60_000_000 : FILES[body.file_id]?.length } }); }
     if (method === 'getMe') return reply(200, { ok: true, result: { username: 'pretend_bot' } });
     if (method === 'getUpdates') {
       const answer = () => { const list = updates.filter((u) => u.update_id >= body.offset); if (!list.length) return false; reply(200, { ok: true, result: list }); return true; };
@@ -69,7 +69,7 @@ const call = async (method, path, body, token = boss) => {
 };
 const row = async (id) => (await db.query('SELECT * FROM change_requests WHERE id = $1', [id])).rows[0];
 const last = async () => (await db.query('SELECT * FROM change_requests ORDER BY id DESC LIMIT 1')).rows[0];
-await db.query('TRUNCATE change_requests, change_request_pictures, telegram_bot, telegram_blocked');
+await db.query('TRUNCATE change_requests, change_request_pictures, telegram_bot, telegram_blocked, telegram_developers');
 
 let r = await call('GET', '', undefined, null); check('list: needs a login', r.status === 401, r);
 r = await call('GET', '', undefined, admin); check('list: super admin only', r.status === 403, r);
@@ -142,6 +142,32 @@ check('picture: super admin only', (await get(`/api/admin/requests/pictures/${li
 const key = (await call('POST', '/key')).data?.key; const approved = key && await (await get('/api/approved-requests', key)).json(); const mine = approved?.requests.find((x) => x.id === q2.id);
 check('picture: the reading key sees those of approved requests only', mine?.pictures.length === 1 && (await get(`/api/approved-requests/pictures/${mine.pictures[0]}`, key)).status === 200 && (await get(`/api/approved-requests/pictures/${listed.pictures[0]}`, key)).status === 404 && (await get(`/api/approved-requests/pictures/${mine.pictures[0]}`, 'nlread_x')).status === 401, { key: Boolean(key), mine });
 await press(62, `cancel:${three.id}`); check('picture: taking a request back deletes its pictures', !(await pics(three.id)).length);
+
+/* Videos, and other developers */
+const video = (id, caption, extra = {}) => ({ video: { file_id: id, mime_type: 'video/mp4', file_size: 516 }, caption, ...extra });
+r = await call('POST', '/developers', { name: 'Dev One' }); check('developer: a link', /start=dev-[\w-]{32}$/.test(r.data.url), r);
+check('developer: super admin only', (await call('POST', '/developers', { name: 'X' }, admin)).status === 403);
+const dev = r.data.url.split('start=')[1]; await write(900, `/start ${dev}`); check('developer: connected', /Connected/.test(to(900)), sent);
+await write(901, `/start ${dev}`); check('developer: the link works once', /already used/.test(to(901)), sent);
+await write(902, `/start ${dev.slice(4)}`); check('developer: it does not make an approver', (await db.query('SELECT owner_chat FROM telegram_bot')).rows[0].owner_chat === '1');
+await write(70, undefined, video('clip', 'The page jumps, see the video')); q = await last(); p = await pics(q.id);
+check('video: kept with the words', q.body === 'The page jumps, see the video' && p.length === 1 && p[0].media === 'video/mp4' && p[0].image === null && /with your video/.test(to(70)), { p, sent });
+const films = () => sent.filter((m) => m.method === 'sendVideo').map((m) => m.chat_id).sort().join();
+check('video: the approver and the developer see it', films() === '1,900' && /The page jumps/.test(to(900)) && sent.some((m) => m.chat_id === 1 && /Show the video/.test(JSON.stringify(m.reply_markup || ''))), sent);
+check('video: the developer has no buttons', !sent.some((m) => m.chat_id === 900 && m.reply_markup?.inline_keyboard), sent);
+await press(900, `approved:${q.id}`); check('developer: cannot approve', (await row(q.id)).status === 'new');
+r = await call('GET', ''); let seen = r.data.requests.find((x) => x.id === q.id); check('video: listed on the page, not as a picture', seen.videos.length === 1 && !seen.pictures.length && r.data.bot.developers[0].linked, seen);
+f = await get(`/api/admin/requests/pictures/${seen.videos[0]}`, boss); check('video: watched on the page', f.status === 200 && f.headers.get('content-type') === 'video/mp4' && Buffer.from(await f.arrayBuffer()).equals(FILES.clip), f.status);
+check('video: super admin only', (await get(`/api/admin/requests/pictures/${seen.videos[0]}`, admin)).status === 403);
+await write(71, undefined, video('longclip')); check('video: first a video, then the bot asks for words', /The video is here/.test(to(71)), sent);
+await write(71, 'This is a very long video'); q = await last(); seen = (await call('GET', '')).data.requests.find((x) => x.id === q.id); f = await get(`/api/admin/requests/pictures/${seen.videos[0]}`, boss);
+check('video: a long one is shown in Telegram, and the page says so', films() === '1,900' && f.status === 502 && /too big/.test((await f.json()).error), f.status);
+await write(72, undefined, video('fakeclip', 'This is not really a video')); q = await last(); f = await get(`/api/admin/requests/pictures/${(await pics(q.id))[0].id}`, boss); check('video: a file that is no video is not sent to the page', f.status === 502 && !/script/.test(await f.text()), f.status);
+await write(73, undefined, { animation: { file_id: 'clip', mime_type: 'video/mp4' }, document: { file_id: 'clip', mime_type: 'video/mp4' }, caption: 'A moving picture of it' }); check('video: a moving picture too', sent.filter((m) => m.method === 'sendAnimation').length === 2, sent);
+await write(74, undefined, { document: { file_id: 'x', mime_type: 'application/pdf' }, caption: 'Please add this file' }); q = await last(); check('other files: the words count, and the person is told', q.body === 'Please add this file' && /cannot be kept/.test(to(74)), sent);
+await write(900, 'I am a developer with an idea'); check('developer: their own request goes to the approver, not back to them', /I am a developer/.test(to(1)) && !/Website request/.test(to(900)), sent);
+const devId = (await call('GET', '')).data.bot.developers[0].id; await call('DELETE', `/developers/${devId}`); await write(75, 'Nobody else sees this one'); check('developer: removed', !to(900) && /Nobody else/.test(to(1)), sent);
+await db.query("UPDATE change_requests SET status = 'rejected' WHERE chat_id BETWEEN 70 AND 75 OR chat_id = 900"); // the list below shows only the oldest ten
 
 /* A conversation about a request */
 await write(21, 'Make the quiz better'); q = await last(); const first = q.id;

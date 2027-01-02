@@ -3,26 +3,29 @@ import { Router } from 'express';
 import { query } from '../db.js';
 import { requireAuth, requireConfirmed, requireSuperAdmin, wrap } from '../auth.js';
 import { limitPerAddress } from '../security.js';
-import { approverLink, botStatus, connectBot, decide, disconnectBot } from '../telegram.js';
+import { approverLink, botStatus, connectBot, decide, developerLink, disconnectBot, removeDeveloper, watchVideo } from '../telegram.js';
 
 // Website requests that people send to the Telegram bot (src/telegram.js). Super admins only.
 const router = Router();
 router.use(requireAuth, requireSuperAdmin);
 
-const PICTURES = "ARRAY(SELECT p.id FROM change_request_pictures p WHERE p.request_id = r.id ORDER BY p.id)";
-// One picture. "only" limits which requests it may belong to.
+const LIST = (not) => `ARRAY(SELECT p.id FROM change_request_pictures p WHERE p.request_id = r.id AND p.media ${not} LIKE 'video/%' ORDER BY p.id)`;
+const PICTURES = `${LIST('NOT')} AS pictures, ${LIST('')} AS videos`;
+// One picture or video. "only" limits which requests it may belong to.
 async function sendPicture(req, res, only = '') {
   const id = /^\d{1,9}$/.test(req.params.id) ? Number(req.params.id) : 0;
-  const { rows: [p] } = await query(`SELECT p.media, p.image FROM change_request_pictures p JOIN change_requests r ON r.id = p.request_id WHERE p.id = $1 ${only}`, [id]);
+  const { rows: [p] } = await query(`SELECT p.media, p.image, p.file_id FROM change_request_pictures p JOIN change_requests r ON r.id = p.request_id WHERE p.id = $1 ${only}`, [id]);
   if (!p) return res.status(404).json({ error: 'Picture not found.' });
-  return res.type(p.media).set('X-Content-Type-Options', 'nosniff').send(p.image);
+  const file = p.image ? p : await watchVideo(p.file_id);
+  if (file.error) return res.status(502).json({ error: file.error });
+  return res.type(file.media).set('X-Content-Type-Options', 'nosniff').send(file.image);
 }
 
 const answer = (res, result, status = 400) => (result.error ? res.status(status).json(result) : res.json({ ok: true, ...result }));
 
 router.get('/', wrap(async (req, res) => {
   const { rows } = await query(
-    `SELECT id, sender, body, status, created_at, decided_at, ${PICTURES} AS pictures FROM change_requests r WHERE status <> 'cancelled'
+    `SELECT id, sender, body, status, created_at, decided_at, ${PICTURES} FROM change_requests r WHERE status <> 'cancelled'
       ORDER BY (status = 'new') DESC, (status = 'approved') DESC, id DESC LIMIT 300`);
   const { rows: [key] } = await query('SELECT created_at, used_at FROM request_key');
   res.json({ bot: await botStatus(), requests: rows, key: key || null });
@@ -42,6 +45,10 @@ router.delete('/key', wrap(async (req, res) => { await query('DELETE FROM reques
 router.put('/bot', requireConfirmed, wrap(async (req, res) => answer(res, await connectBot(String(req.body?.token || '').trim()))));
 router.delete('/bot', requireConfirmed, wrap(async (req, res) => { await disconnectBot(); res.json({ ok: true }); }));
 router.post('/link', requireConfirmed, wrap(async (req, res) => answer(res, await approverLink())));
+
+// Other developers who get the requests in Telegram too.
+router.post('/developers', requireConfirmed, wrap(async (req, res) => answer(res, await developerLink(String(req.body?.name || '').trim().slice(0, 60)))));
+router.delete('/developers/:id', wrap(async (req, res) => { if (/^\d{1,9}$/.test(req.params.id)) await removeDeveloper(Number(req.params.id)); res.json({ ok: true }); }));
 
 router.get('/pictures/:id', wrap((req, res) => sendPicture(req, res)));
 
@@ -63,7 +70,7 @@ approvedRequests.use(limitPerAddress(60, 1, 'Too many requests. Wait a minute, t
 }));
 approvedRequests.get('/pictures/:id', wrap((req, res) => sendPicture(req, res, "AND r.status = 'approved'")));
 approvedRequests.get('/', wrap(async (req, res) => {
-  const { rows } = await query(`SELECT id, body, decided_at, ${PICTURES} AS pictures FROM change_requests r WHERE status = 'approved' ORDER BY id LIMIT 300`);
+  const { rows } = await query(`SELECT id, body, decided_at, ${PICTURES} FROM change_requests r WHERE status = 'approved' ORDER BY id LIMIT 300`);
   return res.json({ requests: rows });
 }));
 

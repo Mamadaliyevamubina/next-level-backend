@@ -266,8 +266,6 @@ All routes except `/api/catalog`, `/api/auth/register`, `/api/auth/login`, `/api
 | POST | `/api/assignments/:id/questions/:questionId/check` | Student: answer `{ answer }`. The AI marks it, never the student; if it cannot, or the answer is a drawing, it is saved as `waiting` |
 | PUT | `/api/teacher/assignments/:id/review` | Teacher: who checks the handed-in work, `{ by: 'teacher' or 'ai' }` |
 | POST | `/api/assignments/:id/start` | Student: start the clock of a mock exam or of homework with a time limit; the work is handed in when time is up |
-| POST | `/api/assignments/:id/left` | Student's page: the student left timed homework. It is only counted; the student goes on |
-| POST | `/api/teacher/assignments/:id/students/:studentId/disqualify` | Teacher: stop a student's timed homework (Reopen undoes it) |
 | GET | `/api/profiles/me`, `/api/profiles/:id`, `/api/profiles/gain/:attempt` | A student's profile: points, level, days in a row, calendar and badges (`src/learning.js` has the rules: only first tries marked by the site, the AI or a teacher, and mistakes put right on a later day) |
 | PUT/DELETE | `/api/profiles/picture` | My profile picture (JPEG up to 25 KB); teachers may `DELETE /api/profiles/:id/picture` |
 | GET | `/api/profiles/pictures?ids=1,2` | Several pictures in one request |
@@ -285,13 +283,13 @@ All routes except `/api/catalog`, `/api/auth/register`, `/api/auth/login`, `/api
 | POST | `/api/teacher/start-codes` | Teacher: new start codes `{ class_name }` for students without a PIN. They work once, for 30 days |
 | GET, POST | `/api/admin/first-logins`, `/api/admin/users/:id/first-code` | Admin: teachers and their first login; make a code that works once, for 14 days |
 | POST | `/api/auth/first` | Teacher's first login: `{ code }` tells who it is for, `{ code, password }` saves the password and logs in |
-| GET, POST | `/api/teacher/assignments/:id/students/:studentId/left`, `/allow`, `/disqualify`, `/reopen` | The student's teacher of the subject: what happened when they left timed work, and the decision |
 | GET, POST | `/api/admin/roster` | Super admin: replace every account with the school list |
 | POST | `/api/admin/roster/teacher` | Super admin: give whole classes a teacher for one more subject |
 | POST | `/api/admin/roster/classes` | Super admin: add classes of grades 4 to 8 with their students, Computer Science only. Adds all or nothing |
 | GET, PATCH | `/api/admin/requests` | Super admin: website requests from the Telegram bot; approve, reject, mark as done |
 | POST, DELETE | `/api/admin/requests/key` | Super admin: make the reading key (shown once, only its hash is stored) or delete it |
 | GET | `/api/approved-requests` | With the reading key as Bearer token: the approved requests still to build, without their senders. Their pictures: `/api/approved-requests/pictures/:id` |
+| POST, DELETE | `/api/admin/requests/developers` | Super admin: other developers who get each request in Telegram too, with its pictures and videos, without buttons |
 | PUT, DELETE, POST | `/api/admin/requests/bot`, `/link` | Super admin: connect the bot, and the Telegram account that approves |
 | GET, PUT, DELETE | `/api/admin/ai`, `/:service` | Super admin: the AI services, their keys (never sent back) and this month's use |
 | GET | `/api/admin/overview` | Admin: accounts by role and status, weekly activity, assignment counts |
@@ -310,6 +308,8 @@ All routes except `/api/catalog`, `/api/auth/register`, `/api/auth/login`, `/api
 | * | `/api/physics-group` | The private study group of teachers who take AS Physics: plan, ticks, lists of questions, notes, cards, chat, members. Everybody who is not a member gets 404, admins too. A super admin starts it; its lead adds and removes members. The plan, notes and cards are the files in `seed/study/` |
 | * | `/api/arena` | The competition: `/me`, `/league` (everybody), `/league/class?class=` (one class, and class against class), `/boards/:board` (`?class=` for one class), `/awards`, `/names`, `/players/:id`, and `/duels`. Ratings, leagues and awards are worked out again from the saved answers (`src/arena.js`), only duels are stored. Two students can duel again and again, but only their first two duels of a day count. `/rules` has the numbers of the rules, and `/why/me` (teachers: `/why/:id`) shows where each point of the week came from and what moved the rating |
 | teacher | `/api/teacher/quizzes` | The live quiz: a teacher's quizzes, `/games` to open one with a class, `/games/:id` (the big screen), `/next` and `/end` |
+| teacher | `/api/teacher/tests` | The official test of a class: open one, `/:id` (who writes, then the results), `/start`, `/time`, `/end`, `/cancel` (a question counts for nobody), `/share` |
+| student | `/api/tests` | The official test: my results, `/:id`, `/:id/join`, `/:id/answers`, `/:id/submit`. Each student has their own order of questions and answers, and the right answers are sent only after `/share` (`src/classTest.js`) |
 | student | `/api/quiz` | The live quiz: `/now` (is my class playing?), `/:id`, `/:id/join`, `/:id/answer`. A request with `?key=` waits until something changes (`src/quiz.js`) |
 | | Homework first | While a student has homework to hand in (not a mock exam), the lists of questions, practice questions and new duels answer 409 with `code: homework_first` (`src/homeworkFirst.js`). A question open when the homework arrived can be finished for two hours, and a started duel too |
 | GET | `/api/teacher/duels` | Teachers: the duels of the last 30 days with their own students: who asked whom, in what, and the result |
@@ -361,6 +361,7 @@ node test/e2e-notes.mjs   # shared notes, and corrected maximum marks
 node test/e2e-roster.mjs
 node test/e2e-homework.mjs
 node test/e2e-arena.mjs   # ratings, leagues, duels
+node test/e2e-test.mjs    # the official test: own order, one clock, no answers before sharing
 node test/e2e-quiz.mjs    # the live quiz: fair, no cheating, a full class
 node test/e2e-group.mjs   # the private study group
 node test/e2e-first.mjs
