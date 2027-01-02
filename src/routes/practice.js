@@ -7,6 +7,7 @@ import { practicePapers } from '../scope.js';
 import { examinerReport } from '../examiner.js';
 import { MarkingError, MARKING_COLUMNS, aiEnabled, hideKey, isDrawing, isLetterQuestion } from '../ai.js';
 import { HIDDEN, answerLocked, checkWithAi, saveSelfMarked } from '../attempts.js';
+import { homeworkFirst, homeworkFirstQuestion } from '../homeworkFirst.js';
 import { askWhy } from '../askWhy.js';
 import { explain } from '../explain.js';
 
@@ -71,7 +72,7 @@ router.get('/papers', wrap(async (req, res) => {
 }));
 
 // Question list for one paper, with filters.
-router.get('/papers/:paper/questions', wrap(async (req, res) => {
+router.get('/papers/:paper/questions', wrap(homeworkFirst), wrap(async (req, res) => {
   const paper = paperNumber(req, req.params.paper);
   if (!paper) return res.status(404).json({ error: 'No such paper.' });
 
@@ -109,7 +110,7 @@ router.get('/papers/:paper/questions', wrap(async (req, res) => {
 }));
 
 // Picks a question to practise next: unanswered first, then ones that lost marks.
-router.get('/papers/:paper/next', wrap(async (req, res) => {
+router.get('/papers/:paper/next', wrap(homeworkFirst), wrap(async (req, res) => {
   const paper = paperNumber(req, req.params.paper);
   if (!paper) return res.status(404).json({ error: 'No such paper.' });
   const params = [req.userId, paper];
@@ -131,7 +132,7 @@ router.get('/papers/:paper/next', wrap(async (req, res) => {
   res.json({ id: rows[0]?.id || null });
 }));
 
-router.get('/questions/:id', wrap(async (req, res) => {
+router.get('/questions/:id', wrap(homeworkFirstQuestion), wrap(async (req, res) => {
   const { rows } = await query(
     `SELECT q.*, e.label AS exam_label, e.qp_url, e.ms_url, c.name AS chapter_name,
             p.label AS paper_label, p.subject_id, EXISTS (SELECT 1 FROM notes n WHERE n.subject_id = p.subject_id) AS has_notes, (b.user_id IS NOT NULL) AS bookmarked
@@ -191,7 +192,7 @@ router.get('/questions/:id', wrap(async (req, res) => {
 // Save a self-marked attempt. The mark is checked against the question's maximum.
 // Students cannot mark themselves while AI marking is on (they do not see the mark scheme, and a self-given
 // mark would count in the competition). Answers drawn on paper are the exception: they never count there.
-router.post('/questions/:id/attempts', wrap(async (req, res) => {
+router.post('/questions/:id/attempts', wrap(homeworkFirstQuestion), wrap(async (req, res) => {
   const { rows } = await query('SELECT id, marks, criteria, answer_type FROM questions WHERE id = $1 AND paper = ANY($2)', [req.params.id, req.papers]);
   const question = rows[0];
   if (!question) return res.status(404).json({ error: 'Question not found.' });
@@ -204,7 +205,7 @@ router.post('/questions/:id/attempts', wrap(async (req, res) => {
 
 // Check an answer with the AI marker: { answer }.
 // The first try is the student's score. After it they see the mark scheme and may try again (see attempts.js).
-router.post('/questions/:id/check', wrap(async (req, res) => {
+router.post('/questions/:id/check', wrap(homeworkFirstQuestion), wrap(async (req, res) => {
   const { rows } = await query(
     `SELECT ${MARKING_COLUMNS}
        FROM questions q JOIN papers p ON p.number = q.paper

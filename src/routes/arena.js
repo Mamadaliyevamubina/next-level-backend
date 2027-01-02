@@ -3,6 +3,7 @@ import { query } from '../db.js';
 import { requireApproved, requireAuth, requireStudent, wrap } from '../auth.js';
 import { DAY_CAP, LEAGUES, PAIR_COUNT, STAY_NEEDS, TITLES, UP_NEEDS, arena, card } from '../arena.js';
 import { DUEL_HOURS, DUEL_MINUTES, DUEL_QUESTIONS, pickQuestions, settleDuels } from '../duels.js';
+import { homeworkFirst } from '../homeworkFirst.js';
 import { todayHere } from '../learning.js';
 
 // The competition: ratings, leagues, duels and awards (see arena.js and duels.js). Everybody with an approved account
@@ -148,7 +149,7 @@ router.get('/duels', wrap(async (req, res) => {
   });
 }));
 
-router.post('/duels', wrap(async (req, res) => {
+router.post('/duels', wrap(homeworkFirst), wrap(async (req, res) => {
   const opponent = Number.isInteger(req.body.opponent) ? req.body.opponent : 0;
   const subject = Number.isInteger(req.body.subject) ? req.body.subject : 0;
   const { rows: [o] } = await query(
@@ -182,7 +183,10 @@ router.post('/duels/:id/start', wrap(async (req, res) => {
   const side = d.challenger_id === req.userId ? 'challenger' : 'opponent';
   if (!d[`${side}_started`]) {
     if (!d.open) return res.status(409).json({ error: 'This duel is over.' });
-    await query(`UPDATE duels SET ${side}_started = now() WHERE id = $1 AND ${side}_started IS NULL AND settled_at IS NULL`, [d.id]);
+    return homeworkFirst(req, res, async () => {
+      await query(`UPDATE duels SET ${side}_started = now() WHERE id = $1 AND ${side}_started IS NULL AND settled_at IS NULL`, [d.id]);
+      return res.json({ ok: true });
+    });
   }
   return res.json({ ok: true });
 }));

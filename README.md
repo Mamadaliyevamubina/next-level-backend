@@ -289,7 +289,7 @@ All routes except `/api/catalog`, `/api/auth/register`, `/api/auth/login`, `/api
 | POST | `/api/admin/roster/teacher` | Super admin: give whole classes a teacher for one more subject |
 | GET, PATCH | `/api/admin/requests` | Super admin: website requests from the Telegram bot; approve, reject, mark as done |
 | POST, DELETE | `/api/admin/requests/key` | Super admin: make the reading key (shown once, only its hash is stored) or delete it |
-| GET | `/api/approved-requests` | With the reading key as Bearer token: the approved requests still to build, without their senders |
+| GET | `/api/approved-requests` | With the reading key as Bearer token: the approved requests still to build, without their senders. Their pictures: `/api/approved-requests/pictures/:id` |
 | PUT, DELETE, POST | `/api/admin/requests/bot`, `/link` | Super admin: connect the bot, and the Telegram account that approves |
 | GET, PUT, DELETE | `/api/admin/ai`, `/:service` | Super admin: the AI services, their keys (never sent back) and this month's use |
 | GET | `/api/admin/overview` | Admin: accounts by role and status, weekly activity, assignment counts |
@@ -307,6 +307,7 @@ All routes except `/api/catalog`, `/api/auth/register`, `/api/auth/login`, `/api
 | POST | `/api/cards/:id/review` | Record a review `{ known: true|false }`, moves the card between boxes |
 | * | `/api/physics-group` | The private study group of teachers who take AS Physics: plan, ticks, lists of questions, notes, cards, chat, members. Everybody who is not a member gets 404, admins too. A super admin starts it; its lead adds and removes members. The plan, notes and cards are the files in `seed/study/` |
 | * | `/api/arena` | The competition: `/me`, `/league`, `/boards/:board`, `/awards`, `/names`, `/players/:id`, and `/duels`. Ratings, leagues and awards are worked out again from the saved answers (`src/arena.js`), only duels are stored. Two students can duel again and again, but only their first two duels of a day count |
+| | Homework first | While a student has homework to hand in (not a mock exam), the lists of questions, practice questions and new duels answer 409 with `code: homework_first` (`src/homeworkFirst.js`). A question open when the homework arrived can be finished for two hours, and a started duel too |
 | GET | `/api/papers` | Papers, chapters, exam sittings and your progress |
 | GET | `/api/papers/:paper/questions` | Question list; filters `chapter`, `exam`, `type`, `search`, `status` (`new`/`review`/`done`), `bookmarked=1` |
 | GET | `/api/papers/:paper/next` | Suggested next question (optional `chapter`) |
@@ -336,7 +337,10 @@ what is waiting or still to build, and mark a request as finished. People can se
 The reading key lets a program on the developer's computer see which approved requests are waiting. It can only read that
 list. The page shows how to save it in a file on that computer; never put it in this repository.
 
-Limits: 1,000 characters a request, 5 a day from one person, 100 waiting. `TELEGRAM_BOT=false` turns the bot off, for
+Pictures (JPEG, PNG, WebP up to 3 MB) can come with the words, before them or within 10 minutes after them. They are in
+`change_request_pictures` and are deleted when a request is taken back, and 30 days after it is finished or rejected.
+
+Limits: 1,000 characters and 5 pictures a request, 5 a day from one person, 100 waiting. `TELEGRAM_BOT=false` turns the bot off, for
 example on a second copy of the server: only one copy can read a bot's messages.
 
 ## Tests

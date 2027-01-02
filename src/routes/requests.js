@@ -9,11 +9,20 @@ import { approverLink, botStatus, connectBot, decide, disconnectBot } from '../t
 const router = Router();
 router.use(requireAuth, requireSuperAdmin);
 
+const PICTURES = "ARRAY(SELECT p.id FROM change_request_pictures p WHERE p.request_id = r.id ORDER BY p.id)";
+// One picture. "only" limits which requests it may belong to.
+async function sendPicture(req, res, only = '') {
+  const id = /^\d{1,9}$/.test(req.params.id) ? Number(req.params.id) : 0;
+  const { rows: [p] } = await query(`SELECT p.media, p.image FROM change_request_pictures p JOIN change_requests r ON r.id = p.request_id WHERE p.id = $1 ${only}`, [id]);
+  if (!p) return res.status(404).json({ error: 'Picture not found.' });
+  return res.type(p.media).set('X-Content-Type-Options', 'nosniff').send(p.image);
+}
+
 const answer = (res, result, status = 400) => (result.error ? res.status(status).json(result) : res.json({ ok: true, ...result }));
 
 router.get('/', wrap(async (req, res) => {
   const { rows } = await query(
-    `SELECT id, sender, body, status, created_at, decided_at FROM change_requests WHERE status <> 'cancelled'
+    `SELECT id, sender, body, status, created_at, decided_at, ${PICTURES} AS pictures FROM change_requests r WHERE status <> 'cancelled'
       ORDER BY (status = 'new') DESC, (status = 'approved') DESC, id DESC LIMIT 300`);
   const { rows: [key] } = await query('SELECT created_at, used_at FROM request_key');
   res.json({ bot: await botStatus(), requests: rows, key: key || null });
@@ -34,6 +43,8 @@ router.put('/bot', requireConfirmed, wrap(async (req, res) => answer(res, await 
 router.delete('/bot', requireConfirmed, wrap(async (req, res) => { await disconnectBot(); res.json({ ok: true }); }));
 router.post('/link', requireConfirmed, wrap(async (req, res) => answer(res, await approverLink())));
 
+router.get('/pictures/:id', wrap((req, res) => sendPicture(req, res)));
+
 router.patch('/:id', wrap(async (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id < 1 || id > 2147483647) return res.status(404).json({ error: 'Request not found.' });
@@ -42,12 +53,17 @@ router.patch('/:id', wrap(async (req, res) => {
 }));
 
 // GET /api/approved-requests with "Authorization: Bearer <reading key>": the approved requests, without who sent them.
+// Their pictures: GET /api/approved-requests/pictures/:id with the same key.
 export const approvedRequests = Router();
-approvedRequests.get('/', limitPerAddress(30, 1, 'Too many requests. Wait a minute, then try again.'), wrap(async (req, res) => {
+approvedRequests.use(limitPerAddress(60, 1, 'Too many requests. Wait a minute, then try again.'), wrap(async (req, res, next) => {
   const key = (req.get('authorization') || '').replace(/^Bearer /, '').trim();
   const { rowCount } = await query('UPDATE request_key SET used_at = now() WHERE key_hash = $1', [hash(key)]);
   if (!rowCount) return res.status(401).json({ error: 'This reading key does not work.' });
-  const { rows } = await query("SELECT id, body, decided_at FROM change_requests WHERE status = 'approved' ORDER BY id LIMIT 300");
+  return next();
+}));
+approvedRequests.get('/pictures/:id', wrap((req, res) => sendPicture(req, res, "AND r.status = 'approved'")));
+approvedRequests.get('/', wrap(async (req, res) => {
+  const { rows } = await query(`SELECT id, body, decided_at, ${PICTURES} AS pictures FROM change_requests r WHERE status = 'approved' ORDER BY id LIMIT 300`);
   return res.json({ requests: rows });
 }));
 

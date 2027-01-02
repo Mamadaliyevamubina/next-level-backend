@@ -488,6 +488,21 @@ ALTER TABLE change_requests ADD COLUMN IF NOT EXISTS question TEXT;  -- asked by
 ALTER TABLE change_requests DROP CONSTRAINT IF EXISTS change_requests_status_check;
 ALTER TABLE change_requests ADD CONSTRAINT change_requests_status_check CHECK (status IN ('new', 'approved', 'rejected', 'done', 'cancelled'));
 CREATE INDEX IF NOT EXISTS change_requests_status ON change_requests (status, id DESC);
+-- Pictures sent with a request. request_id is empty while the person still has to write what the picture is about.
+CREATE TABLE IF NOT EXISTS change_request_pictures (
+  id          SERIAL PRIMARY KEY,
+  request_id  INTEGER REFERENCES change_requests(id) ON DELETE CASCADE,
+  chat_id     BIGINT NOT NULL,
+  update_id   BIGINT NOT NULL,
+  media_group TEXT,                -- pictures sent together in Telegram
+  file_id     TEXT NOT NULL,       -- Telegram's name for it, to show it again there
+  kind        TEXT NOT NULL CHECK (kind IN ('photo', 'document')),
+  media       TEXT NOT NULL,
+  image       BYTEA NOT NULL,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (chat_id, update_id)
+);
+CREATE INDEX IF NOT EXISTS change_request_pictures_request ON change_request_pictures (request_id);
 CREATE TABLE IF NOT EXISTS telegram_blocked (
   chat_id    BIGINT PRIMARY KEY,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
