@@ -67,13 +67,24 @@ r = await call('GET', '/auth/me', undefined, teacher.token); check('old logins s
 
 const login = (name, student_id, more = {}) => call('POST', '/auth/student', { name, student_id, ...more });
 const yo = ["Yo'ldosheva Test", 'DIS990001'];
+const codesOf = async (class_name, token = boss.token) => call('POST', '/teacher/start-codes', { class_name }, token);
+r = await codesOf('9X'); check('start codes: one for each student of the class', r.status === 201 && r.data.students.length >= 1 && r.data.students.every((s) => /^[A-Z2-9]{3}-[A-Z2-9]{3}$/.test(s.code)), r);
+const oldCode = r.data.students.find((s) => s.student_id === 'DIS990001').code;
+r = await codesOf('9X');
+const start_code = r.data.students.find((s) => s.student_id === 'DIS990001').code;
+const otherCode = (r.data.students.find((s) => s.student_id !== 'DIS990001') || (await codesOf('10X')).data.students[0]).code;
+check('the database keeps no start code', !JSON.stringify((await db.query('SELECT * FROM users')).rows).includes(start_code.replace('-', '')));
 r = await login(...yo); check('first login: asks for a new PIN, gives no token', r.status === 200 && r.data.next === 'new_pin' && !r.data.token && !r.data.user, r);
+for (const [what, code] of [['no start code', undefined], ['an older code', oldCode], ["a classmate's code", otherCode], ['a guess', 'ABC-DEF']]) {
+  r = await login(...yo, { new_pin: '739164', start_code: code }); check(`a classmate with the name and number cannot take the account: ${what}`, r.status === 401 && r.data.field === 'code' && !r.data.token, r);
+}
+await db.query('DELETE FROM login_attempts');
 for (const p of ['123456', '987654', '111111', '121212', '483483', '990001', '140310', '4826', '12345', 'abcdef', '', null, { a: 1 }]) {
-  r = await login(...yo, { new_pin: p }); check(`new PIN refused: ${JSON.stringify(p)}`, r.status === 400 && !r.data.token, r);
+  r = await login(...yo, { new_pin: p, start_code }); check(`new PIN refused: ${JSON.stringify(p)}`, r.status === 400 && !r.data.token, r);
 }
 r = await login(...yo, { pin: '739164' }); check('no PIN yet: a guessed one does not log in', r.data.next === 'new_pin' && !r.data.token, r);
-const both = await Promise.all([login(...yo, { new_pin: '739164' }), login(...yo, { new_pin: '582043' })]);
-check('two people choosing at once: only one gets in', both.filter((x) => x.data.token).length === 1 && both.filter((x) => x.data.next === 'pin').length === 1, both[0]);
+const both = await Promise.all([login(...yo, { new_pin: '739164', start_code }), login(...yo, { new_pin: '582043', start_code: ` ${start_code.toLowerCase().replace('-', '')}` })]);
+check('two people choosing at once: only one gets in', both.filter((x) => x.data.token).length === 1 && both.filter((x) => x.data.next === 'pin' || x.data.field === 'code').length === 1, both[0]);
 const winner = both.find((x) => x.data.token); const pin = both[0] === winner ? '739164' : '582043';
 check('first login: right class and subjects', winner.data.user.class_name === '9X' && winner.data.user.subjects.length === 2, winner);
 check('the PIN and its hash are never sent', !JSON.stringify(winner.data).includes(pin) && !/pin_hash|\$2/.test(JSON.stringify(winner.data)));
@@ -108,24 +119,66 @@ const pupil = r.data.students?.find((s) => s.student_id === 'DIS990001'); const 
 check('teacher: sees both classes and who has a PIN, not the PIN', r.data.students.length === 3 && pupil.has_pin && !other.has_pin && !/pin_hash|\$2/.test(JSON.stringify(r.data)), r);
 r = await call('DELETE', `/teacher/students/${other.id}/pin`, undefined, cs); check("teacher: cannot reset another class's student", r.status === 404, r);
 r = await call('DELETE', `/teacher/students/${pupil.id}/pin`, undefined, student); check('student: cannot reset PINs', r.status === 403, r);
-r = await call('DELETE', `/teacher/students/${pupil.id}/pin`, undefined, ph); check('teacher: resets a PIN', r.status === 200, r);
+r = await call('DELETE', `/teacher/students/${pupil.id}/pin`, undefined, ph); check('teacher: resets a PIN and gets a start code', r.status === 200 && r.data.start_code, r);
+const again = r.data.start_code;
 r = await call('GET', '/auth/me', undefined, student); check('reset: the old session ends', r.status === 401, r);
-r = await login(...yo, { new_pin: '482639' }); check('reset: the student chooses a new PIN at once', r.status === 200 && r.data.token, r);
+r = await login(...yo, { new_pin: '482639', start_code }); check('reset: the used code does not work again', r.status === 401 && !r.data.token, r);
+r = await login(...yo, { new_pin: '482639', start_code: again }); check('reset: the student chooses a new PIN at once', r.status === 200 && r.data.token, r);
 student = r.data.token;
 
 r = await call('POST', '/account/pin', { current: '000000', next: '739164' }, student); check('change PIN: needs the current one', r.status === 400, r);
 r = await call('POST', '/account/pin', { current: '482639', next: '123456' }, student); check('change PIN: refuses an easy one', r.status === 400, r);
 r = await call('POST', '/account/pin', { current: '482639', next: '739164' }, student); check('change PIN: works', r.status === 200 && r.data.token, r);
-const fresh = r.data.token;
+let fresh = r.data.token;
 r = await call('GET', '/auth/me', undefined, student); check('change PIN: other sessions end', r.status === 401, r);
 r = await call('PATCH', '/account/profile', { name: 'Someone Else' }, fresh); check('student: cannot change the name they log in with', r.status === 200 && r.data.user.name === "Yo'ldosheva Test", r);
 r = await login(...yo, { pin: '739164' }); check('login with the changed PIN', r.status === 200 && r.data.token, r);
 
 r = await call('POST', '/teacher/students', { name: 'New Pupil', student_id: 'DIS990009', grade: 9, class_name: '9X', subjects: [(await db.query("SELECT id FROM subjects WHERE code = '0625'")).rows[0].id] }, ph);
-check('teacher: adds a student without a password', r.status === 201, r);
-r = await login('New Pupil', 'DIS990009', { new_pin: '604718' }); check('student added later: chooses a PIN and logs in', r.status === 200 && r.data.token, r);
+check('teacher: adds a student without a password', r.status === 201 && r.data.start_code, r);
+r = await login('New Pupil', 'DIS990009', { new_pin: '604718', start_code: r.data.start_code }); check('student added later: chooses a PIN and logs in', r.status === 200 && r.data.token, r);
 await db.query("UPDATE users SET status = 'rejected' WHERE student_id = 'DIS990009'");
 r = await login('New Pupil', 'DIS990009', { pin: '604718' }); check('blocked student: refused', r.status === 403, r);
+r = await codesOf('9X', cs); check("start codes: only a teacher's own students", r.status === 201 && r.data.students.every((s) => s.student_id !== 'DIS990009'), r);
+r = await codesOf('9X', fresh); check('start codes: not for students', r.status === 403, r);
+tries = []; await call('DELETE', `/teacher/students/${pupil.id}/pin`, undefined, ph);
+for (let i = 0; i < 7; i++) tries.push((await login(...yo, { new_pin: '739164', start_code: `AAA-BB${'CDEFGHJ'[i]}` })).status);
+check('guessing start codes is paused after 5 tries', tries.join() === '401,401,401,401,401,429,429', { status: tries.join() });
+await db.query('DELETE FROM login_attempts');
+const late = (await codesOf('9X', ph)).data.students.find((s) => s.student_id === 'DIS990001').code;
+await db.query("UPDATE users SET first_code_until = now() - interval '1 minute' WHERE id = $1", [pupil.id]);
+r = await login(...yo, { new_pin: '739164', start_code: late }); check('an old start code ends after its last day', r.status === 401, r);
+const last = (await codesOf('9X', ph)).data.students.find((s) => s.student_id === 'DIS990001').code;
+fresh = (await login(...yo, { new_pin: '739164', start_code: last })).data.token;
+// The younger classes: added to what is there, Computer Science only, away from the older students.
+const young = { teachers: [{ key: 'A', name: 'Young Teacher', username: 'young.t' }], classes: [
+  { name: '4X', grade: 4, teacher: 'A', students: [{ name: 'Small One', id: 'DIS880001' }, { name: 'Small Two', id: 'DIS880002' }] },
+  { name: '8X', grade: 8, teacher: 'A', students: [{ name: 'Small Three', id: 'DIS880003' }] }] };
+const usersBefore = await n('users'); const classesBefore = await n('classes');
+r = await call('POST', '/admin/roster/classes', young, ph); check('young classes: not for teachers', r.status === 403, r);
+const change = (f) => { const c = structuredClone(young); f(c); return c; };
+for (const [what, body] of [
+  ['grade 9', change((c) => { c.classes[0].grade = 9; })], ['no teacher', change((c) => { c.classes[0].teacher = 'B'; })], ['a student twice', change((c) => { c.classes[1].students[0].id = 'dis880001'; })],
+  ['a wrong number', change((c) => { c.classes[1].students[0].id = '<b>'; })], ['a student who is here already', change((c) => { c.classes[1].students[0].id = 'DIS990001'; })],
+  ['a class that is here already', change((c) => { c.classes[0].name = '9x'; })], ['a taken login name', change((c) => { c.teachers[0].username = 'ph.t'; })], ['nothing', {}], ['odd values', { classes: [null, 4], teachers: 'x' }],
+]) { r = await call('POST', '/admin/roster/classes', body, boss.token); check(`young classes refused: ${what}`, r.status === 400 || r.status === 409, r); }
+check('nothing was added by the refused lists', await n('users') === usersBefore && await n('classes') === classesBefore);
+r = await call('POST', '/admin/roster/classes', young, boss.token);
+check('young classes: added, and nothing else changed', r.status === 201 && r.data.students === 3 && r.data.teachers[0].code && await n('users') === usersBefore + 4 && await n('classes') === classesBefore + 2, r);
+r = await call('POST', '/admin/roster/classes', young, boss.token); check('young classes: a second press adds nothing', r.status === 409 && await n('users') === usersBefore + 4, r);
+r = await call('GET', '/auth/options'); check('the public sign-up page does not name the young classes', !JSON.stringify(r.data).includes('4X') && !JSON.stringify(r.data.subjects).includes('0059'), r);
+r = await call('GET', '/auth/options', undefined, boss.token); check('staff see them', JSON.stringify(r.data).includes('4X') && r.data.subjects.some((s) => s.level === 'primary'), r);
+r = await call('POST', '/auth/register', { name: 'Stranger', username: 'stranger.x', password: 'river-lamp-42', grade: 4, class_name: '4X', subjects: [] }); check('nobody can sign up into a young class', r.status === 400, r);
+const slip = (await codesOf('4X')).data.students[0];
+r = await login(slip.name, slip.student_id, { new_pin: '739164', start_code: slip.code });
+const small = r.data.token; check('young student: logs in, one subject, own class', r.status === 200 && small && r.data.user.subjects.length === 1 && r.data.user.level === 'primary' && r.data.user.class_name === '4X', r);
+for (const path of ['/chat/rooms', '/arena/me', '/arena/duels', '/leaderboard', '/profiles/online', `/profiles/${pupil.id}`]) { r = await call('GET', path, undefined, small); check(`young student: no way to ${path.replace(/\d+/, 'a profile')}`, r.status === 403, r); }
+r = await call('GET', '/assignments', undefined, small); check('young student: assignments open', r.status === 200, r);
+r = await call('GET', '/leaderboard', undefined, boss.token); check('young students are not in the competition', r.status === 200 && !JSON.stringify(r.data).includes('Small') && !JSON.stringify(r.data).includes('4X'), r);
+r = await call('GET', '/chat/rooms', undefined, boss.token); check('young classes have no chat', !JSON.stringify(r.data).includes('4X'), r);
+const smallClass = (await db.query("SELECT id, subject_id FROM classes WHERE name = '4X'")).rows[0];
+r = await call('GET', `/teacher/statistics/class?class_name=4X&class=4X&subject=${smallClass.subject_id}&subject_id=${smallClass.subject_id}`, undefined, boss.token); check('statistics of a class without questions do not crash', r.status < 500, r);
+
 // A teacher for one more subject in whole classes. Business is A Level but open to grade 9.
 const subjectId = async (code) => (await db.query('SELECT id FROM subjects WHERE code = $1', [code])).rows[0].id;
 const business = await subjectId('9609');

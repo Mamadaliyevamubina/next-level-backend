@@ -41,7 +41,7 @@ export function pinProblem(pin, studentId = '') {
 // student ends. With onlyIfEmpty nothing is saved when there is a PIN already. Returns the new token_version, or null.
 export async function savePin(userId, pin, { onlyIfEmpty = false } = {}) {
   const { rows } = await query(
-    `UPDATE users SET pin_hash = $2, token_version = token_version + 1
+    `UPDATE users SET pin_hash = $2, token_version = token_version + 1, first_code_hash = NULL, first_code_until = NULL
       WHERE id = $1 AND (NOT $3 OR pin_hash IS NULL) RETURNING token_version`,
     [userId, pin === null ? null : await bcrypt.hash(pin, 10), onlyIfEmpty],
   );

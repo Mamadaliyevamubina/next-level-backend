@@ -66,7 +66,7 @@ router.get('/', wrap(async (req, res) => {
             coalesce(max(b.last_at) > now() - make_interval(mins => $2), false) AS active
        FROM users u
        LEFT JOIN best b ON b.user_id = u.id
-      WHERE u.role = 'student' AND u.status = 'approved'
+      WHERE u.role = 'student' AND u.status = 'approved' AND coalesce(u.grade, 9) >= 9
         AND ($1::int IS NULL
              OR EXISTS (SELECT 1 FROM student_subjects ss WHERE ss.student_id = u.id AND ss.subject_id = $1)
              OR b.question_id IS NOT NULL)
@@ -106,7 +106,7 @@ router.get('/', wrap(async (req, res) => {
   const started = ranked.filter((r) => r.tried > 0 || r.me);
   const classes = (await query(
     `SELECT DISTINCT class_name FROM users
-      WHERE role = 'student' AND status = 'approved' AND class_name <> '' ORDER BY class_name`,
+      WHERE role = 'student' AND status = 'approved' AND coalesce(grade, 9) >= 9 AND class_name <> '' ORDER BY class_name`,
   )).rows.map((r) => r.class_name);
 
   res.json({

@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { query } from '../db.js';
 import { isStaff, requireAuth, requireTeacher, wrap } from '../auth.js';
 import { settleExpired } from '../mock.js';
+import { classStats, stillWrong } from '../classStats.js';
 import { assignments } from '../stats.js';
 import { findStudent } from './teacher.js';
 
@@ -37,23 +38,31 @@ router.get('/', wrap(async (req, res) => {
   res.json({ classes: rows });
 }));
 
-// ?name=10A&subject=3
+const subjectId = (v) => (/^\d{1,9}$/.test(String(v || '')) ? Number(v) : 0);
+
+// ?name=10A&subject=3: everything about the class in that subject, and about each of its students.
 router.get('/class', wrap(async (req, res) => {
-  const subject = Number(req.query.subject);
+  const subject = subjectId(req.query.subject);
   const { rows } = await query(
     `SELECT * FROM (${ROWS}) r WHERE lower(class_name) = lower($3) AND subject_id = $4 ORDER BY name`,
-    [isStaff(req.role), req.userId, String(req.query.name || ''), Number.isInteger(subject) && subject > 0 && subject < 1e9 ? subject : 0],
+    [isStaff(req.role), req.userId, String(req.query.name || ''), subject],
   );
   if (!rows.length) return res.status(404).json({ error: 'This class has no students yet, or it is not one of yours.' });
-  res.json({ class_name: rows[0].class_name, subject_name: rows[0].subject_name, students: rows.map(({ class_name, subject_id, subject_name, ...s }) => s) });
+  const students = rows.map(({ class_name, subject_id, subject_name, ...s }) => s);
+  res.json({ class_name: rows[0].class_name, subject_id: subject, subject_name: rows[0].subject_name, ...await classStats(students, subject, { staff: isStaff(req.role), teacher: req.userId }) });
 }));
 
-// The assignments of one student. A teacher sees the ones they set themselves.
+// The assignments of one student. A teacher sees the ones they set themselves. With ?subject= also the questions of that
+// subject the student still has wrong.
 router.get('/students/:id', wrap(async (req, res) => {
   const student = /^\d{1,9}$/.test(req.params.id) && await findStudent(req, Number(req.params.id));
   if (!student) return res.status(404).json({ error: 'Student not found.' });
   await settleExpired();
+  const subject = subjectId(req.query.subject);
+  // Only a subject that this teacher teaches them.
+  const taught = subject && (await query(`SELECT 1 FROM (${ROWS}) r WHERE id = $3 AND subject_id = $4`, [isStaff(req.role), req.userId, student.id, subject])).rows.length > 0;
   res.json({
+    wrong: taught ? await stillWrong(student.id, subject) : [],
     student: { id: student.id, name: student.name, class_name: student.class_name },
     assignments: await assignments(student.id, isStaff(req.role) ? null : req.userId, { id: req.userId, staff: isStaff(req.role) }),
   });

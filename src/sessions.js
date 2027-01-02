@@ -60,7 +60,7 @@ export async function startSession(userId, req, { shared = false } = {}) {
 export async function findSession(token) {
   if (!/^[\w-]{43}$/.test(token)) return null;
   const { rows: [s] } = await query(
-    `SELECT s.id AS session_id, s.shared, u.id, u.role, u.status,
+    `SELECT s.id AS session_id, s.shared, u.id, u.role, u.status, u.grade,
             extract(epoch FROM now() - s.created_at)::float / 3600 AS age, extract(epoch FROM now() - s.last_seen_at)::float / 3600 AS idle,
             s.confirmed_at > now() - interval '${CONFIRM_MINUTES} minutes' AS confirmed
        FROM user_sessions s JOIN users u ON u.id = s.user_id

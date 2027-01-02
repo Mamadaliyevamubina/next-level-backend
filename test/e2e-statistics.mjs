@@ -56,6 +56,29 @@ r = await call('GET', `/teacher/statistics/class?name=${cls}&subject=abc`, teach
 r = await call('GET', '/teacher/statistics', admin.token); check('an admin sees both subjects', r.data?.classes?.filter((x) => x.class_name === cls).length === 2, r);
 for (const p of ['', `/class?name=${cls}&subject=${subs[0].id}`, `/students/${ana.id}`]) { r = await call('GET', `/teacher/statistics${p}`, ben.token); check(`a student cannot open statistics${p && ' below'}`, r.status === 403, r); }
 
+console.log('--- the class in numbers');
+r = await call('GET', `/teacher/statistics/class?name=${cls}&subject=${subs[0].id}`, teacher.token);
+const [anaS, benS] = r.data.students;
+const total = (o) => Object.values(o).reduce((t, x) => t + x.answered, 0);
+check('topics and kinds add up to the answers', total(anaS.topics) === 2 && total(anaS.kinds) === 2 && r.data.topics.reduce((t, x) => t + x.answered, 0) === 2 && r.data.topics.every((t) => t.name && t.paper_label), r);
+check('a mistake put right later is counted', anaS.lost === 1 && anaS.fixed === 1, anaS);
+check('this week, and active days', anaS.week.answered === 2 && anaS.before.answered === 0 && anaS.active_days === 1 && Boolean(anaS.last_answer_at), anaS);
+check('a student without answers has empty numbers', benS.answered === 0 && total(benS.topics) === 0 && benS.last_answer_at === null && benS.active_days === 0, benS);
+check('fourteen days, today is the last', r.data.days.length === 14 && r.data.days[13].answered === 2, r.data.days);
+check('homework is counted for each student', anaS.homework.set === 2 && benS.homework.set === 1 && anaS.homework.finished === 0 && anaS.homework.overdue === 0, anaS.homework);
+await db.query("UPDATE assignments SET due_at = now() - interval '1 day' WHERE id = $1", [quiz]);
+await answer(ben, mine[1], 0);
+r = await call('GET', `/teacher/statistics/class?name=${cls}&subject=${subs[0].id}`, teacher.token);
+check('homework that is over and not finished', r.data.students.every((s) => s.homework.overdue === 1 && s.homework.overdue_titles[0] === 'Quiz one'), r);
+check('a question that two students lost marks on', r.data.hard.length === 1 && r.data.hard[0].id === mine[1].id && r.data.hard[0].wrong.length === 2 && Boolean(r.data.hard[0].preview), r.data.hard);
+check('no logins or email addresses in it', !/"(username|email|student_id)"/.test(JSON.stringify(r.data)));
+r = await call('GET', `/teacher/statistics/students/${ben.id}?subject=${subs[0].id}`, teacher.token);
+check('what a student still has wrong', r.data.wrong.length === 1 && r.data.wrong[0].id === mine[1].id, r);
+r = await call('GET', `/teacher/statistics/students/${ana.id}?subject=${subs[0].id}`, teacher.token); check('not what was put right', r.data.wrong.length === 0, r);
+r = await call('GET', `/teacher/statistics/students/${ben.id}?subject=${subs[0].id}`, other.token); check('another teacher does not see it', r.data.wrong.length === 0, r);
+await db.query('DELETE FROM attempts WHERE user_id = $1', [ben.id]);
+await db.query('UPDATE assignments SET due_at = NULL WHERE id = $1', [quiz]);
+
 console.log('--- assignments of one student');
 r = await call('GET', `/teacher/statistics/students/${ana.id}`, teacher.token);
 const q1 = r.data?.assignments?.find((a) => a.id === quiz); const m1 = r.data?.assignments?.find((a) => a.id === mock);

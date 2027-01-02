@@ -141,6 +141,15 @@ check('nobody else can open it', (await call('POST', `/arena/duels/${id}/start`,
 r = await call('GET', '/notifications', undefined, mate);
 check('the bell of the other rings', r.data.items.some((n) => n.kind === 'duel_in' && n.title === 'Anna'), r.data.items);
 check('and it is counted in the menu', (await call('GET', '/arena/me', undefined, mate)).data.duels_waiting === 1);
+// What teachers see. Students are refused, and nothing they get speaks of it.
+await db.query('UPDATE student_subjects SET teacher_id = $1 WHERE student_id = $2 AND subject_id = $3', [teacher.id, me.id, bio]);
+const stranger = await make('teacher', 'Stranger');
+const watch = async (who = teacher) => call('GET', '/teacher/duels', undefined, who);
+r = await watch(); let w = r.data.duels?.[0];
+check('a teacher sees who asked whom, and in what', r.status === 200 && r.data.duels.length === 1 && w.challenger.name === 'Anna' && w.opponent.name === 'Bek' && w.subject.includes('Biology') && w.state === 'asked' && !w.opponent.started, r);
+check('another teacher does not', (await watch(stranger)).data.duels.length === 0);
+check('students are refused, and strangers', (await watch(me)).status === 403 && (await watch(null)).status === 401);
+check('no questions or answers in it', !/"(questions|answer|username|email)"/.test(JSON.stringify(r.data)), r.data);
 await call('POST', `/arena/duels/${id}/start`, undefined, me); await call('POST', `/arena/duels/${id}/start`, undefined, mate);
 const set = (await call('GET', `/arena/duels/${id}/set`, undefined, me)).data;
 const set2 = (await call('GET', `/arena/duels/${id}/set`, undefined, mate)).data;
@@ -153,6 +162,8 @@ const [mine, theirs] = [(await call('GET', '/arena/me', undefined, me)).data.rat
 for (const [i, q] of set.questions.entries()) await answer(mate, q.id, i < 2);
 r = await call('GET', '/arena/duels', undefined, me);
 check('the higher score wins', r.data.duels[0].result === 'won' && r.data.duels[0].score === 5 && r.data.duels[0].other_score === 2 && r.data.duels[0].change > 0 && r.data.record.won === 1, [r.data.duels[0], r.data.record, mine, theirs]);
+w = (await watch()).data.duels[0];
+check('the teacher sees how it ended', w.state === 'over' && w.result === 'challenger' && w.challenger.score === 5 && w.opponent.score === 2 && w.challenger.done && w.marks === 5, w);
 r = await call('GET', '/notifications', undefined, mate);
 check('the bell says how it ended', r.data.items.some((n) => n.kind === 'duel_lost' && n.title === 'Anna'), r.data.items);
 r = await ask(mate, me);
@@ -180,6 +191,15 @@ const [a, b, c] = [await late(true, false), await late(false, true), await late(
 await call('GET', '/arena/me', undefined, me);
 const ended = Object.fromEntries((await db.query('SELECT id, result FROM duels WHERE id = ANY($1)', [[a, b, c]])).rows.map((x) => [x.id, x.result]));
 check('duels that nobody finished end by themselves', ended[a] === 'void' && ended[b] === 'opponent' && ended[c] === 'draw', ended);
+// The tour of the website: offered to new people only.
+const tourOf = async (who) => (await call('GET', '/auth/me', undefined, who)).data.user.tour;
+const fresh = await make('student', 'Fresh');
+check('somebody new is offered the tour', (await tourOf(fresh)) === 'new');
+await db.query("INSERT INTO security_events (user_id, kind) VALUES ($1, 'login'), ($1, 'login'), ($1, 'login')", [fresh.id]);
+check('when it is not certain, they are asked', (await tourOf(fresh)) === 'ask');
+check('who has answered questions knows the site', (await tourOf(me)) === null);
+r = await call('PATCH', '/account/settings', { settings: { tour: true } }, fresh);
+check('after the tour it is not offered again', r.data.user.tour === null && (await tourOf(fresh)) === null, r);
 r = await call('PATCH', '/account/settings', { settings: { showRating: false, duels: false } }, me);
 check('the two switches in Settings', r.data.user.settings.showRating === false && r.data.user.settings.duels === false, r);
 

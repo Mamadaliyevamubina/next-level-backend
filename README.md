@@ -242,7 +242,7 @@ All routes except `/api/catalog`, `/api/auth/register`, `/api/auth/login`, `/api
 | POST | `/api/auth/login` | Log in with login name (or email) and password `{ username, password, shared?, code? }`, returns a token, or `{ next: 'code' }` for two-step login |
 | POST | `/api/auth/logout` | Ends this login on the server |
 | POST | `/api/auth/confirm` | Password again before a harmful action `{ password }` (after a 403 with `code: 'confirm'`) |
-| POST | `/api/auth/student` | Student login `{ name, student_id, pin? or new_pin? }`; answers `{ next: 'pin' }` or `{ next: 'new_pin' }` when it needs one |
+| POST | `/api/auth/student` | Student login `{ name, student_id, pin? or new_pin? with start_code }`; answers `{ next: 'pin' }` or `{ next: 'new_pin' }` when it needs one |
 | GET | `/api/auth/me` | Current user, with subject, teacher and settings |
 | PATCH | `/api/account/profile` | Change name, login name, email, class, subject or teacher (a new teacher means re-approval) |
 | PATCH | `/api/account/settings` | Appearance and study settings |
@@ -273,7 +273,7 @@ All routes except `/api/catalog`, `/api/auth/register`, `/api/auth/login`, `/api
 | GET | `/api/profiles/pictures?ids=1,2` | Several pictures in one request |
 | POST/GET | `/api/profiles/here`, `/api/profiles/online` | "I am here" from each open page (kept in memory only), and who is online or solving |
 | GET | `/api/leaderboard?by=solved\|accuracy`, `/api/leaderboard/students/:id` | The competition (accuracy needs 10 answers); teachers open one student by subject |
-| GET | `/api/teacher/statistics`, `/class?name=&subject=`, `/students/:id` | Teacher: average and correct answers by class, by student, by assignment (first tries only) |
+| GET | `/api/teacher/statistics`, `/class?name=&subject=`, `/students/:id` | Teacher: average and correct answers by class, by student, by assignment (first tries only). `/class` also has every topic, kind of question, homework and the last 14 days for each student (`src/classStats.js`); `/students/:id?subject=` adds the questions still wrong |
 | GET, POST | `/api/notifications`, `/seen` | The messages under the bell, newest first; `/seen` marks them as read |
 | GET | `/api/teacher/news` | Teacher: first place this week, homework of the last day, students who left timed homework, sign-ups waiting |
 | POST | `/api/assignments/:id/submit` | Student: hand it in (answers lock until the teacher reopens it) |
@@ -281,12 +281,14 @@ All routes except `/api/catalog`, `/api/auth/register`, `/api/auth/login`, `/api
 | DELETE | `/api/account/sessions`, `/:id` | Log out all other devices, or one |
 | POST | `/api/account/two-step`, `/on`, `/off` | Staff: set up two-step login |
 | POST | `/api/account/pin` | Student: change own PIN `{ current, next }` |
-| DELETE | `/api/teacher/students/:id/pin` | Teacher: reset a forgotten PIN |
+| DELETE | `/api/teacher/students/:id/pin` | Teacher: reset a forgotten PIN; answers the student's start code, shown once |
+| POST | `/api/teacher/start-codes` | Teacher: new start codes `{ class_name }` for students without a PIN. They work once, for 30 days |
 | GET, POST | `/api/admin/first-logins`, `/api/admin/users/:id/first-code` | Admin: teachers and their first login; make a code that works once, for 14 days |
 | POST | `/api/auth/first` | Teacher's first login: `{ code }` tells who it is for, `{ code, password }` saves the password and logs in |
 | GET, POST | `/api/teacher/assignments/:id/students/:studentId/left`, `/allow`, `/disqualify`, `/reopen` | The student's teacher of the subject: what happened when they left timed work, and the decision |
 | GET, POST | `/api/admin/roster` | Super admin: replace every account with the school list |
 | POST | `/api/admin/roster/teacher` | Super admin: give whole classes a teacher for one more subject |
+| POST | `/api/admin/roster/classes` | Super admin: add classes of grades 4 to 8 with their students, Computer Science only. Adds all or nothing |
 | GET, PATCH | `/api/admin/requests` | Super admin: website requests from the Telegram bot; approve, reject, mark as done |
 | POST, DELETE | `/api/admin/requests/key` | Super admin: make the reading key (shown once, only its hash is stored) or delete it |
 | GET | `/api/approved-requests` | With the reading key as Bearer token: the approved requests still to build, without their senders. Their pictures: `/api/approved-requests/pictures/:id` |
@@ -308,6 +310,7 @@ All routes except `/api/catalog`, `/api/auth/register`, `/api/auth/login`, `/api
 | * | `/api/physics-group` | The private study group of teachers who take AS Physics: plan, ticks, lists of questions, notes, cards, chat, members. Everybody who is not a member gets 404, admins too. A super admin starts it; its lead adds and removes members. The plan, notes and cards are the files in `seed/study/` |
 | * | `/api/arena` | The competition: `/me`, `/league`, `/boards/:board`, `/awards`, `/names`, `/players/:id`, and `/duels`. Ratings, leagues and awards are worked out again from the saved answers (`src/arena.js`), only duels are stored. Two students can duel again and again, but only their first two duels of a day count |
 | | Homework first | While a student has homework to hand in (not a mock exam), the lists of questions, practice questions and new duels answer 409 with `code: homework_first` (`src/homeworkFirst.js`). A question open when the homework arrived can be finished for two hours, and a started duel too |
+| GET | `/api/teacher/duels` | Teachers: the duels of the last 30 days with their own students: who asked whom, in what, and the result |
 | PUT | `/api/chat/:class/messages/:id/reaction` | React to a message in the class chat `{ emoji }`, one reaction for each person; `null` takes it back. The emojis are a fixed, friendly list (`src/routes/chat.js`) |
 | GET | `/api/papers` | Papers, chapters, exam sittings and your progress |
 | GET | `/api/papers/:paper/questions` | Question list; filters `chapter`, `exam`, `type`, `search`, `status` (`new`/`review`/`done`), `bookmarked=1` |
