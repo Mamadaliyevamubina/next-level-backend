@@ -8,6 +8,7 @@ import bcrypt from 'bcryptjs';
 import { inTransaction, query } from '../db.js';
 import { isStaff, requireAuth, requireTeacher, wrap } from '../auth.js';
 import * as stats from '../stats.js';
+import { WATCH_DAYS, watchedDuels } from '../duels.js';
 import { visiblePapers } from '../scope.js';
 import { settleExpired } from '../mock.js';
 import {
@@ -38,6 +39,11 @@ export async function findStudent(req, id) {
   );
   return rows[0] || null;
 }
+
+// Who asked whom for a duel, in what, and how it went. Students are not told that their teachers see this.
+router.get('/duels', wrap(async (req, res) => {
+  res.json({ days: WATCH_DAYS, duels: await watchedDuels(scope(req)) });
+}));
 
 // News for the pop-up after login: the teacher's own students (every student for admins), and homework of the last day.
 router.get('/news', wrap(async (req, res) => {

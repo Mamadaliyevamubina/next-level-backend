@@ -39,6 +39,7 @@ const SETTING_RULES = {
   duels: 'boolean', // others may ask them for a duel
   defaultPaper: [null, 1, 2, 3, 4, 11, 12],
   dailyGoal: 'goal',
+  tour: 'boolean', // took the tour of the website, or did not want it
 };
 
 const DEFAULT_SETTINGS = {
@@ -69,11 +70,14 @@ export function cleanSettings(input) {
 }
 
 // Full profile of one user, as sent to the browser (never includes the password hash).
+// tour: 'new' for somebody at their first login, 'ask' when that is not certain, null for everybody who knows the site.
 // subject_name and teacher_name list every subject and teacher of a student, e.g. "Chemistry (9701), Biology (9700)".
 export async function loadProfile(id) {
   const { rows } = await query(
     `SELECT u.id, u.username, u.student_id, u.name, u.email, u.role, u.status, u.grade, u.class_name, u.subject_id, u.teacher_id,
             u.settings, u.created_at, u.google_sub IS NOT NULL AS google_linked, u.id_login,
+            CASE WHEN coalesce((u.settings->>'tour')::boolean, false) OR EXISTS (SELECT 1 FROM attempts WHERE user_id = u.id) OR EXISTS (SELECT 1 FROM assignments WHERE teacher_id = u.id) THEN NULL
+                 WHEN (SELECT count(*) FROM security_events WHERE user_id = u.id AND kind = 'login') <= 1 THEN 'new' ELSE 'ask' END AS tour,
             coalesce(ss.subjects, '[]') AS subjects, ss.subject_name, ss.teacher_name,
             coalesce((SELECT json_agg(json_build_object('id', ts.subject_id, 'name', sx.name) ORDER BY sx.name)
                         FROM teacher_subjects ts JOIN subjects sx ON sx.id = ts.subject_id

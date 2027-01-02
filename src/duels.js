@@ -31,6 +31,26 @@ const SIDE = (who) => `(SELECT json_build_object(
          WHERE user_id = d.${who}_id AND question_id = ANY(d.questions) AND created_at <= d.${who}_started + interval '${DUEL_MINUTES} minutes'
          ORDER BY question_id, created_at, id) t) AS ${who}`;
 
+// The duels of the last weeks with at least one student of this teacher in them, for the teacher's own page. `who` is the
+// teacher's students as SQL (scope in routes/teacher.js). Students get nothing from here.
+export const WATCH_DAYS = 30;
+export async function watchedDuels({ sql, params }) {
+  await settleDuels();
+  const person = (who) => `json_build_object('id', ${who}.id, 'name', ${who}.name, 'class_name', ${who}.class_name, 'started', d.${who}_started IS NOT NULL,
+    'time_up', coalesce(d.${who}_started + interval '${DUEL_MINUTES} minutes' < now(), false)) AS ${who}_who`;
+  const { rows } = await query(
+    `SELECT d.id, sub.id AS subject_id, sub.name AS subject, d.created_at, d.created_at + interval '${DUEL_HOURS} hours' AS until, d.settled_at, d.result,
+            cardinality(d.questions) AS size, (SELECT sum(q.marks)::int FROM questions q WHERE q.id = ANY(d.questions)) AS marks,
+            ${person('challenger')}, ${person('opponent')}, ${SIDE('challenger')}, ${SIDE('opponent')}
+       FROM duels d JOIN subjects sub ON sub.id = d.subject_id JOIN users challenger ON challenger.id = d.challenger_id JOIN users opponent ON opponent.id = d.opponent_id
+      WHERE d.created_at > now() - interval '${WATCH_DAYS} days' AND EXISTS (SELECT 1 FROM users s WHERE s.id IN (d.challenger_id, d.opponent_id) AND ${sql})
+      ORDER BY d.created_at DESC, d.id DESC LIMIT 500`, params);
+  return rows.map(({ challenger, opponent, challenger_who: c, opponent_who: o, ...d }) => {
+    const side = (who, n) => ({ ...who, answered: n.answered, score: who.started ? n.score : null, done: who.started && (who.time_up || n.answered >= d.size) });
+    return { ...d, state: d.result ? 'over' : o.started ? 'playing' : 'asked', challenger: side(c, challenger), opponent: side(o, opponent) };
+  });
+}
+
 // Duels that are over get their result. Runs before anything about the competition is read.
 export async function settleDuels() {
   const { rows } = await query(

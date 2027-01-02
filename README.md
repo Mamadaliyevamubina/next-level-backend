@@ -273,7 +273,7 @@ All routes except `/api/catalog`, `/api/auth/register`, `/api/auth/login`, `/api
 | GET | `/api/profiles/pictures?ids=1,2` | Several pictures in one request |
 | POST/GET | `/api/profiles/here`, `/api/profiles/online` | "I am here" from each open page (kept in memory only), and who is online or solving |
 | GET | `/api/leaderboard?by=solved\|accuracy`, `/api/leaderboard/students/:id` | The competition (accuracy needs 10 answers); teachers open one student by subject |
-| GET | `/api/teacher/statistics`, `/class?name=&subject=`, `/students/:id` | Teacher: average and correct answers by class, by student, by assignment (first tries only) |
+| GET | `/api/teacher/statistics`, `/class?name=&subject=`, `/students/:id` | Teacher: average and correct answers by class, by student, by assignment (first tries only). `/class` also has every topic, kind of question, homework and the last 14 days for each student (`src/classStats.js`); `/students/:id?subject=` adds the questions still wrong |
 | GET, POST | `/api/notifications`, `/seen` | The messages under the bell, newest first; `/seen` marks them as read |
 | GET | `/api/teacher/news` | Teacher: first place this week, homework of the last day, students who left timed homework, sign-ups waiting |
 | POST | `/api/assignments/:id/submit` | Student: hand it in (answers lock until the teacher reopens it) |
@@ -308,6 +308,7 @@ All routes except `/api/catalog`, `/api/auth/register`, `/api/auth/login`, `/api
 | * | `/api/physics-group` | The private study group of teachers who take AS Physics: plan, ticks, lists of questions, notes, cards, chat, members. Everybody who is not a member gets 404, admins too. A super admin starts it; its lead adds and removes members. The plan, notes and cards are the files in `seed/study/` |
 | * | `/api/arena` | The competition: `/me`, `/league`, `/boards/:board`, `/awards`, `/names`, `/players/:id`, and `/duels`. Ratings, leagues and awards are worked out again from the saved answers (`src/arena.js`), only duels are stored. Two students can duel again and again, but only their first two duels of a day count |
 | | Homework first | While a student has homework to hand in (not a mock exam), the lists of questions, practice questions and new duels answer 409 with `code: homework_first` (`src/homeworkFirst.js`). A question open when the homework arrived can be finished for two hours, and a started duel too |
+| GET | `/api/teacher/duels` | Teachers: the duels of the last 30 days with their own students: who asked whom, in what, and the result |
 | PUT | `/api/chat/:class/messages/:id/reaction` | React to a message in the class chat `{ emoji }`, one reaction for each person; `null` takes it back. The emojis are a fixed, friendly list (`src/routes/chat.js`) |
 | GET | `/api/papers` | Papers, chapters, exam sittings and your progress |
 | GET | `/api/papers/:paper/questions` | Question list; filters `chapter`, `exam`, `type`, `search`, `status` (`new`/`review`/`done`), `bookmarked=1` |
