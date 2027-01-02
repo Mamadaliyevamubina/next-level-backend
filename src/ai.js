@@ -16,6 +16,7 @@ import path from 'node:path';
 import Anthropic from '@anthropic-ai/sdk';
 import { PROVIDERS, countUse, keyOf, ready, reportProblem } from './aiKeys.js';
 import { query } from './db.js';
+import { hasDrawing, wordsOf } from './drawing.js';
 import { explainEnabled } from './explain.js';
 import { askFree, freeReady } from './freeAi.js';
 import { checkNumbers, losesMark, markNumbers } from './numbers.js';
@@ -90,6 +91,14 @@ const SIMPLE_SCHEMA = {
   required: [...SCHEMA.required, 'sure'],
 };
 
+// An answer made on the website's drawing board.
+const DRAWN_NOTE = `The student answered with the drawing in the last picture, made on a screen with a mouse or a finger. Only what is in blue, red or green ink is theirs; everything black or grey was printed there before. Words typed beside the drawing are in student_answer.
+Mark what the drawing shows, as an examiner marks a drawing on paper:
+- Look at every part of it: axes, scales, units, each plotted point, the line, labels, arrows, bonds, charges. Compare each with the mark scheme.
+- A point within about half a small square of its place is correct. Do not take marks for shaky lines, untidy writing or a line that is a little thick. Ignore demands for a sharp pencil or a ruler when the line is clearly meant to be straight.
+- Do not guess what you cannot see. If a part is missing or cannot be read, it earns nothing, and teacher_feedback says so.
+- Describe the drawing to the student by its parts (for example "your line from 10 to 20 s").`;
+
 const LIMITS = { answer: 8000, field: 6000, figures: 12, imageBytes: 4_000_000 };
 const FIGURE_PATH = /^figures\/[\w-]+(\/[\w.-]+)*\.(jpg|jpeg|png)$/;
 // A page of a teacher's own file (routes/uploads.js). The name ends like a picture of a question's introduction, so the
@@ -152,6 +161,7 @@ function letterAnswer(text) {
 
 // A calculation that the rules settle without AI, or null.
 export function byRules(question, answer) {
+  if (hasDrawing(answer)) return null;
   const r = markNumbers(question.answer_key, answer, question.marks, question.prompt);
   if (!r) return null;
   const right = r.mark >= question.marks;
@@ -227,10 +237,11 @@ const paidIn = (u) => Math.ceil((u?.input_tokens || 0) + (u?.cache_creation_inpu
 
 // `system` is a text, or blocks with what Claude should keep. `question` (optional) is the part of the text that is the same for
 // everybody who answers; `text` is the rest.
-async function askClaude(system, text, images, { schema = SCHEMA, effort = 'medium', question = '', keep = false } = {}) {
+async function askClaude(system, text, images, { schema = SCHEMA, effort = 'medium', question = '', keep = false, drawing = null } = {}) {
   const content = [];
   if (images.length) content.push({ type: 'text', text: 'Images from the question paper and mark scheme:' }, ...images.map((im) => ({ type: 'image', source: { type: 'base64', media_type: im.media, data: im.data } })));
   if (question) content.push({ type: 'text', text: question, ...(keep && KEEP) });
+  if (drawing) content.push({ type: 'text', text: 'The picture of what the student drew:' }, { type: 'image', source: { type: 'base64', media_type: drawing.media, data: drawing.data } });
   content.push({ type: 'text', text });
   const message = await claude().beta.messages.create({
     model: PROVIDERS.claude.model(),
@@ -370,12 +381,13 @@ const cacheKey = (q, answer) => crypto.createHash('sha1').update(`${q.id}\n${q.m
 // ---------------------------------------------------------------------------------------------------------
 
 // Marks one answer. question needs: id, marks, criteria, prompt, context_note, max_note, rejects, final_answer,
-// answer_type, figures, answer_figures, label, exam_label, subject_name.
+// answer_type, figures, answer_figures, label, exam_label, subject_name. picture: { media, data } of an answer with a drawing.
 // Returns { mark, ticked (0-based scheme indexes), correct, marked_by, feedback (teacher), hint (student) }.
-export async function markAnswer(question, rawAnswer) {
-  const answer = clip(rawAnswer, LIMITS.answer).trim();
+export async function markAnswer(question, rawAnswer, picture = null) {
+  const drawn = hasDrawing(rawAnswer);
+  const answer = clip(wordsOf(rawAnswer), LIMITS.answer).trim();
   const marks = question.marks;
-  if (!answer) return { mark: 0, ticked: [], correct: false, marked_by: 'auto', feedback: 'No answer written.', hint: null };
+  if (!answer && !drawn) return { mark: 0, ticked: [], correct: false, marked_by: 'auto', feedback: 'No answer written.', hint: null };
 
   if (isLetterQuestion(question)) {
     const right = letterAnswer(answer) === question.final_answer.trim();
@@ -386,19 +398,20 @@ export async function markAnswer(question, rawAnswer) {
     };
   }
   if (isDrawing(question)) throw new MarkingError('This answer is on paper, so it is marked by a person.', 400);
-  if (hasNoIdea(answer)) {
+  if (hasNoIdea(answer) && !drawn) {
     return { mark: 0, ticked: [], correct: false, marked_by: 'auto', feedback: 'Wrote that they do not know.', hint: 'Next step: Write down anything you know about it. A part of the answer can already earn a mark.' };
   }
-  const counted = byRules(question, answer);
+  const counted = byRules(question, rawAnswer);
   if (counted) return counted;
-  const numbers = question.answer_key && checkNumbers(question.answer_key, answer);
+  const numbers = !drawn && question.answer_key && checkNumbers(question.answer_key, answer);
   const boxes = numbers && !numbers.isPlain ? numbers : null;
   if (!question.criteria.length) throw new MarkingError('This question has no mark scheme points to mark against.', 400);
 
   if (!aiEnabled() && boxes) throw new MarkingError(`${boxes.notes.join(' ') || 'Your final answer is right.'} Compare your working with the mark scheme and mark it yourself.`, 503);
   if (!aiEnabled()) throw new MarkingError('AI marking is not set up on the server yet. Ask your teacher.', 503);
 
-  const key = cacheKey(question, answer);
+  if (drawn && !picture) throw new MarkingError('The picture of the drawing is missing.', 400);
+  const key = cacheKey(question, `${answer}\n${picture?.data || ''}`);
   const hit = cache.get(key);
   if (hit && hit.at > Date.now() - CACHE_MS) return { ...hit.result };
 
@@ -417,7 +430,8 @@ export async function markAnswer(question, rawAnswer) {
     showModel && `<model_answer>\n${clip(question.final_answer, LIMITS.field)}\n</model_answer>`,
   ].filter(Boolean).join('\n\n');
   const text = [
-    `<student_answer>\n${answer}\n</student_answer>`,
+    `<student_answer>\n${answer || '(no words, only the drawing)'}\n</student_answer>`,
+    drawn && DRAWN_NOTE,
     boxes && `<checked_by_program>\nA program compared the final answer with the scheme, with units and rounding. Trust it: ${boxes.right ? 'the final answer is right, with its unit.' : boxes.notes.join(' ')}\n${boxes.right ? 'Decide the marks for the working or explanation.' : 'The mark for the final answer is lost, unless the only fault is a missing unit that the working shows correctly, or the scheme allows an error carried forward. Give the marks that the working earns, and help the student find the first wrong step without only repeating the answer.'}\n</checked_by_program>`,
     'Mark the student answer.',
   ].filter(Boolean).join('\n\n');
@@ -427,7 +441,7 @@ export async function markAnswer(question, rawAnswer) {
     && !/\becf\b|carried forward|candidate/i.test(`${question.max_note} ${question.rejects.join(' ')} ${question.criteria.map((c) => c.point).join(' ')}`);
   const capped = (r) => (wrong && r.mark >= marks ? { ...r, mark: marks - 1, correct: false } : r);
 
-  const free = isSimple(question) && await askGroq(SYSTEM + note, `${asked}\n\n${text}`);
+  const free = !drawn && isSimple(question) && await askGroq(SYSTEM + note, `${asked}\n\n${text}`);
   if (free) return remember(key, capped(toResult(free, question)));
 
   const images = (await Promise.all([...neededFigures(question), ...(question.answer_figures || [])].slice(0, LIMITS.figures).map(loadImage))).filter(Boolean);
@@ -435,7 +449,7 @@ export async function markAnswer(question, rawAnswer) {
   const keep = classIsOnIt(question.id);
   let result;
   try {
-    result = capped(toResult(await slot(() => askClaude(system, text, images, { question: asked, keep })), question));
+    result = capped(toResult(await slot(() => askClaude(system, text, images, { question: asked, keep, drawing: picture })), question));
   } catch (err) {
     throw explainFailure(err);
   }

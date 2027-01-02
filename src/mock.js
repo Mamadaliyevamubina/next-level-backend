@@ -1,4 +1,5 @@
 import { query } from './db.js';
+import { dropPicture, hasDrawing, keptPicture, mockKey } from './drawing.js';
 import { MARKING_COLUMNS, MarkingError, aiEnabled, byRules, isDrawing, markAnswer } from './ai.js';
 
 // Mock exams: assignments of kind 'mock'. The student presses Start, the clock runs for time_limit_min minutes,
@@ -48,6 +49,7 @@ const running = new Set();
 // background; blank answers get 0 without calling the AI. Errors are kept per answer for the teacher to see.
 export async function suggestMarks(assignmentId, studentId) {
   const key = `${assignmentId}:${studentId}`;
+  const pictureKey = (row) => mockKey(assignmentId, studentId, row.id);
   if (running.has(key)) return;
   running.add(key);
   try {
@@ -68,16 +70,17 @@ export async function suggestMarks(assignmentId, studentId) {
       let feedback = null;
       let error = null;
       if (isDrawing(row)) {
-        error = row.answer.trim() ? 'Drawn on paper: mark it from the student’s sheet.' : 'To draw on paper, but the student did not say that they drew it. Check their sheet.';
+        error = hasDrawing(row.answer) ? 'Drawn on the website: look at the drawing and mark it.' : row.answer.trim() ? 'Drawn on paper: mark it from the student’s sheet.' : 'To draw on paper, but the student did not say that they drew it. Check their sheet.';
       } else if (row.answer.trim()) {
         if (!aiEnabled() && !byRules(row, row.answer)) {
           error = 'AI marking is not set up on the server.';
         } else {
           try {
-            const result = await markAnswer(row, row.answer);
+            const result = await markAnswer(row, row.answer, hasDrawing(row.answer) ? await keptPicture(pictureKey(row)) : null);
             mark = result.mark;
             ticked = result.ticked;
             feedback = result.feedback;
+            if (hasDrawing(row.answer)) await dropPicture(pictureKey(row));
           } catch (err) {
             error = err instanceof MarkingError ? err.message : 'The AI marker could not mark this answer.';
             if (!(err instanceof MarkingError)) console.error('Mock exam AI marking failed:', err);
