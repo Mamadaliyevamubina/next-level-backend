@@ -2,6 +2,7 @@ import { query } from './db.js';
 import { FINISHED } from './finished.js';
 import { ZONE } from './learning.js';
 import { PREVIEW } from './stats.js';
+import { PACES, PUT_RIGHT, isQuick, median } from './nextSteps.js';
 
 // The numbers behind the statistics of one class in one subject (routes/statistics.js). One query reads every first try, and
 // everything else is counted here. The website turns the numbers into words (client/src/lib/studentPoints.js).
@@ -26,13 +27,14 @@ function add(sum, r) {
 }
 const into = (map, key, r) => { if (!map.has(key)) map.set(key, empty()); add(map.get(key), r); };
 
-// First tries of these students in this subject. fixed: they lost marks, and got every mark on a later try.
+// First tries of these students in this subject. fixed: they lost marks, and got every mark on a later day.
+// secs: the time since their answer before this one.
 const firstTries = (ids, subject) => query(
   `SELECT f.user_id, f.question_id, q.paper, q.chapter, q.answer_type, f.awarded, f.marks, f.created_at, btrim(f.answer) = '' AS blank,
+          f.marked_by = 'self' AS self, pace.secs,
           to_char(f.created_at AT TIME ZONE '${ZONE}', 'YYYY-MM-DD') AS day,
-          f.awarded < f.marks AND EXISTS (SELECT 1 FROM attempts a WHERE a.user_id = f.user_id AND a.question_id = f.question_id
-            AND a.marked_by <> 'waiting' AND a.awarded >= a.marks AND a.created_at > f.created_at) AS fixed
-     FROM first_attempts f JOIN questions q ON q.id = f.question_id JOIN papers p ON p.number = q.paper
+          f.awarded < f.marks AND ${PUT_RIGHT} AS fixed
+     FROM first_attempts f LEFT JOIN (${PACES}) pace ON pace.id = f.id JOIN questions q ON q.id = f.question_id JOIN papers p ON p.number = q.paper
     WHERE f.user_id = ANY($1) AND p.subject_id = $2`,
   [ids, subject],
 );
@@ -57,16 +59,20 @@ export async function classStats(students, subject, { staff, teacher }) {
   const [{ rows: tries }, { rows: work }, { rows: seen }, { rows: topics }] = await Promise.all([
     firstTries(ids, subject), homework(ids, subject, staff, teacher),
     query('SELECT id, last_seen_at FROM users WHERE id = ANY($1)', [ids]),
-    query(`SELECT c.paper, c.number AS chapter, c.name, p.label AS paper_label FROM chapters c JOIN papers p ON p.number = c.paper
+    query(`SELECT c.paper, c.number AS chapter, c.name, p.label AS paper_label, b.pages AS book FROM chapters c JOIN papers p ON p.number = c.paper
+             LEFT JOIN topic_books b ON b.subject_id = p.subject_id AND b.chapter = c.number
             WHERE p.subject_id = $1 AND NOT p.hidden ORDER BY c.paper, c.number`, [subject]),
   ]);
   const now = Date.now();
   const all = { topics: new Map(), kinds: new Map(), days: new Map(), questions: new Map() };
   const mine = new Map(ids.map((id) => [id, {
-    topics: new Map(), kinds: new Map(), days: new Set(), week: empty(), before: empty(), blank: 0, lost: 0, fixed: 0, last_answer_at: null,
+    topics: new Map(), kinds: new Map(), days: new Set(), week: empty(), before: empty(), blank: 0, lost: 0, fixed: 0, self: 0, last_answer_at: null,
+    secs: [], quick: empty(), steady: empty(),
   }]));
   for (const r of tries) {
     const s = mine.get(r.user_id);
+    if (!s.last_answer_at || r.created_at > s.last_answer_at) s.last_answer_at = r.created_at;
+    if (r.self) { s.self += 1; continue; } // a mark they gave themselves says nothing about what they know
     const topic = `${r.paper}-${r.chapter}`;
     const kind = KINDS[r.answer_type] || 'written';
     const age = (now - r.created_at.getTime()) / DAY;
@@ -76,7 +82,7 @@ export async function classStats(students, subject, { staff, teacher }) {
     if (age < 7) add(s.week, r); else if (age < 28) add(s.before, r);
     if (r.blank) s.blank += 1;
     if (r.awarded < r.marks) { s.lost += 1; if (r.fixed) s.fixed += 1; }
-    if (!s.last_answer_at || r.created_at > s.last_answer_at) s.last_answer_at = r.created_at;
+    if (r.secs !== null) { s.secs.push(r.secs); add(isQuick(r.answer_type, r.secs) ? s.quick : s.steady, r); }
     if (!all.questions.has(r.question_id)) all.questions.set(r.question_id, { ...empty(), wrong: [] });
     const q = all.questions.get(r.question_id);
     add(q, r);
@@ -98,20 +104,20 @@ export async function classStats(students, subject, { staff, teacher }) {
     days: lastDays(now, 14).map((day) => ({ day, ...(all.days.get(day) || empty()) })),
     hard: hard.map(([id, { answered, earned, available, wrong }]) => ({ ...texts.find((t) => t.id === id), answered, earned, available, wrong })),
     students: students.map((s) => {
-      const { days, topics: t, kinds, ...numbers } = mine.get(s.id);
+      const { days, topics: t, kinds, secs, ...numbers } = mine.get(s.id);
       const { student_id, ...hw } = work.find((w) => w.student_id === s.id) || none;
-      return { ...s, ...numbers, active_days: days.size, topics: Object.fromEntries(t), kinds: Object.fromEntries(kinds), homework: hw, last_seen_at: seen.find((u) => u.id === s.id)?.last_seen_at || null };
+      return { ...s, ...numbers, typical_secs: median(secs), active_days: days.size, topics: Object.fromEntries(t), kinds: Object.fromEntries(kinds), homework: hw, last_seen_at: seen.find((u) => u.id === s.id)?.last_seen_at || null };
     }),
   };
 }
 
-// The questions one student still has wrong in a subject (no full marks on any try), newest first.
+// The questions one student still has wrong in a subject (not put right on a later day), newest first.
 export async function stillWrong(studentId, subject, limit = 20) {
   const { rows } = await query(
     `SELECT f.question_id AS id, f.awarded, f.marks, f.answer, f.ai_feedback, f.created_at, q.label, q.subtopic, q.answer_type, p.label AS paper_label, e.label AS exam_label, ${PREVIEW} AS preview
        FROM first_attempts f JOIN questions q ON q.id = f.question_id JOIN papers p ON p.number = q.paper LEFT JOIN exam_papers e ON e.code = q.exam_code
       WHERE f.user_id = $1 AND p.subject_id = $2 AND f.awarded < f.marks
-        AND NOT EXISTS (SELECT 1 FROM attempts a WHERE a.user_id = f.user_id AND a.question_id = f.question_id AND a.marked_by <> 'waiting' AND a.awarded >= a.marks)
+        AND NOT ${PUT_RIGHT}
       ORDER BY f.created_at DESC, f.id DESC LIMIT $3`,
     [studentId, subject, limit],
   );

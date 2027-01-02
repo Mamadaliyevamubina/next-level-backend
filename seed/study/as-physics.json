@@ -71,6 +71,12 @@
    "chapter": 1,
    "title": "Physical quantities and estimates",
    "aim": "Magnitude and unit, sensible estimates",
+   "best": [
+    "jPm_5eNy1MU",
+    "Estimating Physical Quantities",
+    "3:29",
+    "Physics Online"
+   ],
    "videos": [
     [
      "mSHi8v4Ides",
@@ -106,6 +112,12 @@
    "chapter": 1,
    "title": "SI units and checking equations",
    "aim": "Base units, prefixes, homogeneity",
+   "best": [
+    "ZXnHzGcOhGQ",
+    "Homogeneity of physics equations",
+    "4:17",
+    "Cowen Physics"
+   ],
    "videos": [
     [
      "FVLDshzPj1s",
@@ -147,6 +159,12 @@
    "chapter": 1,
    "title": "Errors and uncertainties",
    "aim": "Systematic and random errors, precision, adding uncertainties",
+   "best": [
+    "Chi-ju6ityc",
+    "All of uncertainties",
+    "11:10",
+    "ZPhysics"
+   ],
    "videos": [
     [
      "HuT3IXXML08",
@@ -195,6 +213,12 @@
    "chapter": 1,
    "title": "Scalars and vectors",
    "aim": "Adding vectors, splitting into components",
+   "best": [
+    "0TGTSLn3dsc",
+    "Easy Vector Resolving Trick",
+    "10:00",
+    "Science Shorts"
+   ],
    "videos": [
     [
      "qMXa06iJFuo",
@@ -224,6 +248,12 @@
    "chapter": 2,
    "title": "Motion graphs",
    "aim": "Gradients and areas of motion graphs",
+   "best": [
+    "C6vBeydZZqo",
+    "Displacement-Time and Velocity-Time Graphs",
+    "5:23",
+    "Physics Online"
+   ],
    "videos": [
     [
      "NEkR2RZbnOA",
@@ -271,6 +301,12 @@
    "chapter": 2,
    "title": "Equations of motion (1 of 2)",
    "aim": "Deriving and using the four equations",
+   "best": [
+    "rCi3exlvdo0",
+    "Deriving the SUVAT Equations of Motion",
+    "5:06",
+    "Physics Online"
+   ],
    "videos": [
     [
      "DrvNWStpqBo",
@@ -313,6 +349,12 @@
    "chapter": 2,
    "title": "Equations of motion (2 of 2)",
    "aim": "Deriving and using the four equations",
+   "best": [
+    "O-PvBh15ILc",
+    "SUVAT Equations of Motion Questions",
+    "4:47",
+    "Physics Online"
+   ],
    "videos": [
     [
      "aYa_pGhYL3U",
@@ -354,6 +396,12 @@
    "chapter": 2,
    "title": "Free fall",
    "aim": "Measuring g, motion without air resistance",
+   "best": [
+    "esfy8_u01KA",
+    "Determining 'g' using a free-fall method: the experiment",
+    "4:32",
+    "Physics Online"
+   ],
    "videos": [
     [
      "hguTIpdXMm0",
@@ -394,6 +442,12 @@
    "chapter": 2,
    "title": "Projectiles",
    "aim": "Two directions at right angles",
+   "best": [
+    "9thdmEdCcKw",
+    "Projectile Motion (of an Object Fired at an Angle)",
+    "10:39",
+    "Physics Online"
+   ],
    "videos": [
     [
      "eXYYG8pds50",
@@ -433,6 +487,12 @@
    "chapter": 3,
    "title": "Mass, weight and Newton’s laws",
    "aim": "F = ma, the three laws, weight",
+   "best": [
+    "lQzo07MbeN8",
+    "Newton's Laws Explained",
+    "9:07",
+    "Physics Online"
+   ],
    "videos": [
     [
      "EqxmLTWF8B4",
@@ -483,6 +543,12 @@
    "chapter": 3,
    "title": "Drag and terminal velocity",
    "aim": "Motion with air resistance",
+   "best": [
+    "MNfANj2vkUU",
+    "Terminal Velocity",
+    "5:22",
+    "Physics Online"
+   ],
    "videos": [
     [
      "eYuvWQ-O_eM",
@@ -524,6 +590,12 @@
    "chapter": 3,
    "title": "Momentum and collisions (1 of 4)",
    "aim": "Conservation in one and two dimensions, elastic and inelastic",
+   "best": [
+    "XefR-1rwcu4",
+    "Conservation of Linear Momentum",
+    "6:29",
+    "Physics Online"
+   ],
    "videos": [
     [
      "tp-YrxfvPA0",
@@ -560,6 +632,12 @@
    "chapter": 3,
    "title": "Momentum and collisions (2 of 4)",
    "aim": "Conservation in one and two dimensions, elastic and inelastic",
+   "best": [
+    "qOCxkFckm8E",
+    "Elastic, Inelastic and Perfectly Inelastic Collisions",
+    "3:06",
+    "Physics Online"
+   ],
    "videos": [
     [
      "_f-itwoYJH8",
@@ -602,6 +680,12 @@
    "chapter": 3,
    "title": "Momentum and collisions (3 of 4)",
    "aim": "Conservation in one and two dimensions, elastic and inelastic",
+   "best": [
+    "trPCwp_RHJM",
+    "The Impulse of a Force",
+    "3:50",
+    "Physics Online"
+   ],
    "videos": [
     [
      "ALXGgyJqwv0",
@@ -639,6 +723,12 @@
    "chapter": 3,
    "title": "Momentum and collisions (4 of 4)",
    "aim": "Conservation in one and two dimensions, elastic and inelastic",
+   "best": [
+    "12OcLdzz-U4",
+    "Momentum in two dimensions",
+    "9:08",
+    "A Streule"
+   ],
    "videos": [
     [
      "d-pHDLXQgWw",
@@ -672,6 +762,12 @@
    "chapter": 4,
    "title": "Moments and couples (1 of 2)",
    "aim": "Centre of gravity, torque of a couple",
+   "best": [
+    "7x6SpYdkjC4",
+    "The Principle of Moments",
+    "7:11",
+    "Physics Online"
+   ],
    "videos": [
     [
      "GymMFZ7giLQ",
@@ -715,6 +811,12 @@
    "chapter": 4,
    "title": "Moments and couples (2 of 2)",
    "aim": "Centre of gravity, torque of a couple",
+   "best": [
+    "_LbeGj68atU",
+    "Torque of a Couple",
+    "3:20",
+    "Physics Online"
+   ],
    "videos": [
     [
      "O3nDcZxPmbY",
@@ -762,6 +864,12 @@
    "chapter": 4,
    "title": "Equilibrium and density",
    "aim": "Vector triangles, principle of moments, density",
+   "best": [
+    "NueuPY2Yqq4",
+    "Moments, Torque, Toppling & Couples",
+    "14:52",
+    "Science Shorts"
+   ],
    "videos": [
     [
      "UWwKeU7YN-k",
@@ -810,6 +918,12 @@
    "chapter": 4,
    "title": "Pressure in fluids and upthrust (1 of 2)",
    "aim": "Δp = ρgΔh, Archimedes",
+   "best": [
+    "Jy3ppq8OXjQ",
+    "Pressure Equation Derivation",
+    "4:10",
+    "Chris Gozzard (That Physics Guy)"
+   ],
    "videos": [
     [
      "WWD7T9SWC6Y",
@@ -848,6 +962,12 @@
    "chapter": 4,
    "title": "Pressure in fluids and upthrust (2 of 2)",
    "aim": "Δp = ρgΔh, Archimedes",
+   "best": [
+    "o7EbeVyqdko",
+    "Upthrust and Archimedes' Principle",
+    "3:37",
+    "Physics Online"
+   ],
    "videos": [
     [
      "v8nuUiEWmag",
@@ -887,6 +1007,12 @@
    "chapter": 5,
    "title": "Work and conservation of energy",
    "aim": "Work = force × displacement in its direction",
+   "best": [
+    "jSycRyhYZ6U",
+    "Work done, Kinetic energy & GPE",
+    "9:17",
+    "Science Shorts"
+   ],
    "videos": [
     [
      "n67yjpEAz1E",
@@ -921,6 +1047,12 @@
    "chapter": 5,
    "title": "Kinetic and potential energy (1 of 2)",
    "aim": "Deriving and using both formulas",
+   "best": [
+    "9VqFr-0Wi1s",
+    "Gravitational Potential Energy",
+    "2:33",
+    "Physics Online"
+   ],
    "videos": [
     [
      "1db_ri7UGjE",
@@ -954,6 +1086,12 @@
    "chapter": 5,
    "title": "Kinetic and potential energy (2 of 2)",
    "aim": "Deriving and using both formulas",
+   "best": [
+    "HEqY77RHnV0",
+    "Kinetic and potential energy of a ball on a ramp",
+    "4:12",
+    "Professor Dave Explains"
+   ],
    "videos": [
     [
      "WS2DwB_XrIE",
@@ -986,6 +1124,12 @@
    "chapter": 5,
    "title": "Power and efficiency",
    "aim": "P = W/t, P = Fv, efficiency",
+   "best": [
+    "BFIG64iGG-g",
+    "Power",
+    "6:04",
+    "Physics Online"
+   ],
    "videos": [
     [
      "E6Y_s8j2Vic",
@@ -1038,6 +1182,12 @@
    "chapter": 6,
    "title": "Springs and Hooke’s law",
    "aim": "Load, extension, spring constant",
+   "best": [
+    "taT4kdu88Vc",
+    "Springs in Parallel and Series",
+    "7:19",
+    "Physics Online"
+   ],
    "videos": [
     [
      "iR7pj7n7ZYw",
@@ -1078,6 +1228,12 @@
    "chapter": 6,
    "title": "Stress, strain and the Young modulus (1 of 2)",
    "aim": "Definitions and the wire experiment",
+   "best": [
+    "EC2dNWGSHCc",
+    "Stress, Strain and Young's Modulus",
+    "3:33",
+    "Physics Online"
+   ],
    "videos": [
     [
      "nETFbhzGX1Q",
@@ -1117,6 +1273,12 @@
    "chapter": 6,
    "title": "Stress, strain and the Young modulus (2 of 2)",
    "aim": "Definitions and the wire experiment",
+   "best": [
+    "VSLpfTTc0Sw",
+    "Young's modulus of copper: the experiment",
+    "6:41",
+    "Physics Online"
+   ],
    "videos": [
     [
      "54SqYnl-Mws",
@@ -1162,6 +1324,12 @@
    "chapter": 6,
    "title": "Elastic and plastic behaviour (1 of 2)",
    "aim": "Energy from the area under the graph",
+   "best": [
+    "aaDfHS5JVsU",
+    "Stress-Strain Curves in Detail",
+    "3:02",
+    "Physics Online"
+   ],
    "videos": [
     [
      "xlO3gfUBaG4",
@@ -1200,6 +1368,12 @@
    "chapter": 6,
    "title": "Elastic and plastic behaviour (2 of 2)",
    "aim": "Energy from the area under the graph",
+   "best": [
+    "HmmnKIPlj2U",
+    "Hooke's Law and Elastic Strain Energy",
+    "4:23",
+    "Kit Betts-Masters"
+   ],
    "videos": [
     [
      "CzOdh7KBR8U",
@@ -1246,6 +1420,12 @@
    "chapter": 7,
    "title": "Wave basics (1 of 2)",
    "aim": "Phase, v = fλ, wave graphs",
+   "best": [
+    "QJRx2smYdH0",
+    "The Wave Equation",
+    "4:11",
+    "Physics Online"
+   ],
    "videos": [
     [
      "CHu645bFDTI",
@@ -1283,6 +1463,12 @@
    "chapter": 7,
    "title": "Wave basics (2 of 2)",
    "aim": "Phase, v = fλ, wave graphs",
+   "best": [
+    "ExZWs64g-PY",
+    "Phase and Phase Difference",
+    "5:22",
+    "Physics Online"
+   ],
    "videos": [
     [
      "OlL8KWgoJEk",
@@ -1326,6 +1512,12 @@
    "chapter": 7,
    "title": "Transverse and longitudinal waves, CRO",
    "aim": "Comparing wave types, reading the time-base",
+   "best": [
+    "MzZmgk1Hjs8",
+    "How to Read an Oscilloscope",
+    "3:18",
+    "Physics Online"
+   ],
    "videos": [
     [
      "HUu3bO45I30",
@@ -1373,6 +1565,12 @@
    "chapter": 7,
    "title": "Intensity",
    "aim": "Power/area, intensity ∝ amplitude²",
+   "best": [
+    "dV7WqWIMl0o",
+    "Wave Amplitude and Intensity",
+    "2:02",
+    "Physics Online"
+   ],
    "videos": [
     [
      "31UKJwD6Q2Q",
@@ -1409,6 +1607,12 @@
    "chapter": 7,
    "title": "Doppler effect",
    "aim": "Sound from a moving source",
+   "best": [
+    "jDbdLhad3xA",
+    "The Doppler Effect",
+    "6:34",
+    "Physics Online"
+   ],
    "videos": [
     [
      "-kMlfbxXm-A",
@@ -1443,6 +1647,12 @@
    "chapter": 7,
    "title": "Electromagnetic spectrum",
    "aim": "Same speed in free space, wavelengths to remember",
+   "best": [
+    "R6I7Fh3hN3M",
+    "Electromagnetic Waves: Wavelengths and Frequencies",
+    "5:23",
+    "Physics Online"
+   ],
    "videos": [
     [
      "wQBqurnl03Q",
@@ -1483,6 +1693,12 @@
    "chapter": 7,
    "title": "Polarisation",
    "aim": "Malus’s law",
+   "best": [
+    "JWy0QsBZgbk",
+    "Polarisation of Waves",
+    "5:36",
+    "Physics Online"
+   ],
    "videos": [
     [
      "ZkL9YcU55RM",
@@ -1520,6 +1736,12 @@
    "chapter": 8,
    "title": "Stationary waves",
    "aim": "Superposition, nodes and antinodes",
+   "best": [
+    "GsP5LqGtkwE",
+    "Standing and Stationary Waves on a String",
+    "4:40",
+    "Physics Online"
+   ],
    "videos": [
     [
      "Oypsme6cb0k",
@@ -1576,6 +1798,12 @@
    "chapter": 8,
    "title": "Diffraction and two-slit interference (1 of 2)",
    "aim": "Gap width, coherence, λ = ax/D",
+   "best": [
+    "S9U_KWP5gB8",
+    "Coherence and Path Difference",
+    "3:24",
+    "Physics Online"
+   ],
    "videos": [
     [
      "m2s9qz6aeSU",
@@ -1621,6 +1849,12 @@
    "chapter": 8,
    "title": "Diffraction and two-slit interference (2 of 2)",
    "aim": "Gap width, coherence, λ = ax/D",
+   "best": [
+    "ijVG0fOueIM",
+    "Young's Double Slit Experiment",
+    "4:39",
+    "Physics Online"
+   ],
    "videos": [
     [
      "ICRiCgUJxGM",
@@ -1661,6 +1895,12 @@
    "chapter": 8,
    "title": "Diffraction grating",
    "aim": "d sin θ = nλ",
+   "best": [
+    "flPSbngdLwI",
+    "Diffraction Gratings",
+    "6:16",
+    "Physics Online"
+   ],
    "videos": [
     [
      "4_d3ac4TLbY",
@@ -1695,6 +1935,12 @@
    "chapter": 9,
    "title": "Charge and drift velocity",
    "aim": "Q = It, I = Anvq",
+   "best": [
+    "5HFRs8X4gU0",
+    "Mean Drift Velocity",
+    "4:33",
+    "Physics Online"
+   ],
    "videos": [
     [
      "26Ofxwjr8rI",
@@ -1731,6 +1977,12 @@
    "chapter": 9,
    "title": "Current, p.d., resistance and power",
    "aim": "V = W/Q, V = IR, three power formulas",
+   "best": [
+    "NWCi2jUh2o8",
+    "Electricity - Charge, Current, PD & Resistance",
+    "12:46",
+    "Science Shorts"
+   ],
    "videos": [
     [
      "c5trAShu6hc",
@@ -1780,6 +2032,12 @@
    "chapter": 9,
    "title": "I–V characteristics",
    "aim": "Conductor, lamp, diode, Ohm’s law",
+   "best": [
+    "hfPK6Lxdlfg",
+    "IV Characteristics of Resistors, Filament Lamps, Diodes and LEDs",
+    "7:37",
+    "Physics Online"
+   ],
    "videos": [
     [
      "p0jV2fOkNPU",
@@ -1823,6 +2081,12 @@
    "chapter": 9,
    "title": "Resistivity, LDRs and thermistors",
    "aim": "R = ρL/A",
+   "best": [
+    "YwMvOT6xee0",
+    "Resistivity",
+    "3:02",
+    "Physics Online"
+   ],
    "videos": [
     [
      "guWbtKfjXtQ",
@@ -1855,6 +2119,12 @@
    "chapter": 10,
    "title": "E.m.f. and internal resistance (1 of 3)",
    "aim": "Energy per charge, terminal p.d.",
+   "best": [
+    "v7XQs2sKsKU",
+    "Potential Difference vs. Electromotive Force",
+    "6:24",
+    "Physics Online"
+   ],
    "videos": [
     [
      "nPjY96N_-3g",
@@ -1896,6 +2166,12 @@
    "chapter": 10,
    "title": "E.m.f. and internal resistance (2 of 3)",
    "aim": "Energy per charge, terminal p.d.",
+   "best": [
+    "9r3Xgd79MFw",
+    "EMF & Internal Resistance",
+    "5:30",
+    "Science Shorts"
+   ],
    "videos": [
     [
      "e-6uJEqEdsY",
@@ -1939,6 +2215,12 @@
    "chapter": 10,
    "title": "E.m.f. and internal resistance (3 of 3)",
    "aim": "Energy per charge, terminal p.d.",
+   "best": [
+    "b42YOUfTJ0Y",
+    "E.m.f. and internal resistance: the experiment",
+    "4:10",
+    "Science Shorts"
+   ],
    "videos": [
     [
      "ae5Zf4-4KtM",
@@ -1978,6 +2260,12 @@
    "chapter": 10,
    "title": "Kirchhoff’s laws, series and parallel (1 of 2)",
    "aim": "Two laws and the formulas derived from them",
+   "best": [
+    "affa61AME68",
+    "Kirchhoff's Laws - Electricity",
+    "5:01",
+    "Science Shorts"
+   ],
    "videos": [
     [
      "O5fvJRLnIKM",
@@ -2014,6 +2302,12 @@
    "chapter": 10,
    "title": "Kirchhoff’s laws, series and parallel (2 of 2)",
    "aim": "Two laws and the formulas derived from them",
+   "best": [
+    "dEuBykX5_B4",
+    "Resistors In Series and Parallel Circuits - Keeping It Simple!",
+    "10:52",
+    "The Organic Chemistry Tutor"
+   ],
    "videos": [
     [
      "k7qpj7tsJlI",
@@ -2045,6 +2339,12 @@
    "chapter": 10,
    "title": "Potential dividers (1 of 2)",
    "aim": "Potentiometer, null methods, sensors",
+   "best": [
+    "Zc8sUNMAVpU",
+    "Potential Divider Circuits",
+    "4:42",
+    "Physics Online"
+   ],
    "videos": [
     [
      "2jk5ecYf5J8",
@@ -2084,6 +2384,12 @@
    "chapter": 10,
    "title": "Potential dividers (2 of 2)",
    "aim": "Potentiometer, null methods, sensors",
+   "best": [
+    "CMZ4e_ZzYuE",
+    "Potentiometers",
+    "4:19",
+    "Knowledge Tap Academy"
+   ],
    "videos": [
     [
      "NBHkkMjS_0Y",
@@ -2122,6 +2428,12 @@
    "chapter": 11,
    "title": "The nuclear atom and radiation (1 of 3)",
    "aim": "Alpha scattering, nuclides, α, β and γ",
+   "best": [
+    "MCB18he8YhY",
+    "Rutherford's gold foil alpha-scattering experiment",
+    "7:37",
+    "ZPhysics"
+   ],
    "videos": [
     [
      "xoqSORWNnQw",
@@ -2157,6 +2469,12 @@
    "chapter": 11,
    "title": "The nuclear atom and radiation (2 of 3)",
    "aim": "Alpha scattering, nuclides, α, β and γ",
+   "best": [
+    "GImej8WpwjU",
+    "Beta Decay and its Nuclear Equations",
+    "7:50",
+    "Physics Online"
+   ],
    "videos": [
     [
      "117vSTR2JcE",
@@ -2197,6 +2515,12 @@
    "chapter": 11,
    "title": "The nuclear atom and radiation (3 of 3)",
    "aim": "Alpha scattering, nuclides, α, β and γ",
+   "best": [
+    "mweD158pKaY",
+    "Beta decay and the discovery of the neutrino",
+    "2:31",
+    "Knowledge Tap Academy"
+   ],
    "videos": [
     [
      "HOEd6kWN1BA",
@@ -2236,6 +2560,12 @@
    "chapter": 11,
    "title": "Quarks, hadrons and leptons (1 of 2)",
    "aim": "Six flavours, baryons, mesons, β decay",
+   "best": [
+    "ORhXRlhrbG0",
+    "Baryons and Mesons in terms of their Quarks",
+    "5:46",
+    "Physics Online"
+   ],
    "videos": [
     [
      "d-yfIRIKPxg",
@@ -2280,6 +2610,12 @@
    "chapter": 11,
    "title": "Quarks, hadrons and leptons (2 of 2)",
    "aim": "Six flavours, baryons, mesons, β decay",
+   "best": [
+    "LpU-pDrlRxQ",
+    "Beta plus, Beta minus decay / the weak nuclear force",
+    "4:31",
+    "ZPhysics"
+   ],
    "videos": [
     [
      "fKY1_1WJNUc",

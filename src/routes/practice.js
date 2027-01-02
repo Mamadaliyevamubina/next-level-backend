@@ -10,6 +10,7 @@ import { HIDDEN, answerLocked, checkWithAi, saveSelfMarked } from '../attempts.j
 import { homeworkFirst, homeworkFirstQuestion } from '../homeworkFirst.js';
 import { askWhy } from '../askWhy.js';
 import { explain } from '../explain.js';
+import { PUT_RIGHT, nextSteps } from '../nextSteps.js';
 
 const router = Router();
 router.use(requireAuth, requireApproved);
@@ -91,6 +92,7 @@ router.get('/papers/:paper/questions', wrap(homeworkFirst), wrap(async (req, res
   }
   if (req.query.status === 'new') where.push('la.id IS NULL');
   if (req.query.status === 'review') where.push('la.awarded < la.marks');
+  if (req.query.status === 'mistakes') where.push(`EXISTS (SELECT 1 FROM first_attempts f WHERE f.user_id = $1 AND f.question_id = q.id AND f.marked_by <> 'self' AND f.awarded < f.marks AND NOT ${PUT_RIGHT})`);
   if (req.query.status === 'done') where.push('la.awarded >= la.marks');
   if (req.query.bookmarked === '1') where.push('b.user_id IS NOT NULL');
 
@@ -284,6 +286,9 @@ router.get('/bookmarks', wrap(async (req, res) => {
   );
   res.json({ bookmarks: rows });
 }));
+
+// The topics to revise next, and how fast the questions are answered.
+router.get('/next-steps', wrap(async (req, res) => res.json(await nextSteps(req.userId))));
 
 router.get('/stats', wrap(async (req, res) => {
   const [totals, weakest, recent, streak, activity, weekly, mocks] = await Promise.all([

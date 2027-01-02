@@ -227,14 +227,16 @@ const [a, b, c] = [await late(true, false), await late(false, true), await late(
 await call('GET', '/arena/me', undefined, me);
 const ended = Object.fromEntries((await db.query('SELECT id, result FROM duels WHERE id = ANY($1)', [[a, b, c]])).rows.map((x) => [x.id, x.result]));
 check('duels that nobody finished end by themselves', ended[a] === 'void' && ended[b] === 'opponent' && ended[c] === 'draw', ended);
-// The tour of the website: offered to new people only.
+// The tour of the website: everybody gets it once.
 const tourOf = async (who) => (await call('GET', '/auth/me', undefined, who)).data.user.tour;
 const fresh = await make('student', 'Fresh');
 check('somebody new is offered the tour', (await tourOf(fresh)) === 'new');
 await db.query("INSERT INTO security_events (user_id, kind) VALUES ($1, 'login'), ($1, 'login'), ($1, 'login')", [fresh.id]);
-check('when it is not certain, they are asked', (await tourOf(fresh)) === 'ask');
-check('who has answered questions knows the site', (await tourOf(me)) === null);
-r = await call('PATCH', '/account/settings', { settings: { tour: true } }, fresh);
+check('somebody who was here before gets it too', (await tourOf(fresh)) === 'all');
+check('also somebody who works here every day', (await tourOf(me)) === 'all');
+await call('PATCH', '/account/settings', { settings: { tour: true } }, fresh);
+check('and somebody who said no to the first tour', (await tourOf(fresh)) === 'all');
+r = await call('PATCH', '/account/settings', { settings: { toured: true } }, fresh);
 check('after the tour it is not offered again', r.data.user.tour === null && (await tourOf(fresh)) === null, r);
 r = await call('PATCH', '/account/settings', { settings: { showRating: false, duels: false } }, me);
 check('the two switches in Settings', r.data.user.settings.showRating === false && r.data.user.settings.duels === false, r);

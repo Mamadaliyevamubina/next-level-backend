@@ -72,6 +72,8 @@ An equation is homogeneous when **every term has the same base units**. If it is
 - **Systematic error**: every reading is wrong by the same amount or in the same way, for example a zero error on a micrometer. Repeating the reading does not help. Correct the instrument or the value.
 - **Random error**: readings scatter on both sides of the true value, for example because of reaction time. Repeating and taking the mean makes its effect smaller.
 
+![Accurate means near the true value. Precise means close together.](figure-target)
+
 ## Precision and accuracy
 - **Accurate**: close to the true value. Systematic errors spoil it.
 - **Precise**: the repeated readings are close to each other. Random errors spoil it.
@@ -102,6 +104,8 @@ Then give the result with the absolute uncertainty to one significant figure, an
 - A **scalar** has only size: distance, speed, mass, time, energy, power, temperature, pressure.
 - A **vector** has size and direction: displacement, velocity, acceleration, force, weight, momentum.
 
+![A force F and its two parts at right angles](figure-components)
+
 ## Adding and subtracting
 - Draw the vectors **tip to tail**. The resultant goes from the start of the first to the end of the last.
 - At right angles use Pythagoras: R = √(a² + b²), and tan θ gives the direction.
@@ -126,6 +130,8 @@ The component **next to** the angle takes the cosine. On a slope at angle θ, we
 - **Displacement**: distance in a stated direction.
 - **Speed**: rate of change of distance. **Velocity**: rate of change of displacement.
 - **Acceleration**: rate of change of velocity.
+
+![What a velocity–time graph tells you](figure-velocity-time)
 
 ## Reading graphs
 
@@ -181,6 +187,8 @@ Without air resistance every object falls with the same acceleration, **g = 9.81
 
 At the highest point the **velocity is zero, but the acceleration is still 9.81 m s⁻² downwards**.
 
+![A ball thrown up that bounces once (up is positive)](figure-free-fall)
+
 ## Experiment to measure g
 1. Hold a steel ball with an electromagnet. Switching the magnet off starts a timer.
 2. The ball falls a measured height h and opens a trapdoor or passes a light gate, which stops the timer.
@@ -206,6 +214,8 @@ The horizontal and vertical motions are **independent**. Only the time is shared
 - Vertical: acceleration g downwards, so use the equations of motion with u sin θ.
 
 The path is a parabola when air resistance is ignored.
+
+![The two parts of the velocity along the path](figure-projectile)
 
 ## How to solve
 1. Split the starting velocity into two components.
@@ -250,6 +260,8 @@ The two forces of the third law act on **different objects**, so they never canc
 - Friction and drag act **against** the motion.
 - Drag in air or a liquid **increases with speed**.
 
+![How the velocity grows when something falls through air](figure-terminal)
+
 ## A falling object, step by step
 1. At the start the speed is zero, so there is no drag. The acceleration is g.
 2. As the speed goes up, drag goes up. The resultant force (weight − drag) gets smaller, so the **acceleration gets smaller**. The object still speeds up.
@@ -274,6 +286,8 @@ In a liquid, remember the upthrust too: weight = drag + upthrust at terminal vel
 - **Momentum** p = mv, in kg m s⁻¹ or N s. It is a vector, so its sign matters.
 - **Force** is the rate of change of momentum: F = Δp/Δt.
 - **Principle of conservation of momentum**: the total momentum of a system stays constant when no external resultant force acts on it.
+
+![After the collision the sideways momenta are equal and opposite](figure-collision-2d)
 
 ## Elastic and inelastic
 
@@ -313,6 +327,8 @@ The total momentum stays what it was before, often zero: m₁v₁ = m₂v₂. Th
 - **Couple**: two equal forces in opposite directions whose lines do not meet. It makes an object turn only, with no resultant force.
 - **Torque of a couple**: **one** of the forces × the perpendicular distance **between** them.
 
+![The distance is always at right angles to the force](figure-moment)
+
 ## Forces at an angle
 If a force F acts at distance L along a beam, and at angle θ to the beam, its moment is F × L sin θ. You can also split F into components: the part along the beam has no moment.
 
@@ -336,6 +352,8 @@ An object is in **equilibrium** when
 
 Choose a pivot where an unknown force acts. That force then has no moment.
 
+![Three forces in equilibrium make a closed triangle](figure-triangle)
+
 ## Three forces
 Three forces in equilibrium make a **closed triangle** when drawn tip to tail. All three arrows go round the same way. Solve it by scale drawing, by trigonometry, or by components.
 
@@ -354,6 +372,8 @@ Their lines of action also pass through one point, if they are not parallel.
 # 4 | 19-20 | Pressure in fluids and upthrust
 ## Pressure
 **Pressure** is force per unit area, with the force at right angles to the area: p = F/A. 1 Pa = 1 N m⁻².
+
+![Why there is an upthrust: the pressure below is larger](figure-upthrust)
 
 ## Pressure in a liquid: where it comes from
 Take a column of liquid with area A and height Δh.
@@ -453,6 +473,8 @@ At the **top speed** the engine's force equals the total resistance. So the resi
 
 Extension is the new length minus the **original** length, never the whole length.
 
+![Two equal springs in series and in parallel](figure-springs)
+
 ## Springs together
 
 | Arrangement | Each spring carries | Total k |
@@ -474,6 +496,8 @@ Extension is the new length minus the **original** length, never the whole lengt
 - **Young modulus** = stress ÷ strain. E = FL/(Ax), unit Pa.
 
 The Young modulus belongs to the **material**. The spring constant belongs to one piece of it: k = EA/L. A longer wire is easier to stretch and a thicker wire is harder to stretch, but the Young modulus is the same.
+
+![Measuring the Young modulus of a wire](figure-wire)
 
 ## Experiment for a wire
 1. Clamp a long thin wire. Let it run over a pulley, and put a marker on it beside a scale.
@@ -499,6 +523,8 @@ A **long, thin** wire gives a larger extension, so its percentage uncertainty is
 - **Elastic limit**: the largest load (or stress) for which the deformation is still elastic.
 
 The limit of proportionality is where the straight line ends. The elastic limit is usually a little after it.
+
+![A wire stretched past its elastic limit, and the load taken off again](figure-stretching)
 
 ## Energy
 The **area under a force–extension graph is the work done**. In the straight part this is stored as elastic potential energy:
@@ -528,6 +554,8 @@ Its gradient in the straight part is the Young modulus. The area under it is ene
 - **Period T**: time for one complete oscillation. **Frequency f**: number of oscillations per unit time. f = 1/T.
 - **Phase difference**: how far one oscillation is ahead of another, in degrees or radians. One full cycle is 360° or 2π rad.
 - A **progressive wave** transfers energy without transferring the material.
+
+![The same wave on two different graphs](figure-two-graphs)
 
 ## Wave equation
 In one period T the wave moves one wavelength. So speed = λ/T, and since f = 1/T, **v = fλ**.
@@ -562,6 +590,8 @@ Draw the wave a little later, moved in its direction of travel. Compare the heig
 | Can be polarised | yes | no |
 
 A displacement–distance graph can be drawn for both. In a longitudinal wave, the centres of compressions and rarefactions are where the **displacement is zero**.
+
+![A sound wave: the particles move along the direction of the energy](figure-longitudinal)
 
 ## Cathode-ray oscilloscope
 - **Time-base**: time for each division across. Period = divisions for one cycle × time-base. Then f = 1/T.
@@ -600,6 +630,8 @@ Write I₂/I₁ = (A₂/A₁)². Put in the ratio you know, and take the square 
 When a source of sound moves relative to an observer who stands still, the **observed frequency is different** from the frequency of the source.
 - Source comes closer: the waves are pressed together, so the wavelength is shorter and the frequency **higher**.
 - Source moves away: the wavelength is longer and the frequency **lower**.
+
+![The source moves to the right](figure-doppler)
 
 ## Formula
 **f₀ = fₛ v / (v ± vₛ)**
@@ -653,6 +685,8 @@ From radio to γ-rays the wavelength gets shorter and the frequency higher.
 - In a **plane-polarised** wave they are in **one** plane only, which contains the direction of travel.
 - Only **transverse** waves can be polarised. So polarisation is the proof that light is transverse, and sound cannot be polarised.
 
+![The middle filter lets some light through to the last one](figure-malus)
+
 ## Malus's law
 Polarised light of intensity I₀ meets a filter at angle θ to its plane of vibration:
 
@@ -676,6 +710,8 @@ After each filter the light is polarised **along that filter**. So the next angl
 # 8 | 37 | Superposition and stationary waves
 ## Principle of superposition
 When two or more waves **meet at a point**, the resultant displacement is the **sum of the displacements** of the waves. Displacements have signs.
+
+![The longest waves that fit on a string and in a closed pipe](figure-stationary)
 
 ## How a stationary wave forms
 Two progressive waves of the **same type, frequency, speed and similar amplitude** travel in **opposite directions** and overlap. Often one is the reflection of the other.
@@ -719,6 +755,8 @@ A closed end is a node and an open end is an antinode.
 
 Sound (λ about 1 m) spreads through a door. Light does not.
 
+![The double slit (not to scale)](figure-double-slit)
+
 ## Interference
 - **Interference**: two or more waves overlap, and the resultant displacement is the sum of their displacements.
 - **Coherent** sources have a **constant phase difference**. So they have the same frequency.
@@ -760,6 +798,8 @@ A grating has very many equal slits close together. Its bright lines are sharp a
 - d: distance between neighbouring slits. With N lines per metre, **d = 1/N**.
 - θ: angle from the straight-through direction.
 - n: order (0, 1, 2 …). n = 0 is straight ahead.
+
+![Bright lines of a grating, the same on both sides](figure-grating)
 
 ## Highest order
 sin θ cannot be more than 1. So n is at most d/λ. Round **down**. The total number of bright lines is 2n + 1.
@@ -838,6 +878,8 @@ Energy: W = VIt = Pt.
 ## Ohm's law
 The current through a metallic conductor is **proportional to the p.d.** across it, provided that the **temperature stays constant** (and other physical conditions too).
 
+![Three I–V graphs to know by heart](figure-characteristics)
+
 ## Three graphs (I up, V across)
 
 | Component | Shape | Why |
@@ -891,6 +933,8 @@ Measure R for several lengths, and plot R against L. The gradient is ρ/A. Find 
 - **Potential difference**: energy transferred per unit charge from electrical to other forms in a component.
 
 E.m.f. is about energy going **into** the circuit; p.d. is about energy coming **out**. Both are measured in volts.
+
+![A battery with internal resistance r, and its graph](figure-battery)
 
 ## Internal resistance
 A real cell has resistance r inside it. When a current flows, some energy is turned into heat inside the cell:
@@ -963,6 +1007,8 @@ Two resistors in series share the p.d. in the ratio of their resistances:
 
 The larger resistance has the larger p.d.
 
+![The output is the p.d. across R₂](figure-divider)
+
 ## With a sensor
 Explain in this order:
 1. It gets warmer (or brighter), so the **resistance** of the thermistor (or LDR) falls.
@@ -1000,6 +1046,8 @@ There is a balance point only if the p.d. along the whole wire is larger than th
 | Most go straight through | the atom is mostly empty space |
 | A few are turned through small angles | there is a charged centre |
 | Very few come back (more than 90°) | the nucleus is **very small**, holds most of the **mass** and is **charged** |
+
+![α-particles and a gold nucleus](figure-scattering)
 
 ## The nucleus
 - **Proton number Z**: number of protons. **Nucleon number A**: protons + neutrons.
@@ -1041,6 +1089,8 @@ An antiparticle has the **same mass** and the **opposite charge**. The positron 
 # 11 | 55-56 | Quarks, hadrons and leptons
 ## Fundamental particles
 A fundamental particle is not made of smaller ones. Quarks and leptons are fundamental. **Protons and neutrons are not.**
+
+![The quarks inside (u: up, d: down, d̄: anti-down)](figure-quarks)
 
 ## Quarks
 
