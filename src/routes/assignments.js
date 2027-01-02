@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { query } from '../db.js';
 import { requireApproved, requireAuth, requireStudent, wrap } from '../auth.js';
+import { answerOf, keepPicture, mockKey, pictureOf } from '../drawing.js';
 import { MARKING_COLUMNS, aiEnabled, hideKey, isDrawing, isLetterQuestion } from '../ai.js';
 import { HIDDEN, checkWithAi, markWaiting } from '../attempts.js';
 import { GRACE_MS, deadlineOf, fillBlankAnswers, queueSuggestions, settleExpired } from '../mock.js';
@@ -199,12 +200,13 @@ router.put('/:id/answers/:questionId', wrap(async (req, res) => {
   if (assignment.submitted_at) return res.status(409).json({ error: 'Time is up: this mock exam has been handed in.' });
   const found = await query('SELECT 1 FROM assignment_questions WHERE assignment_id = $1 AND question_id = $2', [assignment.id, req.params.questionId]);
   if (!found.rowCount) return res.status(404).json({ error: 'That question is not part of this mock exam.' });
-  const answer = String(req.body.answer || '').slice(0, 20000);
+  const answer = answerOf(req.body);
   await query(
     `INSERT INTO mock_answers (assignment_id, student_id, question_id, answer, saved_at) VALUES ($1, $2, $3, $4, now())
      ON CONFLICT (assignment_id, student_id, question_id) DO UPDATE SET answer = EXCLUDED.answer, saved_at = now()`,
     [assignment.id, req.userId, req.params.questionId, answer],
   );
+  await keepPicture(mockKey(assignment.id, req.userId, req.params.questionId), req.userId, pictureOf(req.body, answer));
   res.json({ saved: true });
 }));
 

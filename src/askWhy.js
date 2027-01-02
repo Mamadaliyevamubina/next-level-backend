@@ -1,3 +1,4 @@
+import { hasDrawing, wordsOf } from './drawing.js';
 import { query } from './db.js';
 import { ready } from './aiKeys.js';
 import { MarkingError, askSmall } from './ai.js';
@@ -50,7 +51,7 @@ export async function askWhy(userId, q, said) {
     const user = [
       `<question>\n${cut([q.context_note, q.prompt].filter(Boolean).join('\n\n'), 4000)}\n</question>`,
       `<official_answer>\n${cut([q.final_answer, ...q.criteria.map((c) => `- ${c.point}`)].filter(Boolean).join('\n'), 2000)}\n</official_answer>`,
-      mine && `<students_answer>\n${cut(mine.answer, 1500)}\n</students_answer>${mine.marked_by === 'waiting' ? '' : `\nMark: ${mine.awarded} of ${mine.marks}`}`,
+      mine && `<students_answer>\n${cut(wordsOf(mine.answer), 1500)}${hasDrawing(mine.answer) ? '\n(They also made a drawing. You cannot see it, so ask what it shows when that matters.)' : ''}\n</students_answer>${mine.marked_by === 'waiting' ? '' : `\nMark: ${mine.awarded} of ${mine.marks}`}`,
       talk.lines.length && `<conversation_so_far>\n${talk.lines.slice(-MAX.remembered).map((l) => `${l.me ? 'Student' : 'You'}: ${l.text}`).join('\n')}\n</conversation_so_far>`,
       `The student now asks:\n${text}`,
     ].filter(Boolean).join('\n\n');

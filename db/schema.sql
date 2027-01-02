@@ -697,3 +697,11 @@ CREATE TABLE IF NOT EXISTS duels (
 );
 CREATE INDEX IF NOT EXISTS duels_challenger_idx ON duels (challenger_id, created_at);
 CREATE INDEX IF NOT EXISTS duels_opponent_idx ON duels (opponent_id, created_at);
+
+-- Pictures of drawn answers that still wait for the AI (src/drawing.js). Deleted as soon as the answer is marked.
+CREATE TABLE IF NOT EXISTS drawing_pictures (
+  key        TEXT PRIMARY KEY,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  image      BYTEA NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);

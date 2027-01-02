@@ -267,6 +267,37 @@ await C('PUT', `/assignments/${drawMock}/answers/${paper[2].id}`, { answer: 'Dra
 r = await call('GET', `/teacher/assignments/${drawMock}/students/${calcId}/mock`, undefined, boss); check('drawing: in a mock exam the teacher is asked to mark the paper, not the AI', r.data.questions[0].ai_mark === null && /paper/.test(r.data.questions[0].ai_error) && asks() === calls, r);
 await db.query('DELETE FROM assignments WHERE id = ANY($1)', [[drawHome, drawMock]]);
 
+// A drawing from the drawing board: Claude gets its picture, never the free AI
+{
+  const lines = '[drawing]{"p":"grid","h":660,"s":[["l",0,2.5,10,10,90,90]]}'; const art = Buffer.concat([Buffer.from('ffd8ffe0', 'hex'), Buffer.alloc(900, 7)]).toString('base64');
+  const shapes = (m) => m.messages[0].content; const kept = async () => (await db.query('SELECT key FROM drawing_pictures')).rows.map((k) => k.key);
+  const draw = (path, body, who = C) => who('POST', path, body); const q = `/questions/${w.id}/check`; await db.query('DELETE FROM attempts WHERE user_id = $1', [calcId]);
+  let n = seen.claude.length; let free = seen.groq.length;
+  r = await draw(q, { answer: `My graph\n\n${lines}` }); check('board: without its picture a drawing is not saved', r.status === 400 && /did not arrive/.test(r.data.error) && seen.claude.length === n && !(await db.query('SELECT 1 FROM attempts WHERE user_id = $1', [calcId])).rowCount, r);
+  for (const [name, bad] of [['a page', Buffer.from('<script>alert(1)</script>').toString('base64')], ['too big', Buffer.concat([Buffer.from('ffd8ff', 'hex'), Buffer.alloc(181_000)]).toString('base64')], ['not text', { a: 1 }]]) { r = await draw(q, { answer: lines, picture: bad }); check(`board: refused picture (${name})`, r.status === 400 && seen.claude.length === n, r.status); }
+  const large = Buffer.concat([Buffer.from('ffd8ffe0', 'hex'), Buffer.alloc(165_000, 5)]).toString('base64'); r = await draw(q, { answer: lines, picture: large }); check('board: a detailed picture arrives', r.status === 201 && r.data.attempt.marked_by === 'ai', r); n = seen.claude.length;
+  r = await draw(q, { answer: `My graph\n\n${lines}`, picture: art }); const asked = seen.claude.at(-1); const last = shapes(asked).filter((c) => c.type === 'image').at(-1);
+  check('board: Claude marks the picture of the drawing', r.status === 201 && r.data.attempt.marked_by === 'ai' && seen.claude.length === n + 1 && seen.groq.length === free && last?.source.data === art && last.source.media_type === 'image/jpeg', r);
+  const words = JSON.stringify(asked); check('board: it gets the words and how to mark a drawing, not the lines', words.includes('My graph') && words.includes('blue, red or green ink') && !words.includes('[drawing]'), words.slice(-900));
+  r = await C('GET', `/questions/${w.id}`); check('board: the drawing is kept in the try', r.data.attempts[0].answer === `My graph\n\n${lines}`, r.data.attempts?.[0]); check('board: the picture is not kept after marking', !(await kept()).length, await kept());
+  n = seen.claude.length; r = await draw(q, { answer: 'idk\n\n' + lines, picture: art }); check('board: "idk" beside a drawing is still marked', seen.claude.length === n + 1 && r.data.attempt.marked_by === 'ai', r);
+  r = await draw(q, { answer: 'My long words [drawing]{"p":"grid","s":[[', picture: art }); check('board: a damaged drawing is left out', r.status === 201 && r.data.attempt.answer === 'My long words ', r.data.attempt);
+
+  const busy = (reply) => reply(529, { type: 'error', error: { type: 'overloaded_error', message: 'busy' } }, { 'x-should-retry': 'false' });
+  const home = await giveCalc('practice', w.id); claudeSays = busy; r = await draw(`/assignments/${home}/questions/${w.id}/check`, { answer: lines, picture: art });
+  check('board: homework waits with its picture while the AI is busy', r.status === 201 && r.data.waiting && (await kept())[0] === `attempt ${r.data.attempt.id}`, [r, await kept()]);
+  claudeSays = claude({ ...marked, mark: 2 }); await C('POST', `/assignments/${home}/submit`); const mine = async () => (await C('GET', `/assignments/${home}`)).data.questions[0].my_attempt;
+  for (let i = 0; i < 40 && (await mine()).marked_by === 'waiting'; i += 1) await new Promise((d) => setTimeout(d, 100));
+  check('board: then it is marked from that picture, which goes away', (await mine()).marked_by === 'ai' && shapes(seen.claude.at(-1)).filter((c) => c.type === 'image').at(-1)?.source.data === art && !(await kept()).length, [await mine(), await kept()]);
+
+  const mock = await giveCalc('mock', w.id); await C('POST', `/assignments/${mock}/start`); const save = `/assignments/${mock}/answers/${w.id}`;
+  r = await C('PUT', save, { answer: `Mock ${lines}`, picture: art }); check('board: a mock exam saves the drawing', r.status < 300 && (await kept()).length === 1, r);
+  await C('PUT', save, { answer: 'words only' }); check('board: without the drawing its picture goes too', !(await kept()).length); await C('PUT', save, { answer: `Mock ${lines}`, picture: art });
+  n = seen.claude.length; await C('POST', `/assignments/${mock}/submit`); let m; for (let i = 0; i < 40; i += 1) { m = (await call('GET', `/teacher/assignments/${mock}/students/${calcId}/mock`, undefined, boss)).data.questions[0]; if (m.ai_mark !== null) break; await new Promise((d) => setTimeout(d, 100)); }
+  check('board: the AI suggests a mark for it to the teacher', m.ai_mark === 2 && m.answer === `Mock ${lines}` && seen.claude.length === n + 1 && !(await kept()).length, [m.ai_mark, m.ai_error, m.answer]);
+  claudeSays = claude(marked); await db.query('DELETE FROM attempts WHERE user_id = $1', [calcId]); await db.query('DELETE FROM assignments WHERE id = ANY($1)', [[home, mock]]);
+}
+
 // Homework while the AI does not answer: the first try is kept and marked later, never by the student
 {
   const home = await giveCalc('practice', w.id); const path = `/assignments/${home}/questions/${w.id}/check`; const { rows: [own] } = await db.query("SELECT count(*)::int AS n FROM first_attempts WHERE user_id = $1", [calcId]);
