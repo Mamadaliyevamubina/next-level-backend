@@ -61,6 +61,10 @@ const call = async (method, path, body, u) => {
   check('weeks begin on Monday', mondayOf(weekOf('2027-01-03')) === '2026-12-28' && mondayOf(weekOf('2027-01-04')) === '2027-01-04');
   const duel = (result) => run([], { duels: [{ id: 1, subject_id: 1, challenger_id: 1, opponent_id: 2, result, ms: day0, day: '2026-12-28' }] });
   check('a duel moves as much up as down', rating(duel('challenger'), 1) === 1012 && rating(duel('challenger'), 2) === 988 && rating(duel('draw'), 1) === 1000);
+  const again = (n, days = 1) => Array.from({ length: n }, (_, i) => ({ id: i + 1, subject_id: 1, challenger_id: 1 + (i % 2), opponent_id: 2 - (i % 2), result: i % 2 ? 'opponent' : 'challenger', ms: day0 + i * 1000, day: i < n / days ? '2026-12-28' : '2026-12-29' }));
+  const [two, six, next] = [run([], { duels: again(2) }), run([], { duels: again(6) }), run([], { duels: again(4, 2) })];
+  check('only two duels of the same two count in a day', six.players.get(1).duels.won === 2 && rating(six, 1) === rating(two, 1) && rating(six, 2) === rating(two, 2) && six.players.get(1).friendly.size === 4 && six.players.get(2).friendly.size === 4, six.players.get(1).duels);
+  check('the next day they count again', next.players.get(1).duels.won === 4 && next.players.get(1).friendly.size === 0);
 }
 
 // --- The server ---
@@ -153,7 +157,21 @@ r = await call('GET', '/notifications', undefined, mate);
 check('the bell says how it ended', r.data.items.some((n) => n.kind === 'duel_lost' && n.title === 'Anna'), r.data.items);
 r = await ask(mate, me);
 check('a second duel, and saying no costs nothing', r.status === 201 && (await call('POST', `/arena/duels/${r.data.id}/decline`, undefined, mate)).status === 409 && (await call('POST', `/arena/duels/${r.data.id}/decline`, undefined, me)).status === 200 && (await call('GET', '/arena/duels', undefined, me)).data.record.lost === 0);
-check('two a day for the same two, so wins cannot be traded', (await ask(me, mate)).status === 429);
+const no = async (who, d) => call('POST', `/arena/duels/${d.data.id}/decline`, undefined, who);
+r = await ask(me, mate);
+check('a third duel with the same student', r.status === 201 && r.data.friendly === false, r);
+await no(mate, r); await no(mate, await ask(me, mate));
+check('who said no twice is not asked again today', (await ask(me, mate)).status === 429);
+const won = async () => (await db.query(`INSERT INTO duels (subject_id, challenger_id, opponent_id, questions, settled_at, result, challenger_score, opponent_score) VALUES ($1, $2, $3, '{a,b}', now(), 'challenger', 5, 1) RETURNING id`, [bio, me.id, mate.id])).rows[0].id;
+await won(); const before = (await call('GET', '/arena/me', undefined, me)).data;
+const extra = await won(); r = await call('GET', '/arena/duels', undefined, me);
+const last = r.data.duels.find((x) => x.id === extra);
+check('the third finished duel of a day is friendly: no rating, no points', last.friendly && last.result === 'won' && last.change === null && r.data.record.won === 2 && JSON.stringify([before.rating, before.points]) === JSON.stringify(await call('GET', '/arena/me', undefined, me).then((x) => [x.data.rating, x.data.points])), [last, r.data.record]);
+r = await ask(mate, me);
+check('and a new one says so before it starts', r.status === 201 && r.data.friendly === true && (await call('GET', '/arena/duels', undefined, me)).data.duels.find((x) => x.id === r.data.id).friendly, r);
+await no(me, r);
+for (let i = 0; i < 3; i += 1) await won();
+check('ten duels a day for the same two', (await ask(mate, me)).status === 429);
 
 // Nobody came: after two days nobody wins. The one who came against an absent challenger does.
 await db.query("UPDATE duels SET created_at = created_at - interval '3 days'");

@@ -22,6 +22,7 @@ export const UP_NEEDS = 30; // points before a place at the top takes a student 
 export const STAY_NEEDS = 10; // points that keep a student in the league
 export const DAY_CAP = 100; // points of one day that count: coming back tomorrow beats staying up all night
 export const DUEL_POINTS = 10;
+export const PAIR_COUNT = 2; // so many duels of the same two count in a day; more are friendly, so friends cannot trade wins
 const SILENT = 0.1; // a week in which fewer students than this took part is a holiday: nobody goes down
 
 const DAY = 86400000;
@@ -88,7 +89,7 @@ function awardsOf(stats, classOf, sizes) {
 export function replay({ students, tries, duels, today }) {
   const players = new Map(students.map((s) => [s.id, {
     ...s, ratings: new Map(), history: [], days: new Map(), changes: new Map(), lost: new Map(), weeks: new Map(),
-    league: 0, leagues: [], awards: [], duels: { won: 0, drawn: 0, lost: 0, run: 0, longest: 0 }, fixed: 0, points: 0,
+    league: 0, leagues: [], awards: [], duels: { won: 0, drawn: 0, lost: 0, run: 0, longest: 0 }, friendly: new Set(), met: new Map(), fixed: 0, points: 0,
   }]));
   const own = new Map();
   for (const t of tries) if (players.has(t.user_id)) { if (!own.has(t.user_id)) own.set(t.user_id, []); own.get(t.user_id).push(t); }
@@ -174,6 +175,10 @@ export function replay({ students, tries, duels, today }) {
         p.lost.delete(`${key}|${q.question_id}`);
       }
     } else {
+      const [c, o] = [players.get(d.challenger_id), players.get(d.opponent_id)];
+      const times = (c.met.get(`${day}|${o.id}`) || 0) + 1;
+      c.met.set(`${day}|${o.id}`, times); o.met.set(`${day}|${c.id}`, times);
+      if (times > PAIR_COUNT) { c.friendly.add(d.id); o.friendly.add(d.id); continue; }
       const sides = [[players.get(d.challenger_id), d.result === 'challenger'], [players.get(d.opponent_id), d.result === 'opponent']];
       const draw = d.result === 'draw';
       const before = [0, d.subject_id].map((key) => sides.map(([x]) => ratingOf(x, key).rating));

@@ -1,8 +1,9 @@
 import { Router } from 'express';
 import { query } from '../db.js';
 import { requireApproved, requireAuth, requireStudent, wrap } from '../auth.js';
-import { DAY_CAP, LEAGUES, STAY_NEEDS, TITLES, UP_NEEDS, arena, card } from '../arena.js';
+import { DAY_CAP, LEAGUES, PAIR_COUNT, STAY_NEEDS, TITLES, UP_NEEDS, arena, card } from '../arena.js';
 import { DUEL_HOURS, DUEL_MINUTES, DUEL_QUESTIONS, pickQuestions, settleDuels } from '../duels.js';
+import { todayHere } from '../learning.js';
 
 // The competition: ratings, leagues, duels and awards (see arena.js and duels.js). Everybody with an approved account
 // sees the tables, teachers too. Only students take part.
@@ -10,7 +11,7 @@ const router = Router();
 router.use(requireAuth, requireApproved);
 
 const idOf = (v) => (/^\d{1,9}$/.test(v) ? Number(v) : 0);
-const RULES = { up: UP_NEEDS, stay: STAY_NEEDS, day: DAY_CAP, hours: DUEL_HOURS, minutes: DUEL_MINUTES, questions: DUEL_QUESTIONS, titles: TITLES };
+const RULES = { up: UP_NEEDS, stay: STAY_NEEDS, day: DAY_CAP, hours: DUEL_HOURS, minutes: DUEL_MINUTES, questions: DUEL_QUESTIONS, count: PAIR_COUNT, titles: TITLES };
 
 // My place, for the top of every page: rating, league, who is just ahead, and what happened last week.
 router.get('/me', requireStudent, wrap(async (req, res) => {
@@ -98,8 +99,11 @@ router.get('/players/:id', wrap(async (req, res) => {
 // --- Duels ---
 router.use('/duels', requireStudent);
 const OPEN = `settled_at IS NULL AND created_at > now() - interval '${DUEL_HOURS} hours'`;
-const DAY_DUELS = 5; // a student can ask for this many a day
-const PAIR_DUELS = 2; // and two students can meet this often in a day, so friends cannot trade wins
+const DAY_DUELS = 10; // a student can ask for this many a day
+const PAIR_DUELS = 10; // two students can meet this often in a day, but only the first two count (PAIR_COUNT in arena.js)
+const NO_MEANS_NO = 2; // who said no this often today is not asked again by the same student
+
+const isFriendly = async (me, other) => (me.met.get(`${await todayHere()}|${other}`) || 0) >= PAIR_COUNT;
 
 const duelsOf = async (id) => (await query(
   `SELECT d.*, s.name AS subject, d.created_at + interval '${DUEL_HOURS} hours' AS until,
@@ -107,7 +111,7 @@ const duelsOf = async (id) => (await query(
           CASE WHEN d.challenger_id = $1 THEN d.challenger_started ELSE d.opponent_started END + interval '${DUEL_MINUTES} minutes' < now() AS time_up,
           (SELECT count(DISTINCT t.question_id)::int FROM attempts t WHERE t.user_id = $1 AND t.question_id = ANY(d.questions)) AS answered
      FROM duels d JOIN subjects s ON s.id = d.subject_id
-    WHERE $1 IN (d.challenger_id, d.opponent_id) ORDER BY d.created_at DESC LIMIT 30`, [id])).rows;
+    WHERE $1 IN (d.challenger_id, d.opponent_id) ORDER BY d.created_at DESC LIMIT 60`, [id])).rows;
 
 // A duel as one of its two players sees it. The score of the other stays hidden until both have played.
 function seen(d, me, players) {
@@ -116,7 +120,7 @@ function seen(d, me, players) {
   const mine = d.started && (d.time_up || d.answered >= d.questions.length);
   const result = !d.result ? null : ['void', 'declined', 'draw'].includes(d.result) ? d.result : (d.result === 'challenger') === asked ? 'won' : 'lost';
   return {
-    id: d.id, subject: d.subject, other: other ? card(other) : null, asked, until: d.until, result, settled_at: d.settled_at,
+    id: d.id, subject: d.subject, subject_id: d.subject_id, other: other ? card(other) : null, asked, until: d.until, result, settled_at: d.settled_at,
     state: d.result ? 'over' : mine ? 'waiting' : d.started ? 'playing' : 'ready',
     size: d.questions.length, ...(d.result && result !== 'void' && result !== 'declined' && { score: asked ? d.challenger_score : d.opponent_score, other_score: asked ? d.opponent_score : d.challenger_score }),
   };
@@ -133,8 +137,12 @@ router.get('/duels', wrap(async (req, res) => {
         AND ss.subject_id IN (SELECT subject_id FROM student_subjects WHERE student_id = $1)
         AND EXISTS (SELECT 1 FROM papers p WHERE p.subject_id = ss.subject_id AND NOT p.hidden) GROUP BY u.id`, [req.userId]);
   const names = new Map((await query('SELECT id, name FROM subjects')).rows.map((r) => [r.id, r.name]));
+  const duels = await Promise.all(list.map(async (d) => ({
+    ...seen(d, req.userId, s.players), change: me.changes.get(`duel-${d.id}`) ?? null,
+    friendly: d.result ? me.friendly.has(d.id) : await isFriendly(me, d.challenger_id === me.id ? d.opponent_id : d.challenger_id),
+  })));
   res.json({
-    rules: RULES, record: me.duels, duels: list.map((d) => ({ ...seen(d, req.userId, s.players), change: me.changes.get(`duel-${d.id}`) ?? null })),
+    rules: RULES, record: me.duels, duels,
     opponents: rows.map((r) => ({ ...card(s.players.get(r.id)), subjects: r.subjects.map((id) => ({ id, name: names.get(id) })) }))
       .sort((a, b) => Math.abs(a.rating - me.rating) - Math.abs(b.rating - me.rating) || a.name.localeCompare(b.name)),
   });
@@ -152,15 +160,17 @@ router.post('/duels', wrap(async (req, res) => {
   const { rows: [n] } = await query(
     `SELECT count(*) FILTER (WHERE challenger_id = $1 AND created_at > now() - interval '1 day')::int AS today,
             count(*) FILTER (WHERE $2 IN (challenger_id, opponent_id) AND created_at > now() - interval '1 day')::int AS pair,
+            count(*) FILTER (WHERE opponent_id = $2 AND result = 'declined' AND created_at > now() - interval '1 day')::int AS no,
             count(*) FILTER (WHERE $2 IN (challenger_id, opponent_id) AND ${OPEN})::int AS open
        FROM duels WHERE $1 IN (challenger_id, opponent_id)`, [req.userId, opponent]);
   if (n.open) return res.status(409).json({ error: 'You two already have an open duel. Finish it first.' });
-  if (n.pair >= PAIR_DUELS) return res.status(429).json({ error: 'You two met twice today. Ask somebody else, or wait until tomorrow.' });
+  if (n.no >= NO_MEANS_NO) return res.status(429).json({ error: 'This student said no twice today. Ask somebody else, or wait until tomorrow.' });
+  if (n.pair >= PAIR_DUELS) return res.status(429).json({ error: `You two met ${PAIR_DUELS} times today. Ask somebody else, or wait until tomorrow.` });
   if (n.today >= DAY_DUELS) return res.status(429).json({ error: `You can ask for ${DAY_DUELS} duels a day.` });
   const questions = await pickQuestions(req.userId, opponent, subject);
   if (questions.length < DUEL_QUESTIONS) return res.status(400).json({ error: 'There are not enough new questions for both of you in this subject.' });
   const { rows: [d] } = await query('INSERT INTO duels (subject_id, challenger_id, opponent_id, questions) VALUES ($1, $2, $3, $4) RETURNING id', [subject, req.userId, opponent, questions]);
-  return res.status(201).json({ id: d.id });
+  return res.status(201).json({ id: d.id, friendly: await isFriendly((await arena()).players.get(req.userId), opponent) });
 }));
 
 const findDuel = async (req) => (await query(`SELECT *, ${OPEN} AS open FROM duels WHERE id = $1 AND $2 IN (challenger_id, opponent_id)`, [idOf(req.params.id), req.userId])).rows[0];
