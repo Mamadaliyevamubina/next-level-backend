@@ -61,6 +61,17 @@ r = await call(a, 'POST', M, { body: 'first secret' }); check('a student writes'
 r = await call(b, 'GET', '/rooms'); check('a classmate has 1 unread', r, 200, r.data.rooms[0].unread === 1);
 r = await call(b, 'GET', M); check('a classmate reads it', r, 200, r.data.messages[0].body === 'first secret' && !r.data.students && !('reports' in r.data.messages[0]));
 r = await call(b, 'GET', '/rooms'); check('then nothing is unread', r, 200, r.data.rooms[0].unread === 0);
+const react = (who, emoji, id = m1, room = c1) => call(who, 'PUT', `/${room}/messages/${id}/reaction`, { emoji });
+const seen = async (who) => (await call(who, 'GET', M)).data.messages.find((m) => m.id === m1).reactions;
+r = await react(b, '👍'); check('reaction: a classmate reacts', r, 200, r.data.reactions.length === 1 && r.data.reactions[0].emoji === '👍' && r.data.reactions[0].count === 1 && r.data.reactions[0].mine);
+r = await react(t1, '👍'); check('reaction: the teacher too, counted together', r, 200, r.data.reactions.length === 1 && r.data.reactions[0].count === 2 && r.data.reactions[0].who.length === 2);
+r = await react(b, '❤️'); check('reaction: another one takes the place of the first', r, 200, r.data.reactions.length === 2 && r.data.reactions.every((x) => x.count === 1));
+r = await seen(a); check('reaction: the writer sees them, none is theirs', { status: 200, data: r }, 200, r.length === 2 && r.every((x) => !x.mine));
+r = await react(b, null); check('reaction: taken back', r, 200, r.data.reactions.length === 1 && !r.data.reactions[0].mine);
+check('reaction: only from the list', await react(b, '💩'), 400); check('reaction: text is refused', await react(b, '<b>'), 400); check('reaction: an object is refused', await react(b, { x: 1 }), 400);
+check('reaction: not from another class', await react(other, '👍'), 404); check('reaction: not through another class', await react(t2, '👍', m1, c2), 404); check('reaction: needs a login', await react(null, '👍'), 401);
+await call(t1, 'PUT', `/${c1}/mutes/${b.id}`); check('reaction: not when muted', await react(b, '👍'), 403); await call(t1, 'DELETE', `/${c1}/mutes/${b.id}`);
+await call(t1, 'PATCH', `/${c1}`, { open: false }); check('reaction: not when the chat is closed', await react(b, '👍'), 409); await call(t1, 'PATCH', `/${c1}`, { open: true });
 check('a classmate cannot remove it', await call(b, 'DELETE', `${M}/${m1}`), 403);
 check('nobody reports their own message', await call(a, 'POST', `${M}/${m1}/report`), 400);
 check('a classmate reports it', await call(b, 'POST', `${M}/${m1}/report`), 200);
@@ -68,6 +79,7 @@ r = await call(t1, 'GET', '/rooms'); check('the teacher sees 1 report', r, 200, 
 check('a student cannot clear reports', await call(a, 'POST', `${M}/${m1}/keep`), 403);
 check('a message is not reachable through another class', await call(t2, 'DELETE', `/${c2}/messages/${m1}`), 404);
 check('the author removes it', await call(a, 'DELETE', `${M}/${m1}`), 200);
+r = await seen(b); check('reaction: gone with the message', { status: 200, data: r }, 200, r.length === 0); check('reaction: not to a removed message', await react(b, '👍'), 409);
 r = await call(b, 'GET', M); check('students no longer get the text', r, 200, r.data.messages[0].removed && r.data.messages[0].body === null && !JSON.stringify(r.data).includes('secret'));
 r = await call(t1, 'GET', M); check('the teacher still sees the text and the report', r, 200, r.data.messages[0].body === 'first secret' && r.data.messages[0].reports === 1 && r.data.students.length === 2);
 check('the teacher checks the report', await call(t1, 'POST', `${M}/${m1}/keep`), 200);
