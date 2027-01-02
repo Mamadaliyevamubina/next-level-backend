@@ -11,6 +11,7 @@ router.use(requireAuth, requireApproved);
 
 const MAX_LENGTH = 500;
 const PAGE = 50;
+const EMOJIS = ['👍', '❤️', '😂', '🔥', '👏', '🎉', '🤔', '🙏']; // friendly ones only; the website shows the same (lib/chat.js)
 const BURST = 8; // messages per person in 30 seconds
 
 // Student u belongs to class c: they joined it, or, for an older class without a subject, they have its name
@@ -22,6 +23,11 @@ const MEMBER_SQL = `u.role = 'student' AND u.status = 'approved' AND EXISTS (
 // Reports the teacher has not dealt with yet.
 const OPEN_REPORTS_SQL = `(SELECT count(*)::int FROM class_message_reports r
   WHERE r.message_id = m.id AND r.created_at > coalesce(m.reviewed_at, '-infinity'))`;
+
+// The reactions to message m, the oldest kind first, so that they stay in their places. $2 = user.
+const REACTIONS_SQL = `coalesce((SELECT json_agg(json_build_object('emoji', z.emoji, 'count', z.n, 'mine', z.mine, 'who', z.who) ORDER BY z.since, z.emoji)
+  FROM (SELECT e.emoji, count(*)::int AS n, bool_or(e.user_id = $2) AS mine, min(e.created_at) AS since, (array_agg(u.name ORDER BY e.created_at))[1:20] AS who
+          FROM class_message_reactions e JOIN users u ON u.id = e.user_id WHERE e.message_id = m.id GROUP BY e.emoji) z), '[]')`;
 
 // The rooms this account may open. $1 = user, $2 = is an admin. A room has the number of its first class, and any of its
 // classes' numbers opens it. mine: the subjects a student takes, or a teacher teaches.
@@ -86,7 +92,7 @@ router.get('/:classId/messages', room, wrap(async (req, res) => {
     `SELECT m.id, m.class_id, m.user_id, m.author_name, m.by_teacher, m.body, m.created_at, m.removed_at, m.removed_by_teacher,
             r.id AS reply_id, r.author_name AS reply_author, r.body AS reply_body, r.removed_at AS reply_removed,
             CASE WHEN m.user_id = $2 THEN (SELECT count(DISTINCT d.user_id)::int FROM class_chat_reads d WHERE d.class_id = ANY($1) AND d.user_id <> $2 AND d.last_id >= m.id) END AS seen,
-            ${OPEN_REPORTS_SQL} AS reports,
+            ${OPEN_REPORTS_SQL} AS reports, ${REACTIONS_SQL} AS reactions,
             EXISTS (SELECT 1 FROM class_message_reports r WHERE r.message_id = m.id AND r.user_id = $2) AS reported
        FROM class_messages m LEFT JOIN class_messages r ON r.id = m.reply_to AND r.class_id = ANY($1)
       WHERE m.class_id = ANY($1) AND ($3 = 0 OR m.id < $3) ORDER BY m.id DESC LIMIT ${PAGE + 1}`,
@@ -122,6 +128,7 @@ router.get('/:classId/messages', room, wrap(async (req, res) => {
       removed: Boolean(m.removed_at), removed_by_teacher: m.removed_by_teacher,
       body: m.removed_at && !supervisor ? null : m.body,
       reply: m.reply_id ? { id: m.reply_id, author: m.reply_author, body: m.reply_removed && !supervisor ? null : m.reply_body.slice(0, 160) } : null,
+      reactions: m.removed_at ? [] : m.reactions,
       ...(m.user_id === req.userId ? { seen: m.seen } : {}),
       ...(supervisor ? { reports: m.reports, user_id: m.by_teacher ? null : m.user_id } : { reported: m.reported }),
     })),
@@ -129,11 +136,17 @@ router.get('/:classId/messages', room, wrap(async (req, res) => {
   });
 }));
 
-router.post('/:classId/messages', room, wrap(async (req, res) => {
-  const { room: r } = req;
+// Who may write and react now.
+const mayWrite = (req, res, next) => {
+  const r = req.room;
   if (!r.has_teacher) return res.status(409).json({ error: 'This class has no teacher, so its chat is closed.' });
   if (!r.open) return res.status(409).json({ error: 'The chat is closed. The teacher can open it.' });
   if (r.muted && !r.supervisor) return res.status(403).json({ error: 'Your teacher has muted you in this chat. You can still read it.' });
+  return next();
+};
+
+router.post('/:classId/messages', room, mayWrite, wrap(async (req, res) => {
+  const { room: r } = req;
   const body = typeof req.body?.body === 'string' ? req.body.body.replace(/\r\n?/g, '\n').replace(/\n{3,}/g, '\n\n').trim() : '';
   if (!body) return res.status(400).json({ error: 'Write a message first.' });
   if ([...body].length > MAX_LENGTH) return res.status(400).json({ error: `A message can have at most ${MAX_LENGTH} characters.` });
@@ -151,6 +164,21 @@ router.post('/:classId/messages', room, wrap(async (req, res) => {
     [tag, req.userId, r.supervisor, body, wholeId(req.body.reply_to), r.class_ids],
   );
   res.status(201).json({ id: rows[0].id });
+}));
+
+// { emoji }: my reaction to a message, in place of the one before. null takes it back.
+router.put('/:classId/messages/:id/reaction', room, message, mayWrite, wrap(async (req, res) => {
+  const emoji = req.body?.emoji ?? null;
+  if (emoji !== null && !EMOJIS.includes(emoji)) return res.status(400).json({ error: 'Choose one of the reactions.' });
+  if (req.message.removed_at) return res.status(409).json({ error: 'This message has been removed.' });
+  if (emoji) {
+    await query(
+      `INSERT INTO class_message_reactions (message_id, user_id, emoji) VALUES ($1, $2, $3)
+       ON CONFLICT (message_id, user_id) DO UPDATE SET emoji = EXCLUDED.emoji, created_at = now() WHERE class_message_reactions.emoji <> EXCLUDED.emoji`,
+      [req.message.id, req.userId, emoji]);
+  } else await query('DELETE FROM class_message_reactions WHERE message_id = $1 AND user_id = $2', [req.message.id, req.userId]);
+  const { rows: [m] } = await query(`SELECT ${REACTIONS_SQL} AS reactions FROM class_messages m WHERE m.id = $1`, [req.message.id, req.userId]);
+  res.json({ reactions: m.reactions });
 }));
 
 // A student can take back their own message; the teacher can remove any. The text stays on record for the teacher.

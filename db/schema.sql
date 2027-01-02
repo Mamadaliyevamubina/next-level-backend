@@ -446,6 +446,14 @@ CREATE TABLE IF NOT EXISTS class_chat_mutes (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   PRIMARY KEY (class_id, user_id)
 );
+-- Reactions in the class chat: one for each person and message. Which emojis there are is in src/routes/chat.js.
+CREATE TABLE IF NOT EXISTS class_message_reactions (
+  message_id INTEGER NOT NULL REFERENCES class_messages(id) ON DELETE CASCADE,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  emoji      TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (message_id, user_id)
+);
 CREATE TABLE IF NOT EXISTS class_chat_reads (
   class_id INTEGER NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
   user_id  INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
