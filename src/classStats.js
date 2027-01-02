@@ -42,7 +42,6 @@ const homework = (ids, subject, staff, teacher) => query(
   `SELECT ast.student_id, count(*)::int AS set, count(*) FILTER (WHERE ${FINISHED})::int AS finished,
           count(*) FILTER (WHERE a.due_at < now() AND NOT ${FINISHED})::int AS overdue,
           count(*) FILTER (WHERE ast.submitted_at > a.due_at)::int AS late,
-          coalesce(sum(ast.left_count), 0)::int AS left_page,
           coalesce(json_agg(a.title ORDER BY a.due_at) FILTER (WHERE a.due_at < now() AND NOT ${FINISHED}), '[]') AS overdue_titles
      FROM assignment_students ast JOIN assignments a ON a.id = ast.assignment_id
     WHERE ast.student_id = ANY($1) AND ($3::boolean OR a.teacher_id = $4) AND EXISTS (
@@ -90,7 +89,7 @@ export async function classStats(students, subject, { staff, teacher }) {
   const { rows: texts } = hard.length ? await query(
     `SELECT q.id, q.label, q.subtopic, q.marks, p.label AS paper_label, e.label AS exam_label, ${PREVIEW} AS preview
        FROM questions q JOIN papers p ON p.number = q.paper LEFT JOIN exam_papers e ON e.code = q.exam_code WHERE q.id = ANY($1)`, [hard.map(([id]) => id)]) : { rows: [] };
-  const none = { set: 0, finished: 0, overdue: 0, late: 0, left_page: 0, overdue_titles: [] };
+  const none = { set: 0, finished: 0, overdue: 0, late: 0, overdue_titles: [] };
   return {
     // Only topics that somebody has answered, in the order of the syllabus.
     topics: topics.filter((t) => all.topics.has(`${t.paper}-${t.chapter}`)).map((t) => ({ key: `${t.paper}-${t.chapter}`, ...t, ...all.topics.get(`${t.paper}-${t.chapter}`) })),

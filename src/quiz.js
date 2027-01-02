@@ -35,7 +35,7 @@ export function readQuiz(body) {
   return { title, questions };
 }
 
-const shuffled = (list) => {
+export const shuffled = (list) => {
   const out = [...list];
   for (let i = out.length - 1; i > 0; i -= 1) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -43,7 +43,7 @@ const shuffled = (list) => {
   }
   return out;
 };
-const isYesNo = (options) => options.length === 2 && options.every((o) => /^(true|false|yes|no)$/i.test(o));
+export const isYesNo = (options) => options.length === 2 && options.every((o) => /^(true|false|yes|no)$/i.test(o));
 
 // The copy a game is played with: answers in a new order every time, and the questions too if the teacher wants.
 export function gameCopy(questions, mixQuestions) {
@@ -60,7 +60,7 @@ export function gameCopy(questions, mixQuestions) {
 const news = new EventEmitter().setMaxListeners(0);
 export const tell = (gameId, who = 'all') => news.emit(String(gameId), who);
 
-function untilNews(req, gameId, role, ms) {
+export function untilNews(req, gameId, role, ms) {
   return new Promise((done) => {
     let timer;
     const end = () => { clearTimeout(timer); news.off(String(gameId), heard); req.res.off('close', end); done(); };
@@ -100,8 +100,11 @@ export async function tableOf(g) {
   const shown = g.state === 'question' ? g.current : g.current + 1; // the running question stays secret until it closes
   const { rows } = await query(
     `SELECT u.id, u.name, coalesce(sum(a.points) FILTER (WHERE a.question < $2), 0)::int AS score,
-            count(*) FILTER (WHERE a.correct AND a.question < $2)::int AS right, coalesce(bool_or(a.question = $3), false) AS answered
-       FROM quiz_players p JOIN users u ON u.id = p.student_id LEFT JOIN quiz_answers a ON a.game_id = p.game_id AND a.student_id = p.student_id
+            count(*) FILTER (WHERE a.correct AND a.question < $2)::int AS right, coalesce(bool_or(a.question = $3), false) AS answered,
+            coalesce(sum(a.points) FILTER (WHERE a.question = $2 - 1), 0)::int AS gained,
+            $2 - 1 - coalesce(max(x.n) FILTER (WHERE x.n < $2 AND a.correct IS NOT TRUE), -1)::int AS streak
+       FROM quiz_players p JOIN users u ON u.id = p.student_id CROSS JOIN generate_series(0, greatest($3, 0)) AS x(n)
+       LEFT JOIN quiz_answers a ON a.game_id = p.game_id AND a.student_id = p.student_id AND a.question = x.n
       WHERE p.game_id = $1 GROUP BY u.id ORDER BY score DESC, u.name`, [g.id, shown, g.current]);
   return rows.map((r) => ({ ...r, place: 1 + rows.findIndex((x) => x.score === r.score) }));
 }
@@ -120,7 +123,8 @@ async function studentView(g, studentId) {
   if (!me) return view;
   const { rows } = await query('SELECT question, choice, correct, points FROM quiz_answers WHERE game_id = $1 AND student_id = $2 ORDER BY question', [g.id, studentId]);
   const mine = rows.find((r) => r.question === g.current);
-  view.me = { score: me.score, place: me.place, right: me.right };
+  const next = table.filter((r) => r.score > me.score).pop(); // the one just in front
+  view.me = { score: me.score, place: me.place, right: me.right, streak: me.streak, ahead: next ? { name: next.name, by: next.score - me.score } : null };
   if (g.state === 'question') view.choice = mine?.choice ?? null;
   if (g.state === 'reveal') view.result = { choice: mine?.choice ?? null, correct: mine?.correct || false, points: mine?.points || 0, right: g.questions[g.current].right, why: g.questions[g.current].why };
   if (g.state === 'over') {

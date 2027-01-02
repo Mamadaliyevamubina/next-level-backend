@@ -3,6 +3,7 @@ import { Router } from 'express';
 import { query } from '../db.js';
 import { isStaff, requireApproved, requireAuth, requireStudent, requireTeacher, wrap } from '../auth.js';
 import { READ_SECONDS, answer, findGame, forgetOpen, gameCopy, openGames, readQuiz, tell, watch } from '../quiz.js';
+import { testNow } from '../classTest.js';
 
 // The live quiz. Teachers: /api/teacher/quizzes (their quizzes, and the games they run). Students: /api/quiz.
 const idOf = (v) => (/^\d{1,9}$/.test(v) ? Number(v) : 0);
@@ -13,7 +14,7 @@ teacherQuizzes.use(requireAuth, requireApproved, requireTeacher);
 
 const findQuiz = async (req) => (await query('SELECT id, title, questions FROM quizzes WHERE id = $1 AND teacher_id = $2', [idOf(req.params.id), req.userId])).rows[0];
 // The classes a teacher can play with: their own, or every class for admins.
-const classesOf = async (req) => (await query(
+export const classesOf = async (req) => (await query(
   `SELECT c.name, max(c.grade) AS grade, (SELECT count(*)::int FROM users u WHERE u.role = 'student' AND u.status = 'approved' AND lower(u.class_name) = lower(c.name)) AS students
      FROM classes c WHERE $1::boolean OR c.teacher_id = $2 GROUP BY c.name ORDER BY max(c.grade), c.name`, [isStaff(req.role), req.userId])).rows;
 
@@ -122,12 +123,11 @@ router.use(requireAuth, requireApproved, requireStudent);
 
 const classOf = async (req) => (await query('SELECT lower(class_name) AS name FROM users WHERE id = $1', [req.userId])).rows[0]?.name;
 
-// The quiz my class is playing now, if there is one.
+// The quiz my class is playing now, and a test to write or a result to see, if there is one.
 router.get('/now', wrap(async (req, res) => {
-  const games = await openGames();
-  const mine = games.length ? await classOf(req) : null;
+  const [games, mine] = await Promise.all([openGames(), classOf(req)]);
   const g = mine && games.find((x) => x.class_name.toLowerCase() === mine);
-  res.json({ game: g ? { id: g.id, title: g.title, teacher: g.teacher } : null });
+  res.json({ game: g ? { id: g.id, title: g.title, teacher: g.teacher } : null, test: await testNow(req.userId, mine) });
 }));
 
 // Only for the class it is played with, and for those who were in it.

@@ -1,3 +1,4 @@
+import { chatClosed } from '../classTest.js';
 import { Router } from 'express';
 import { query } from '../db.js';
 import { isStaff, requireApproved, requireAuth, wrap } from '../auth.js';
@@ -138,13 +139,14 @@ router.get('/:classId/messages', room, wrap(async (req, res) => {
 }));
 
 // Who may write and react now.
-const mayWrite = (req, res, next) => {
+const mayWrite = wrap(async (req, res, next) => {
   const r = req.room;
   if (!r.has_teacher) return res.status(409).json({ error: 'This class has no teacher, so its chat is closed.' });
   if (!r.open) return res.status(409).json({ error: 'The chat is closed. The teacher can open it.' });
   if (r.muted && !r.supervisor) return res.status(403).json({ error: 'Your teacher has muted you in this chat. You can still read it.' });
+  if (!r.supervisor && await chatClosed(req.userId)) return res.status(409).json({ error: 'Your class is writing a test. You can send messages when it is over.' });
   return next();
-};
+});
 
 router.post('/:classId/messages', room, mayWrite, wrap(async (req, res) => {
   const { room: r } = req;

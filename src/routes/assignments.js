@@ -15,7 +15,7 @@ async function findMine(req, id) {
   const { rows } = await query(
     `SELECT a.id, a.title, a.instructions, a.due_at, a.created_at, t.name AS teacher_name,
             a.kind, a.time_limit_min, a.results_released_at, a.review,
-            ast.assigned_at, ast.submitted_at, ast.started_at, ast.disqualified_at, ast.left_count, ast.teacher_comment
+            ast.assigned_at, ast.submitted_at, ast.started_at, ast.disqualified_at, ast.teacher_comment
        FROM assignment_students ast
        JOIN assignments a ON a.id = ast.assignment_id
        JOIN users t ON t.id = a.teacher_id
@@ -50,7 +50,7 @@ router.get('/', wrap(async (req, res) => {
   const { rows } = await query(
     `SELECT a.id, a.title, a.instructions, a.due_at, a.created_at, t.name AS teacher_name,
             a.kind, a.time_limit_min, a.results_released_at,
-            ast.assigned_at, ast.submitted_at, ast.started_at, ast.disqualified_at, ast.left_count,
+            ast.assigned_at, ast.submitted_at, ast.started_at, ast.disqualified_at,
             (SELECT count(*)::int FROM assignment_questions WHERE assignment_id = a.id) AS questions,
             (SELECT count(*)::int FROM mock_answers m
               WHERE m.assignment_id = a.id AND m.student_id = $1 AND m.answer <> '') AS mock_answered,
@@ -158,24 +158,9 @@ router.post('/:id/submit', wrap(async (req, res) => {
   res.json({ submitted_at: rows[0].submitted_at, late });
 }));
 
-// Homework with a timer, or a mock exam: the website saw the student leave the page, or { kind: 'copy' } try to copy a question
-// or paste. It is only noted: the student is warned and goes on, and the teacher of the subject decides (src/left.js). Repeats within half a minute are one time: a page that reloads reports twice.
-// Browsers with an older copy of the website call it /disqualify.
-router.post(['/:id/left', '/:id/disqualify'], wrap(async (req, res) => {
-  const assignment = await findMine(req, Number(req.params.id));
-  if (!assignment) return res.status(404).json({ error: 'Assignment not found.' });
-  if (!assignment.time_limit_min) return res.status(400).json({ error: 'This assignment has no timer.' });
-  const column = req.body?.kind === 'copy' ? 'copy_count' : 'left_count';
-  const { rows } = await query(
-    `UPDATE assignment_students
-        SET ${column} = ${column} + CASE WHEN ${column} > 0 AND left_at > now() - interval '30 seconds' THEN 0 ELSE 1 END, left_at = now()
-      WHERE assignment_id = $1 AND student_id = $2 AND started_at IS NOT NULL AND submitted_at IS NULL
-      RETURNING left_count, copy_count`,
-    [assignment.id, req.userId],
-  );
-  if (!rows[0]) return res.status(409).json({ error: 'The clock of this assignment is not running.' });
-  res.json(rows[0]);
-}));
+// Leaving the page is not watched any more. Browsers that still have the older website open may report it: nothing happens.
+router.post(['/:id/left', '/:id/disqualify'], (req, res) => res.json({ left_count: 0, copy_count: 0 }));
+
 
 // Mock exam, or homework with a time limit: start the clock. Pressing Start again later does not restart it.
 router.post('/:id/start', wrap(async (req, res) => {

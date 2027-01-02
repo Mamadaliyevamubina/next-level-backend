@@ -166,61 +166,25 @@ await call('POST', `/teacher/assignments/${a.id}/students/${pupil.id}/reopen`, u
 await call('PATCH', `/teacher/assignments/${a.id}`, { time_limit_min: null }, admin.token);
 r = await call('GET', work, undefined, pupil.token); check('timer removed: open as before', r.data.questions.length === 3 && !r.data.assignment.deadline, r);
 
-console.log('--- leaving timed homework');
-r = await call('POST', `${work}/disqualify`, undefined, pupil.token); check('homework without a timer: nobody is disqualified', r.status === 400, r);
-await call('PATCH', `/teacher/assignments/${a.id}`, { time_limit_min: 70 }, admin.token);
-r = await call('POST', `${work}/disqualify`, undefined, pupil.token); check('not before Start', r.status === 409, r);
-await call('POST', `${work}/start`, undefined, pupil.token);
-r = await call('POST', `${work}/disqualify`, undefined, outsider.token); check('not by another student', r.status === 404, r);
-r = await call('POST', `${work}/disqualify`, undefined, pupil.token); check('leaving the page is counted (address of older pages)', r.status === 200 && r.data.left_count === 1, r);
-r = await call('POST', `${work}/left`, undefined, pupil.token); check('a repeat at once is the same time', r.status === 200 && r.data.left_count === 1, r);
-await db.query("UPDATE assignment_students SET left_at = now() - interval '1 minute' WHERE student_id = $1", [pupil.id]);
-r = await call('POST', `${work}/left`, undefined, pupil.token); check('leaving again counts again', r.data.left_count === 2, r);
-r = await call('GET', work, undefined, pupil.token); check('the student goes on working', !r.data.assignment.submitted_at && !r.data.assignment.disqualified_at && r.data.assignment.left_count === 2 && r.data.questions.length > 0, r);
-r = await call('GET', '/teacher/news', undefined, teacher.token); check("it is in the teacher's news", r.data.left.some((x) => x.id === a.id && x.name === 'Pupil' && x.left_count === 2), r);
-r = await call('GET', '/teacher/news', undefined, other.token); check("not in another teacher's news of students who left", r.data.left.length === 0, r);
-const stop = `/teacher/assignments/${a.id}/students/${pupil.id}/disqualify`;
-r = await call('POST', stop, undefined, pupil.token); check('a student cannot disqualify', r.status === 403, r);
-r = await call('POST', stop, undefined, other.token); check('another teacher cannot disqualify', r.status === 404, r);
-r = await call('POST', stop, undefined, teacher.token); check('the teacher can disqualify', r.status === 200, r);
-r = await call('GET', work, undefined, pupil.token); check('then it is handed in, and the student is told', r.data.assignment.submitted_at && r.data.assignment.disqualified_at, r);
-r = await try_(qs[2]); check('no more answers', r.status === 409, r);
-r = await call('POST', `${work}/start`, undefined, pupil.token); check('the student cannot start again', r.status === 409, r);
-r = await call('GET', `/teacher/assignments/${a.id}`, undefined, teacher.token); check('the teacher sees it', r.data.students.find((x) => x.id === pupil.id).disqualified_at, r);
-r = await call('GET', '/teacher/news', undefined, teacher.token); check("handed-in work is in the teacher's news", r.data.handed_in.some((x) => x.id === a.id), r);
-r = await call('GET', '/teacher/news', undefined, other.token); check("not in another teacher's news", r.status === 200 && !r.data.disqualified.length && !r.data.handed_in.length && !r.data.first.length, r);
-r = await call('GET', '/teacher/news', undefined, pupil.token); check('students have no teacher news', r.status === 403, r);
-await call('POST', `/teacher/assignments/${a.id}/students/${pupil.id}/reopen`, undefined, teacher.token);
-r = await call('GET', work, undefined, pupil.token); check('Reopen undoes it', !r.data.assignment.disqualified_at && r.data.assignment.left_count === 0 && r.data.to_start, r);
-await call('POST', `${work}/start`, undefined, pupil.token); await call('POST', `${work}/submit`, undefined, pupil.token);
-r = await call('POST', `${work}/disqualify`, undefined, pupil.token); check('not after handing in', r.status === 409, r);
-
-console.log('--- leaving: the subject teacher decides');
+console.log('--- leaving the page of timed homework: nothing happens');
+await call('PATCH', `/teacher/assignments/${a.id}`, { time_limit_min: 70 }, admin.token); await call('POST', `${work}/start`, undefined, pupil.token);
+for (const [path, body] of [['disqualify'], ['left'], ['left', { kind: 'copy' }]]) { r = await call('POST', `${work}/${path}`, body, pupil.token); check(`an older open page reports it (${path}): ignored`, r.status === 200 && r.data.left_count === 0, r); }
+r = await call('GET', work, undefined, pupil.token); check('the student goes on working', !r.data.assignment.submitted_at && !r.data.assignment.disqualified_at && r.data.questions.length > 0, r);
+r = await call('GET', '/notifications', undefined, teacher.token); check('the teacher gets no message', !r.data.items.some((n) => n.kind === 'left'), r);
+r = await call('GET', '/teacher/news', undefined, teacher.token); check('and no news of it', r.status === 200 && !r.data.left, r);
+for (const path of ['left', 'allow', 'disqualify']) { r = await call(path === 'left' ? 'GET' : 'POST', `/teacher/assignments/${a.id}/students/${pupil.id}/${path}`, undefined, teacher.token); check(`no page to decide about it (${path})`, r.status === 404, r); }
 const sub = (await db.query('SELECT p.subject_id FROM assignment_questions aq JOIN questions q ON q.id = aq.question_id JOIN papers p ON p.number = q.paper WHERE aq.assignment_id = $1 LIMIT 1', [a.id])).rows[0].subject_id;
-const was = (await db.query('SELECT subject_id, teacher_id FROM student_subjects WHERE student_id = $1', [pupil.id])).rows;
-const one = `/teacher/assignments/${a.id}/students/${pupil.id}`;
-const bell = async (who) => (await call('GET', '/notifications', undefined, who.token)).data.items.filter((n) => n.kind === 'left' && n.id === a.id);
-await call('POST', `${one}/reopen`, undefined, teacher.token); await call('POST', `${work}/start`, undefined, pupil.token);
-r = await call('POST', `${work}/left`, { kind: 'copy' }, pupil.token); check('copying is counted apart', r.data.copy_count === 1 && r.data.left_count === 0, r);
-r = await call('POST', `${work}/left`, undefined, pupil.token); check('leaving too', r.data.copy_count === 1 && r.data.left_count === 1, r);
-r = await call('GET', `${one}/left`, undefined, other.token); check('a teacher of something else sees nothing', r.status === 404 && (await bell(other)).length === 0, r);
-await db.query('INSERT INTO student_subjects (student_id, subject_id, teacher_id) VALUES ($1, $2, $3) ON CONFLICT (student_id, subject_id) DO UPDATE SET teacher_id = EXCLUDED.teacher_id', [pupil.id, sub, other.id]);
-r = await bell(other); check("the student's teacher of the subject gets the message, without admin rights", r.length === 1 && r[0].student_id === pupil.id && r[0].copies === 1, r);
-r = await bell(teacher); check('so does the teacher who set it', r.length === 1, r);
-r = await bell(admin); check('an admin who does not teach them does not', r.length === 0, r);
-r = await call('GET', `${one}/left`, undefined, other.token); check('the subject teacher can read what happened', r.status === 200 && r.data.waiting && r.data.can_open === false && r.data.deadline, r);
-r = await call('GET', `/teacher/assignments/${a.id}`, undefined, other.token); check('but not open all of the work', r.status === 404, r);
-r = await call('GET', work, undefined, pupil.token); check('nothing happened to the student', !r.data.assignment.submitted_at && r.data.questions.length > 0, r);
-r = await call('POST', `${one}/allow`, undefined, pupil.token); check('a student cannot decide', r.status === 403, r);
-r = await call('POST', `${one}/allow`, undefined, other.token); check('let them go on', r.status === 200 && (await bell(teacher)).length === 0, r);
-await db.query("UPDATE assignment_students SET left_at = now() - interval '1 minute', left_decided_at = now() - interval '50 seconds' WHERE student_id = $1", [pupil.id]);
-await call('POST', `${work}/left`, undefined, pupil.token); r = await bell(other); check('again: a new message', r.length === 1 && r[0].count === 2, r);
-r = await call('POST', `${one}/disqualify`, undefined, other.token); check('the subject teacher can stop it', r.status === 200, r);
-r = await call('GET', work, undefined, pupil.token); check('the student is told', r.data.assignment.disqualified_at, r);
-r = await call('POST', `${one}/reopen`, undefined, other.token); check('and give it back', r.status === 200, r);
-await db.query('DELETE FROM student_subjects WHERE student_id = $1', [pupil.id]);
-for (const w of was) await db.query('INSERT INTO student_subjects (student_id, subject_id, teacher_id) VALUES ($1, $2, $3)', [pupil.id, w.subject_id, w.teacher_id]);
+// Work that was stopped before this change can still be given back.
+await db.query('UPDATE assignment_students SET submitted_at = now(), disqualified_at = now() WHERE assignment_id = $1 AND student_id = $2', [a.id, pupil.id]);
+r = await try_(qs[2]); check('stopped work takes no answers', r.status === 409, r);
+r = await call('POST', `/teacher/assignments/${a.id}/students/${pupil.id}/reopen`, undefined, pupil.token); check('a student cannot open it again', r.status === 403, r);
+r = await call('POST', `/teacher/assignments/${a.id}/students/${pupil.id}/reopen`, undefined, other.token); check('nor a teacher of something else', r.status === 404, r);
+r = await call('POST', `/teacher/assignments/${a.id}/students/${pupil.id}/reopen`, undefined, teacher.token); check('the teacher can', r.status === 200, r);
+r = await call('GET', work, undefined, pupil.token); check('then it is as before', !r.data.assignment.disqualified_at && r.data.to_start, r);
 await call('POST', `${work}/start`, undefined, pupil.token); await call('POST', `${work}/submit`, undefined, pupil.token);
+r = await call('GET', '/teacher/news', undefined, teacher.token); check("handed-in work is in the teacher's news", r.data.handed_in.some((x) => x.id === a.id), r);
+r = await call('GET', '/teacher/news', undefined, other.token); check("not in another teacher's news", r.status === 200 && !r.data.handed_in.length && !r.data.first.length, r);
+r = await call('GET', '/teacher/news', undefined, pupil.token); check('students have no teacher news', r.status === 403, r);
 
 console.log('--- competition, class by class');
 await db.query("UPDATE users SET class_name = $2 WHERE id = $1", [pupil.id, `A${tag}`]); await db.query("UPDATE users SET class_name = $2 WHERE id = $1", [outsider.id, `B${tag}`]);

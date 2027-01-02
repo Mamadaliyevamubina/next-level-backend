@@ -15,6 +15,7 @@ const LINK_MINUTES = 15;
 const PICTURES = 5; // for one request
 const PICTURES_A_DAY = 20; // from one person
 const PICTURE_SIZE = 3_000_000; // bytes
+const VIDEO_SIZE = 20_000_000; // bytes: a bot cannot fetch more from Telegram
 const MOST_PICTURES = 300; // kept at the same time, from everybody
 
 // The token controls the bot, so the database only holds it encrypted.
@@ -45,7 +46,7 @@ async function say(token, chat, message) {
 
 const HELP = `Hello! Tell us what you would like changed or added on next-level.uz.
 
-1. Write it here in one message, for example: “Add more Physics questions about waves”. You can add pictures, such as a screenshot, a sketch or a photo of a page.
+1. Write it here in one message, for example: “Add more Physics questions about waves”. You can add pictures and videos, such as a screenshot, a screen recording or a photo of a page.
 2. The school reads it and approves it or not. Sometimes you get a question first.
 3. You get a message here with the answer, and another one when it is on the website.
 
@@ -71,8 +72,16 @@ const quote = (text) => `“${shorten(text)}”`;
 const isOwner = (bot, id) => Boolean(bot.owner_chat) && String(bot.owner_chat) === String(id);
 const menu = (owner) => ({ reply_markup: { keyboard: [(owner ? ['Waiting', 'To build', 'Help'] : ['My requests', 'Help']).map((text) => ({ text }))], resize_keyboard: true, is_persistent: true } });
 
+const isClip = (p) => p.kind.startsWith('video') || p.kind === 'animation' || Boolean(p.media?.startsWith('video/'));
+// "picture", "2 videos", "3 pictures and videos"
+function things(list) {
+  const clips = list.filter(isClip).length;
+  const word = !clips ? 'picture' : clips === list.length ? 'video' : '';
+  return list.length === 1 ? word : `${list.length} ${word ? `${word}s` : 'pictures and videos'}`;
+}
+
 // The approver's message about one request. It always shows how the request stands now, with the buttons that fit.
-function card(bot, r, pictures = 0) {
+function card(bot, r, pictures = []) {
   const b = (text, action) => ({ text, callback_data: `${action}:${r.id}` });
   const own = isOwner(bot, r.chat_id);
   const rows = {
@@ -80,7 +89,7 @@ function card(bot, r, pictures = 0) {
     approved: [[b('It is on the website', 'done')], [b(own ? 'Remove from the list' : 'Reject', 'rejected')]],
     rejected: [[b('Approve after all', 'approved')]],
   }[r.status] || [];
-  if (pictures) rows.push([b(pictures === 1 ? 'Show the picture' : `Show the ${pictures} pictures`, 'pics')]);
+  if (pictures.length) rows.push([b(`Show the ${things(pictures)}`, 'pics')]);
   const state = r.status === 'new' && r.question ? `You asked: ${r.question}` : CARD_STATE[r.status];
   return {
     text: `Website request ${r.id}\nFrom: ${own ? 'you' : r.sender || 'no name'}\n\n${shorten(r.body, 3000)}${state ? `\n\n${state}` : ''}`,
@@ -88,31 +97,44 @@ function card(bot, r, pictures = 0) {
   };
 }
 async function sendCard(bot, token, r) {
-  const sent = await say(token, bot.owner_chat, card(bot, r, (await picturesOf(r.id)).length));
+  const sent = await say(token, bot.owner_chat, card(bot, r, await picturesOf(r.id)));
   if (sent?.message_id) await query('UPDATE change_requests SET card_id = $2 WHERE id = $1', [r.id, sent.message_id]);
 }
 async function refreshCard(bot, token, r, message = r.card_id) {
-  if (bot.owner_chat && message) await call(token, 'editMessageText', { chat_id: Number(bot.owner_chat), message_id: Number(message), ...card(bot, r, (await picturesOf(r.id)).length) }).catch(() => {}); // it may be unchanged or deleted
+  if (bot.owner_chat && message) await call(token, 'editMessageText', { chat_id: Number(bot.owner_chat), message_id: Number(message), ...card(bot, r, await picturesOf(r.id)) }).catch(() => {}); // it may be unchanged or deleted
 }
-const picturesOf = async (id) => (await query('SELECT id, file_id, kind FROM change_request_pictures WHERE request_id = $1 ORDER BY id', [id])).rows;
-async function showPictures(bot, token, id, list) {
+const picturesOf = async (id) => (await query('SELECT id, file_id, kind, media FROM change_request_pictures WHERE request_id = $1 ORDER BY id', [id])).rows;
+const SEND = { photo: 'sendPhoto', document: 'sendDocument', video: 'sendVideo', animation: 'sendAnimation', video_note: 'sendVideoNote' };
+async function showPictures(chat, token, id, list) {
   for (const p of list) {
-    await call(token, p.kind === 'photo' ? 'sendPhoto' : 'sendDocument', { chat_id: Number(bot.owner_chat), [p.kind]: p.file_id, caption: `Picture for request ${id}` })
+    await call(token, SEND[p.kind], { chat_id: Number(chat), [p.kind]: p.file_id, caption: `${isClip(p) ? 'Video' : 'Picture'} for request ${id}` })
       .catch((e) => console.error(`Telegram picture not sent: ${e.message}`));
+  }
+}
+// Everybody who should see what came in: the approver, and the developers. Not the person who sent it. With "words" the
+// developers get the request too; the approver gets theirs as a card with buttons.
+async function spread(bot, token, r, list, words = true) {
+  if (bot.owner_chat && !isOwner(bot, r.chat_id)) await showPictures(bot.owner_chat, token, r.id, list);
+  const { rows } = await query('SELECT chat_id FROM telegram_developers WHERE chat_id IS NOT NULL AND chat_id <> $1 AND chat_id IS DISTINCT FROM $2', [r.chat_id, bot.owner_chat]);
+  for (const d of rows) {
+    if (words) await say(token, d.chat_id, { text: `Website request ${r.id}${r.status === 'approved' ? ', to build' : ''}\nFrom: ${r.sender || 'no name'}\n\n${shorten(r.body, 3000)}` });
+    await showPictures(d.chat_id, token, r.id, list);
   }
 }
 const find = async (id) => (await query('SELECT * FROM change_requests WHERE id = $1', [id])).rows[0];
 
-/* ---------- Pictures ---------- */
+/* ---------- Pictures and videos ---------- */
 
 // What a message brings: { file_id, kind, group } or null. A photo comes in several sizes: the biggest up to 1600 pixels is
-// enough to read a screenshot. A picture can also be sent as a file.
+// enough to read a screenshot. A picture or a video can also be sent as a file. A video has "clip", its type.
 function pictureIn(m) {
   const group = m.media_group_id ? String(m.media_group_id).slice(0, 60) : null;
   if (Array.isArray(m.photo) && m.photo.length) {
     const fits = m.photo.filter((p) => Math.max(p.width || 0, p.height || 0) <= 1600);
     return { file_id: (fits.at(-1) || m.photo[0]).file_id, kind: 'photo', group };
   }
+  const clip = m.animation ? 'animation' : m.video ? 'video' : m.video_note ? 'video_note' : /^video\//.test(m.document?.mime_type || '') ? 'document' : ''; // an animation is also sent as a document
+  if (clip) return { file_id: m[clip].file_id, kind: clip, group, clip: /^video\/(mp4|webm|quicktime)$/.test(m[clip].mime_type || '') ? m[clip].mime_type : 'video/mp4' };
   if (/^image\/(jpeg|png|webp)$/.test(m.document?.mime_type || '')) return { file_id: m.document.file_id, kind: 'document', group, size: m.document.file_size };
   return null;
 }
@@ -120,18 +142,28 @@ const mediaOf = (image) => {
   const start = image.subarray(0, 12).toString('latin1');
   return start.startsWith('\xff\xd8\xff') ? 'image/jpeg' : start.startsWith('\x89PNG\r\n') ? 'image/png' : start.startsWith('RIFF') && start.endsWith('WEBP') ? 'image/webp' : null;
 };
-async function download(token, file) {
+const clipType = (b) => (b.subarray(4, 8).toString('latin1') === 'ftyp' ? (b.subarray(8, 10).toString('latin1') === 'qt' ? 'video/quicktime' : 'video/mp4') : b.subarray(0, 4).toString('hex') === '1a45dfa3' ? 'video/webm' : null);
+async function download(token, file, most = PICTURE_SIZE, typeOf = mediaOf) {
   const big = Object.assign(new Error('too big'), { big: true });
-  if (file.size > PICTURE_SIZE) throw big;
-  const { file_path: path, file_size: size } = await call(token, 'getFile', { file_id: file.file_id });
-  if (size > PICTURE_SIZE) throw big;
+  if (file.size > most) throw big;
+  const { file_path: path, file_size: size } = await call(token, 'getFile', { file_id: file.file_id }).catch((e) => { throw /too big/i.test(e.message) ? big : e; });
+  if (size > most) throw big;
   if (!/^[\w-]+(\/[\w.-]+)+$/.test(path || '') || path.includes('..')) throw new Error('no usable path');
-  const res = await fetch(`${API}/file/bot${token}/${path}`, { signal: AbortSignal.timeout(20000), redirect: 'error' }).catch(() => null); // never the address in an error
-  if (!res?.ok || Number(res.headers.get('content-length')) > PICTURE_SIZE) throw new Error('not downloaded');
+  const res = await fetch(`${API}/file/bot${token}/${path}`, { signal: AbortSignal.timeout(60000), redirect: 'error' }).catch(() => null); // never the address in an error
+  if (!res?.ok || Number(res.headers.get('content-length')) > most) throw new Error('not downloaded');
   const image = Buffer.from(await res.arrayBuffer().catch(() => []));
-  const media = mediaOf(image);
-  if (!media || image.length > PICTURE_SIZE) throw new Error('not a picture');
+  const media = typeOf(image);
+  if (!media || image.length > most) throw new Error('not a picture');
   return { image, media };
+}
+// A video for the Website requests page, straight from Telegram. Answers { error } or { image, media }.
+export async function watchVideo(fileId) {
+  const bot = await loadBot();
+  if (!bot) return { error: 'The bot is not connected, so its videos cannot be shown.' };
+  try { return await download(decrypt(bot.token_enc), { file_id: fileId }, VIDEO_SIZE, clipType); } catch (e) {
+    if (!e.big) console.error(`Telegram video not fetched: ${e.message}`);
+    return { error: e.big ? 'This video is too big for this page. Watch it in Telegram: press “Show the video” under the request.' : 'Telegram did not give the video. Try again in a minute.' };
+  }
 }
 // Saves the picture of a message, not yet with a request. Answers { error } in words for the person, or {}.
 async function keepPicture(token, chat, updateId, file) {
@@ -139,7 +171,7 @@ async function keepPicture(token, chat, updateId, file) {
   if (n.today >= PICTURES_A_DAY) return { error: 'You have sent many pictures today. Please send more tomorrow.' };
   if (n.kept >= MOST_PICTURES) return { error: 'No more pictures can be saved right now. Please describe it in words.' };
   try {
-    const { image, media } = await download(token, file);
+    const { image, media } = file.clip ? { image: null, media: file.clip } : await download(token, file);
     await query(
       `INSERT INTO change_request_pictures (chat_id, update_id, media_group, file_id, kind, media, image) VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT DO NOTHING`,
       [chat, updateId, file.group, file.file_id, file.kind, media, image]);
@@ -155,7 +187,7 @@ async function attach(chat, id) {
     `UPDATE change_request_pictures SET request_id = $2 WHERE id IN (
        SELECT id FROM change_request_pictures WHERE chat_id = $1 AND request_id IS NULL AND created_at > now() - interval '1 hour'
         ORDER BY id LIMIT greatest(0, $3 - (SELECT count(*)::int FROM change_request_pictures WHERE request_id = $2)))
-     RETURNING id, file_id, kind`, [chat, id, PICTURES]);
+     RETURNING id, file_id, kind, media`, [chat, id, PICTURES]);
   return rows.sort((a, b) => a.id - b.id);
 }
 // A picture without words: one of several sent together, one more for the request just written, or the start of a new one.
@@ -171,15 +203,15 @@ async function pictureOnly(bot, token, chat, updateId, file, reply) {
     const which = `${chat} ${file.group || updateId}`;
     if (lastFull === which) return undefined;
     lastFull = which;
-    return reply(`A request can have at most ${PICTURES} pictures. The first ${PICTURES} were saved.`);
+    return reply(`A request can have at most ${PICTURES} pictures and videos. The first ${PICTURES} were saved.`);
   }
   const { error } = await keepPicture(token, chat, updateId, file);
   if (error) return reply(error);
-  if (!r) return before.n ? undefined : reply('The picture is here. Now write in one message what you would like changed or added.');
+  if (!r) return before.n ? undefined : reply(`The ${things([file])} is here. Now write in one message what you would like changed or added.`);
   const added = await attach(chat, r.id);
   if (!added.length) return undefined;
   if (!before.request) await reply(`Added to your request ${quote(r.body)}`);
-  if (bot.owner_chat && !owner) await showPictures(bot, token, r.id, added);
+  await spread(bot, token, r, added, false);
   return refreshCard(bot, token, r);
 }
 let lastFull = ''; // said once for pictures sent together
@@ -194,12 +226,18 @@ async function onMessage(bot, token, update) {
   const text = (m.text || m.caption || '').replaceAll('\u0000', '').trim();
   const reply = (body, extra) => say(token, chat, { text: body, ...extra });
 
-  const code = !file && text.match(/^\/start ([\w-]{20,64})$/)?.[1];
+  const code = !file && text.match(/^\/start (?!dev-)([\w-]{20,64})$/)?.[1];
   if (code) {
     const { rowCount } = await query(
       'UPDATE telegram_bot SET owner_chat = $1, link_hash = NULL, link_expires = NULL WHERE id = 1 AND link_hash = $2 AND link_expires > now()',
       [chat, hash(code)]);
     return rowCount ? reply(`Connected. ${OWNER_HELP}`, menu(true)) : reply('This link is old or already used. Make a new one on the Website requests page.');
+  }
+  const invited = !file && text.match(/^\/start dev-([\w-]{20,60})$/)?.[1];
+  if (invited) {
+    await query('DELETE FROM telegram_developers WHERE chat_id = $1 AND EXISTS (SELECT 1 FROM telegram_developers WHERE link_hash = $2 AND link_expires > now())', [chat, hash(invited)]); // once each
+    const { rowCount } = await query('UPDATE telegram_developers SET chat_id = $1, link_hash = NULL, link_expires = NULL WHERE link_hash = $2 AND link_expires > now()', [chat, hash(invited)]);
+    return reply(rowCount ? 'Connected. New website requests come here, with their pictures and videos. The school approves them. You can also write your own.' : 'This link is old or already used. Ask the school for a new one.', menu(false));
   }
   if ((await query('SELECT 1 FROM telegram_blocked WHERE chat_id = $1', [chat])).rowCount) return undefined;
 
@@ -208,7 +246,7 @@ async function onMessage(bot, token, update) {
   else if (owner && /^(to build|\/build)$/i.test(text)) return sendList(bot, token, 'approved');
   else if (/^(my requests|\/my)$/i.test(text)) return myRequests(chat, reply);
   else if (text.startsWith('/') || /^help$/i.test(text)) return reply(owner ? OWNER_HELP : HELP, menu(owner));
-  if (!text && !file) return reply('Please write it in words, with a picture if it helps. Voice messages, videos and other files cannot be read here.');
+  if (!text && !file) return reply('Please write it in words, with a picture or a video if it helps. Voice messages and other files cannot be read here.');
   if (text.length > MAX_LENGTH) return reply(`Please make it shorter: at most ${MAX_LENGTH} characters.`);
 
   if (owner && m.reply_to_message?.text?.startsWith(ASK)) return askPerson(bot, token, Number(m.reply_to_message.text.slice(ASK.length).match(/^ (\d{1,9})/)?.[1]), text);
@@ -221,20 +259,20 @@ async function onMessage(bot, token, update) {
     if (error && !text) return undefined;
     here = !error;
   }
+  if (!file && (m.document || m.audio || m.voice)) await reply('Your words arrived, but this kind of file cannot be kept. Send a picture or a video instead.');
   if (!owner) {
     // Somebody who was asked a question answers it with their next message.
     const { rows: [r] } = await query(
       `UPDATE change_requests SET body = body || E'\n\nQuestion: ' || question || E'\nAnswer: ' || $2, question = NULL
-        WHERE chat_id = $1 AND status = 'new' AND question IS NOT NULL RETURNING *`, [chat, text || '(a picture)']);
+        WHERE chat_id = $1 AND status = 'new' AND question IS NOT NULL RETURNING *`, [chat, text || `(a ${things([file])})`]);
     if (r) {
       const added = await attach(chat, r.id);
       await reply(`Thank you. Your answer was added to request ${r.id}.`);
-      if (!bot.owner_chat) return undefined;
-      await showPictures(bot, token, r.id, added);
-      return sendCard(bot, token, r);
+      await spread(bot, token, r, added);
+      return bot.owner_chat ? sendCard(bot, token, r) : undefined;
     }
   }
-  if (here && (GREETING.test(text) || text.length < 5)) return reply('The picture is here. Now write in one message what you would like changed or added.');
+  if (here && (GREETING.test(text) || text.length < 5)) return reply(`The ${things([file])} is here. Now write in one message what you would like changed or added.`);
   if (GREETING.test(text)) return reply(owner ? OWNER_HELP : HELP, menu(owner));
   if (text.length < 5) return reply('Please write a little more, so we understand what you would like.');
 
@@ -255,12 +293,11 @@ async function onMessage(bot, token, update) {
   if (!saved) return undefined;
   const pictures = await attach(chat, saved.id);
   if (!owner) {
-    await reply(`Thank you! This is request ${saved.id}${pictures.length ? `, with ${pictures.length === 1 ? 'your picture' : `your ${pictures.length} pictures`}` : ''}. The school will look at it, and you get a message here when there is an answer.`,
+    await reply(`Thank you! This is request ${saved.id}${pictures.length ? `, with your ${things(pictures)}` : ''}. The school will look at it, and you get a message here when there is an answer.`,
       { reply_markup: { inline_keyboard: [[{ text: 'Take it back', callback_data: `cancel:${saved.id}` }]] } });
   }
-  if (!bot.owner_chat) return undefined;
-  if (!owner) await showPictures(bot, token, saved.id, pictures);
-  return sendCard(bot, token, saved);
+  await spread(bot, token, saved, pictures);
+  return bot.owner_chat ? sendCard(bot, token, saved) : undefined;
 }
 
 async function myRequests(chat, reply) {
@@ -315,7 +352,7 @@ async function onButton(bot, token, press) {
   if (action === 'pics') {
     const list = await picturesOf(id);
     await answer(list.length ? '' : 'The pictures are no longer kept.');
-    return showPictures(bot, token, id, list);
+    return showPictures(bot.owner_chat, token, id, list);
   }
   if (action === 'ask') {
     if ((await find(id))?.status !== 'new') return answer('Already answered');
@@ -352,7 +389,7 @@ export async function decide(id, status, { block = false } = {}) {
 let problem = ''; // why the bot is not working right now
 export async function botStatus() {
   const bot = await loadBot();
-  return bot ? { username: bot.username, linked: Boolean(bot.owner_chat), problem } : null;
+  return bot ? { username: bot.username, linked: Boolean(bot.owner_chat), problem, developers: (await query('SELECT id, name, chat_id IS NOT NULL AS linked FROM telegram_developers ORDER BY id')).rows } : null;
 }
 
 export async function connectBot(token) {
@@ -376,6 +413,7 @@ export async function connectBot(token) {
 }
 export async function disconnectBot() {
   await query('DELETE FROM telegram_bot');
+  await query('DELETE FROM telegram_developers');
   wake();
 }
 // A link that connects the Telegram account of whoever opens it first, for 15 minutes.
@@ -385,6 +423,19 @@ export async function approverLink() {
     `UPDATE telegram_bot SET link_hash = $1, link_expires = now() + $2 * interval '1 minute' WHERE id = 1 RETURNING username`, [hash(code), LINK_MINUTES]);
   return bot ? { url: `https://t.me/${bot.username}?start=${code}`, minutes: LINK_MINUTES } : { error: 'Connect the bot first.' };
 }
+
+// The same for another developer, who then sees the requests but cannot answer them. Their link works for a day.
+export async function developerLink(name) {
+  const bot = await loadBot();
+  if (!bot) return { error: 'Connect the bot first.' };
+  if (!name) return { error: 'Write the name of the developer.' };
+  await query('DELETE FROM telegram_developers WHERE chat_id IS NULL AND link_expires < now()');
+  if ((await query('SELECT count(*)::int AS n FROM telegram_developers')).rows[0].n >= 10) return { error: 'At most 10 developers.' };
+  const code = crypto.randomBytes(24).toString('base64url');
+  await query("INSERT INTO telegram_developers (name, link_hash, link_expires) VALUES ($1, $2, now() + interval '1 day')", [name, hash(code)]);
+  return { url: `https://t.me/${bot.username}?start=dev-${code}`, name };
+}
+export const removeDeveloper = (id) => query('DELETE FROM telegram_developers WHERE id = $1', [id]);
 
 /* ---------- Asking Telegram for new messages ---------- */
 
@@ -426,7 +477,7 @@ async function introduce(token) {
   try {
     if ((await call(token, 'getMyName')).name !== 'Next Level Bot') await call(token, 'setMyName', { name: 'Next Level Bot' });
     await call(token, 'setMyShortDescription', { short_description: about });
-    await call(token, 'setMyDescription', { description: `${about}\n\nPress Start, then write what you would like in one message. You can add pictures.` });
+    await call(token, 'setMyDescription', { description: `${about}\n\nPress Start, then write what you would like in one message. You can add pictures and videos.` });
     await call(token, 'setMyCommands', { commands: [{ command: 'my', description: 'My requests' }, { command: 'help', description: 'How it works' }] });
   } catch (e) {
     if (!e.code) introduced = ''; // no connection: try again next time

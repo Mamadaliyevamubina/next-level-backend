@@ -1,7 +1,6 @@
 import { Router } from 'express';
 import { query } from '../db.js';
 import { FINISHED } from '../finished.js';
-import { IS_THEIR_TEACHER, UNDECIDED } from '../left.js';
 import { isStaff, requireApproved, requireAuth, wrap } from '../auth.js';
 import { roomsOf } from './chat.js';
 import { scope } from './teacher.js';
@@ -37,6 +36,8 @@ async function forStudent(id) {
      UNION ALL
      SELECT CASE WHEN n.status = 'ready' THEN 'notes_ok' ELSE 'notes_back' END, n.decided_at, n.id, n.title, NULL
        FROM note_uploads n WHERE n.user_id = $1 AND n.decided_at > ${SINCE} AND (n.status = 'ready' OR (n.status = 'review' AND n.comment <> ''))
+     UNION ALL
+     SELECT 'test_result', t.shared_at, t.id, t.title, NULL FROM class_test_papers p JOIN class_tests t ON t.id = p.test_id WHERE p.student_id = $1 AND t.shared_at > ${SINCE}
      UNION ALL
      SELECT 'duel_in', d.created_at, d.id, c.name, NULL FROM duels d JOIN users c ON c.id = d.challenger_id
       WHERE d.opponent_id = $1 AND d.settled_at IS NULL AND d.opponent_started IS NULL AND d.created_at > now() - interval '${DUEL_HOURS} hours'
@@ -81,10 +82,6 @@ async function forTeacher(req) {
         WHERE ${mine} AND t.marked_by = 'waiting' AND ast.submitted_at > ${SINCE}
           AND (q.answer_type = 'drawing' OR t.created_at < now() - interval '1 hour')
         GROUP BY a.id, s.id ORDER BY at DESC LIMIT ${MOST}`, own),
-    query(
-      `SELECT 'left' AS kind, ast.left_at AS at, a.id, a.title, s.id AS student_id, s.name AS who, ast.left_count AS count, ast.copy_count AS copies
-         FROM assignment_students ast JOIN assignments a ON a.id = ast.assignment_id JOIN users s ON s.id = ast.student_id
-        WHERE ${IS_THEIR_TEACHER('$1')} AND ast.left_at > ${SINCE} AND ${UNDECIDED} ORDER BY at DESC LIMIT ${MOST}`, [req.userId]),
     query(
       `SELECT 'unfinished' AS kind, a.due_at AS at, a.id, a.title, count(*)::int AS count
          FROM assignment_students ast JOIN assignments a ON a.id = ast.assignment_id

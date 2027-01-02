@@ -258,6 +258,7 @@ ALTER TABLE assignment_students ADD COLUMN IF NOT EXISTS teacher_comment TEXT NO
 ALTER TABLE assignment_students ADD COLUMN IF NOT EXISTS disqualified_at TIMESTAMPTZ;
 ALTER TABLE assignment_students ADD COLUMN IF NOT EXISTS left_count INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE assignment_students ADD COLUMN IF NOT EXISTS left_at TIMESTAMPTZ;
+-- NOT USED ANY MORE (leaving the page is not watched since January 2027); only old rows have values.
 -- Also noted: trying to copy a question or paste a text from elsewhere. left_at is the last time of either.
 -- left_decided_at: the teacher looked and let the student go on, so the message is gone until it happens again.
 ALTER TABLE assignment_students ADD COLUMN IF NOT EXISTS copy_count INTEGER NOT NULL DEFAULT 0;
@@ -521,6 +522,18 @@ CREATE TABLE IF NOT EXISTS change_request_pictures (
   created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
   UNIQUE (chat_id, update_id)
 );
+-- Videos are kept in the same list, but stay with Telegram (image is empty): the server fetches one when it is watched.
+ALTER TABLE change_request_pictures ALTER COLUMN image DROP NOT NULL;
+ALTER TABLE change_request_pictures DROP CONSTRAINT IF EXISTS change_request_pictures_kind_check;
+ALTER TABLE change_request_pictures ADD CONSTRAINT change_request_pictures_kind_check CHECK (kind IN ('photo', 'document', 'video', 'animation', 'video_note'));
+-- Other developers, who also get each request with its pictures and videos in Telegram. chat_id is empty until they open their link.
+CREATE TABLE IF NOT EXISTS telegram_developers (
+  id           SERIAL PRIMARY KEY,
+  name         TEXT NOT NULL,
+  chat_id      BIGINT UNIQUE,
+  link_hash    TEXT,
+  link_expires TIMESTAMPTZ
+);
 CREATE INDEX IF NOT EXISTS change_request_pictures_request ON change_request_pictures (request_id);
 CREATE TABLE IF NOT EXISTS telegram_blocked (
   chat_id    BIGINT PRIMARY KEY,
@@ -780,4 +793,44 @@ CREATE TABLE IF NOT EXISTS quiz_answers (
   points     INTEGER NOT NULL,
   ms         INTEGER NOT NULL,
   PRIMARY KEY (game_id, student_id, question)
+);
+
+-- The official test of a class (src/classTest.js). questions: a copy of the quiz. cancelled: questions that count for nobody.
+-- layout: the order in which this student sees the questions and answers. extra: seconds more than the class.
+CREATE TABLE IF NOT EXISTS class_tests (
+  id         SERIAL PRIMARY KEY,
+  quiz_id    INTEGER REFERENCES quizzes(id) ON DELETE SET NULL,
+  teacher_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  class_name TEXT NOT NULL,
+  title      TEXT NOT NULL,
+  questions  JSONB NOT NULL,
+  minutes    INTEGER NOT NULL,
+  state      TEXT NOT NULL DEFAULT 'waiting' CHECK (state IN ('waiting', 'running', 'over')),
+  cancelled  INTEGER[] NOT NULL DEFAULT '{}',
+  starts_at  TIMESTAMPTZ,
+  ends_at    TIMESTAMPTZ,
+  shared_at  TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS class_tests_teacher_idx ON class_tests (teacher_id);
+CREATE INDEX IF NOT EXISTS class_tests_open_idx ON class_tests (created_at) WHERE state <> 'over';
+CREATE TABLE IF NOT EXISTS class_test_papers (
+  test_id      INTEGER NOT NULL REFERENCES class_tests(id) ON DELETE CASCADE,
+  student_id   INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  layout       JSONB NOT NULL,
+  device       TEXT NOT NULL,
+  extra        INTEGER NOT NULL DEFAULT 0,
+  joined_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+  submitted_at TIMESTAMPTZ,
+  seen_at      TIMESTAMPTZ,
+  PRIMARY KEY (test_id, student_id)
+);
+CREATE INDEX IF NOT EXISTS class_test_papers_student_idx ON class_test_papers (student_id);
+CREATE TABLE IF NOT EXISTS class_test_answers (
+  test_id    INTEGER NOT NULL,
+  student_id INTEGER NOT NULL,
+  question   INTEGER NOT NULL,
+  choice     INTEGER NOT NULL,
+  PRIMARY KEY (test_id, student_id, question),
+  FOREIGN KEY (test_id, student_id) REFERENCES class_test_papers (test_id, student_id) ON DELETE CASCADE
 );
