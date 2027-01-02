@@ -40,6 +40,7 @@ const inDb = new Map((await db.query('SELECT id, session, paper, chapter FROM qu
 ok('every question of the plan is on the site, once', inDb.size === PLAN_IDS.length && new Set(PLAN_IDS).size === PLAN_IDS.length, `${inDb.size} of ${PLAN_IDS.length}`);
 ok('the plan uses no question of 2025', [...inDb.values()].every((q) => !q.session.endsWith('25')));
 ok('every day has a note, cards on its topic and a video', PLAN.days.every((d) => NOTES.some((n) => n.chapter === d.chapter && n.from <= d.n && d.n <= n.to) && CARDS.some((c) => c.chapter === d.chapter && c.day <= d.n) && d.videos.length));
+ok('every day has one video to watch first, and at least six new cards', PLAN.days.every((d) => d.best?.length === 4 && /^[\w-]{11}$/.test(d.best[0]) && !d.videos.some((v) => v[0] === d.best[0]) && CARDS.filter((c) => c.day === d.n).length >= 6));
 ok('cards have their own question and an answer', new Set(CARDS.map((c) => c.id)).size === CARDS.length && CARDS.every((c) => c.chapter && c.back));
 ok('one thing a day, no key twice', new Set(ITEMS.map((i) => i.date)).size === ITEMS.length && new Set(ITEMS.map((i) => i.key)).size === ITEMS.length);
 const exams = (await db.query('SELECT DISTINCT paper, exam_code FROM questions WHERE paper = ANY($1)', [PLAN.papers])).rows.map((q) => `${q.paper} ${q.exam_code}`);

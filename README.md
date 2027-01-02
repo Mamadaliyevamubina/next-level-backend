@@ -272,6 +272,8 @@ All routes except `/api/catalog`, `/api/auth/register`, `/api/auth/login`, `/api
 | POST/GET | `/api/profiles/here`, `/api/profiles/online` | "I am here" from each open page (kept in memory only), and who is online or solving |
 | GET | `/api/leaderboard?by=solved\|accuracy`, `/api/leaderboard/students/:id` | The competition (accuracy needs 10 answers); teachers open one student by subject |
 | GET | `/api/teacher/statistics`, `/class?name=&subject=`, `/students/:id` | Teacher: average and correct answers by class, by student, by assignment (first tries only). `/class` also has every topic, kind of question, homework and the last 14 days for each student (`src/classStats.js`); `/students/:id?subject=` adds the questions still wrong |
+| PUT | `/api/teacher/statistics/book` | Teacher: `{ subject, chapter, pages }`, where a topic is in the class's book. Empty takes it away |
+| GET | `/api/next-steps` | Student: the weakest topics with what there is to revise them (`notes`, `cards`, `book`, the mistakes to do again), and the time and result of fast and careful answers. The rules are in `src/nextSteps.js` |
 | GET, POST | `/api/notifications`, `/seen` | The messages under the bell, newest first; `/seen` marks them as read |
 | GET | `/api/teacher/news` | Teacher: first place this week, homework of the last day, students who left timed homework, sign-ups waiting |
 | POST | `/api/assignments/:id/submit` | Student: hand it in (answers lock until the teacher reopens it) |

@@ -61,7 +61,7 @@ r = await call('GET', `/teacher/statistics/class?name=${cls}&subject=${subs[0].i
 const [anaS, benS] = r.data.students;
 const total = (o) => Object.values(o).reduce((t, x) => t + x.answered, 0);
 check('topics and kinds add up to the answers', total(anaS.topics) === 2 && total(anaS.kinds) === 2 && r.data.topics.reduce((t, x) => t + x.answered, 0) === 2 && r.data.topics.every((t) => t.name && t.paper_label), r);
-check('a mistake put right later is counted', anaS.lost === 1 && anaS.fixed === 1, anaS);
+check('right again on the same day does not put a mistake right', anaS.lost === 1 && anaS.fixed === 0, anaS);
 check('this week, and active days', anaS.week.answered === 2 && anaS.before.answered === 0 && anaS.active_days === 1 && Boolean(anaS.last_answer_at), anaS);
 check('a student without answers has empty numbers', benS.answered === 0 && total(benS.topics) === 0 && benS.last_answer_at === null && benS.active_days === 0, benS);
 check('fourteen days, today is the last', r.data.days.length === 14 && r.data.days[13].answered === 2, r.data.days);
@@ -74,9 +74,57 @@ check('a question that two students lost marks on', r.data.hard.length === 1 && 
 check('no logins or email addresses in it', !/"(username|email|student_id)"/.test(JSON.stringify(r.data)));
 r = await call('GET', `/teacher/statistics/students/${ben.id}?subject=${subs[0].id}`, teacher.token);
 check('what a student still has wrong', r.data.wrong.length === 1 && r.data.wrong[0].id === mine[1].id, r);
-r = await call('GET', `/teacher/statistics/students/${ana.id}?subject=${subs[0].id}`, teacher.token); check('not what was put right', r.data.wrong.length === 0, r);
+r = await call('GET', `/teacher/statistics/students/${ana.id}?subject=${subs[0].id}`, teacher.token); check('right again on the same day is still on the list', r.data.wrong.length === 1, r);
+await db.query("UPDATE attempts SET created_at = created_at - interval '1 day' WHERE user_id = $1 AND question_id = $2 AND awarded = 1", [ana.id, mine[1].id]);
+r = await call('GET', `/teacher/statistics/students/${ana.id}?subject=${subs[0].id}`, teacher.token); check('not what was put right on a later day', r.data.wrong.length === 0, r);
+r = await call('GET', `/teacher/statistics/class?name=${cls}&subject=${subs[0].id}`, teacher.token); check('and the class page counts it', r.data.students[0].fixed === 1, r.data.students[0]);
+await db.query("UPDATE attempts SET created_at = created_at + interval '1 day' WHERE user_id = $1 AND question_id = $2 AND awarded = 1", [ana.id, mine[1].id]);
 r = await call('GET', `/teacher/statistics/students/${ben.id}?subject=${subs[0].id}`, other.token); check('another teacher does not see it', r.data.wrong.length === 0, r);
 await db.query('DELETE FROM attempts WHERE user_id = $1', [ben.id]);
+
+console.log('--- what to revise next, and time');
+{
+  const { rows: [{ paper, subject_id: subject }] } = await db.query("SELECT q.paper, p.subject_id FROM questions q JOIN papers p ON p.number = q.paper AND NOT p.hidden WHERE q.answer_type = 'multiple-choice' AND p.subject_id <> $1 GROUP BY 1, 2 ORDER BY count(*) DESC, 1 LIMIT 1", [subs[1].id]);
+  const { rows: letters } = await db.query(`SELECT id, marks, chapter FROM (SELECT id, marks, chapter, row_number() OVER (PARTITION BY chapter ORDER BY id) n, count(*) OVER (PARTITION BY chapter) c FROM questions WHERE paper = $1 AND answer_type = 'multiple-choice') x WHERE n <= 6 AND c >= 6 ORDER BY chapter, id LIMIT 12`, [paper]);
+  const cem = await make('student', 'Cem'); people.push(cem);
+  await db.query('INSERT INTO student_subjects (student_id, subject_id, teacher_id) VALUES ($1, $2, $3)', [cem.id, subject, teacher.id]);
+  const [weak, strong] = [letters.slice(0, 6), letters.slice(6)];
+  r = await call('GET', '/next-steps', cem.token); check('nothing to say without answers', r.status === 200 && r.data.steps.length === 0 && r.data.pace.median === null, r);
+  const say = (q, right, secs, by = 'auto') => db.query(`INSERT INTO attempts (user_id, question_id, answer, awarded, marks, marked_by, created_at) VALUES ($1, $2, 'A', $3, $4, $5, now() - interval '2 days' + $6 * interval '1 second')`, [cem.id, q.id, right ? q.marks : 0, q.marks, by, secs]);
+  // The weak topic in 5 seconds each and all wrong, the strong one in a minute each and all right.
+  for (const [i, q] of weak.entries()) await say(q, false, i * 5);
+  for (const [i, q] of strong.entries()) await say(q, true, 100 + i * 60);
+  r = await call('GET', '/next-steps', cem.token);
+  const [step] = r.data.steps;
+  check('only the weak topic is suggested', r.data.steps.length === 1 && step.chapter === weak[0].chapter && step.paper === paper && step.mistakes === 6 && step.here === 6 && step.earned === 0 && Boolean(step.name), r);
+  check('it says what there is to revise with', typeof step.notes === 'boolean' && Number.isInteger(step.cards) && step.book === null, step);
+  check('fast and careful answers are told apart', r.data.pace.quick.answered === 5 && r.data.pace.quick.earned === 0 && r.data.pace.steady.answered === 6 && r.data.pace.steady.earned === r.data.pace.steady.available, r.data.pace);
+  r = await call('GET', `/papers/${paper}/questions?chapter=${weak[0].chapter}&status=mistakes`, cem.token); check('the link opens exactly these mistakes', r.data?.questions?.length === 6, r);
+  r = await call('GET', `/teacher/statistics/class?name=${cls}&subject=${subject}`, teacher.token);
+  const c1 = r.data.students.find((x) => x.id === cem.id);
+  check('the class page has the same times', c1.quick.answered === 5 && c1.steady.answered === 6 && c1.typical_secs > 5 && !c1.secs, c1);
+  r = await call('GET', `/teacher/statistics/students/${cem.id}?subject=${subject}`, teacher.token); check('the teacher sees the same plan', r.data.next?.steps[0]?.name === step.name, r);
+  r = await call('GET', `/teacher/statistics/students/${cem.id}?subject=${subject}`, other.token); check('another teacher does not', !r.data.next, r);
+
+  const book = (who, pages, chapter = step.chapter) => call('PUT', '/teacher/statistics/book', who.token, { subject, chapter, pages });
+  r = await book(teacher, '  Coursebook,  pages 12 to 18 '); check('a teacher writes the pages of the book', r.data?.pages === 'Coursebook, pages 12 to 18', r);
+  r = await call('GET', '/next-steps', cem.token); check('and the student sees them', r.data.steps[0].book === 'Coursebook, pages 12 to 18', r);
+  r = await book(cem, 'x'); check('a student cannot write them', r.status === 403, r);
+  r = await book(other, 'x'); check('a teacher of another subject cannot', r.status === 404, r);
+  r = await book(teacher, 'x', 99999); check('an unknown topic is 404', r.status === 404, r);
+  r = await book(teacher, 'x'.repeat(121)); check('not too long', r.status === 400, r);
+  r = await book(teacher, ''); check('empty takes them away', r.data?.pages === null, r);
+  r = await call('GET', '/next-steps', cem.token); check('gone for the student', r.data.steps[0].book === null, r);
+
+  for (const q of weak.slice(0, 2)) await db.query("INSERT INTO attempts (user_id, question_id, answer, awarded, marks, marked_by) VALUES ($1, $2, 'A', $3, $3, 'self')", [cem.id, q.id, q.marks]);
+  r = await call('GET', '/next-steps', cem.token); check('a mark they gave themselves puts nothing right', r.data.steps[0].mistakes === 6, r);
+  for (const q of weak) await db.query("INSERT INTO attempts (user_id, question_id, answer, awarded, marks, marked_by) VALUES ($1, $2, 'A', $3, $3, 'auto')", [cem.id, q.id, q.marks]);
+  r = await call('GET', '/next-steps', cem.token); check('all put right on another day: nothing left to do', r.data.steps.length === 0, r);
+  r = await call('GET', '/next-steps'); check('not without logging in', r.status === 401, r);
+  await db.query('DELETE FROM attempts WHERE user_id = $1', [cem.id]);
+  await db.query('DELETE FROM users WHERE id = $1', [cem.id]);
+  people.splice(people.indexOf(cem), 1);
+}
 await db.query('UPDATE assignments SET due_at = NULL WHERE id = $1', [quiz]);
 
 console.log('--- assignments of one student');

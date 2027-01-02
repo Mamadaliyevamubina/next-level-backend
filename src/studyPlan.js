@@ -4,8 +4,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // The AS Physics plan of the private teachers' group (routes/physicsGroup.js), read once when the server starts:
-//   seed/study/as-physics.json       days with their videos and questions, practical themes, timed papers, exam dates
-//   seed/study/as-physics-notes.md   "# chapter | first day-last day | title", then the note
+//   seed/study/as-physics.json       days with the video to watch first (best: id, title, length, channel), more videos and questions, practical themes, timed papers, exam dates
+//   seed/study/as-physics-notes.md   "# chapter | first day-last day | title", then the note;
+//                                    "![text](figure-name)" is a drawing of the website (PhysicsFigure.jsx)
 //   seed/study/as-physics-cards.txt  "day | question | answer", one card on a line
 // Notes and cards stay here, not in the tables of the school's own notes: only members of the group may read them.
 const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), '../seed/study');
@@ -36,7 +37,7 @@ const weekday = (date) => new Date(`${date}T00:00:00Z`).getUTCDay();
 // Everything in the plan in order of date. Monday to Thursday a topic, Friday a review, Saturday practical skills; then
 // the timed papers of 2025 up to the exams, with a review on the other weekdays.
 export const ITEMS = (() => {
-  const items = PLAN.days.map((d) => ({ key: `d${d.n}`, date: d.date, kind: 'day', n: d.n, title: d.title, aim: d.aim, chapter: d.chapter, videos: d.videos, questions: d.questions, parts: ['video', 'note', 'cards', 'questions'] }));
+  const items = PLAN.days.map((d) => ({ key: `d${d.n}`, date: d.date, kind: 'day', n: d.n, title: d.title, aim: d.aim, chapter: d.chapter, best: d.best, videos: d.videos, questions: d.questions, parts: ['video', 'note', 'cards', 'questions'] }));
   const review = (date) => ({ key: `r${date}`, date, kind: 'review', title: 'Review', aim: 'Your mistakes, ten mixed questions and the cards that are due', parts: ['mistakes', 'mix', 'cards'] });
   const last = PLAN.days[PLAN.days.length - 1].date;
   PLAN.lab.weeks.forEach((w, i) => items.push({ key: `l${i + 1}`, date: addDays(PLAN.first, i * 7 + 5), kind: 'lab', title: w.title, aim: 'Practical skills for Paper 3, or a day to catch up', videos: w.videos, parts: ['video', 'practice'] }));

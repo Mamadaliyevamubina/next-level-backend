@@ -834,3 +834,13 @@ CREATE TABLE IF NOT EXISTS class_test_answers (
   PRIMARY KEY (test_id, student_id, question),
   FOREIGN KEY (test_id, student_id) REFERENCES class_test_papers (test_id, student_id) ON DELETE CASCADE
 );
+
+-- The pages of the class's book on a topic, written once by a teacher. Students see them next to what they should revise.
+CREATE TABLE IF NOT EXISTS topic_books (
+  subject_id INTEGER NOT NULL REFERENCES subjects(id) ON DELETE CASCADE,
+  chapter    INTEGER NOT NULL,
+  pages      TEXT NOT NULL,
+  updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (subject_id, chapter)
+);

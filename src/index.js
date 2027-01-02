@@ -91,7 +91,7 @@ app.use(['/api/questions', '/api/assignments'], express.json({ limit: '400kb' })
 app.use(express.json({ limit: '200kb' }));
 
 // Shows from outside which version is running. Change it with a release the website has to wait for.
-const VERSION = '2027-01-02 Fair test';
+const VERSION = '2027-01-02 Physics notes and tour';
 app.get('/api/health', async (req, res) => {
   try {
     await pool.query('SELECT 1 FROM users LIMIT 1');
@@ -133,7 +133,7 @@ app.use('/api/profiles', profileRoutes);
 app.use('/api/physics-group', physicsGroupRoutes);
 // Practice routes need an approved account. Only their own paths reach them, so a mistyped
 // address gets "Not found." below instead of "Please log in.".
-const PRACTICE_PATH = /^\/(papers|questions|bookmarks|stats|progress)(\/|$)/;
+const PRACTICE_PATH = /^\/(papers|questions|bookmarks|stats|next-steps|progress)(\/|$)/;
 app.use('/api', (req, res, next) => (PRACTICE_PATH.test(req.path) ? practiceRoutes(req, res, next) : next()));
 
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found.' }));
