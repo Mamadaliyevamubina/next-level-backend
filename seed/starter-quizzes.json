@@ -1,0 +1,507 @@
+[
+ {
+  "key": "grade-4",
+  "grade": 4,
+  "title": "Grade 4: computers around us",
+  "questions": [
+   {
+    "text": "Which of these is an input device?",
+    "options": [
+     "Keyboard",
+     "Monitor",
+     "Printer",
+     "Speaker"
+    ],
+    "right": 0,
+    "seconds": 20,
+    "why": "A keyboard sends what you type into the computer. The others give something out."
+   },
+   {
+    "text": "Which device puts your work on paper?",
+    "options": [
+     "Printer",
+     "Mouse",
+     "Microphone",
+     "Scanner"
+    ],
+    "right": 0,
+    "seconds": 20,
+    "why": "A printer is an output device: it gives the work out on paper."
+   },
+   {
+    "text": "What is an algorithm?",
+    "options": [
+     "Steps to do a task, in order",
+     "A kind of computer",
+     "A computer game",
+     "A strong password"
+    ],
+    "right": 0,
+    "seconds": 20,
+    "why": "A recipe is a good example: if the steps are in the wrong order, it goes wrong."
+   },
+   {
+    "text": "A robot faces north and turns right once (90°). Which way does it face now?",
+    "options": [
+     "East",
+     "West",
+     "South",
+     "North"
+    ],
+    "right": 0,
+    "seconds": 30,
+    "why": "Right of north is east."
+   },
+   {
+    "text": "You should tell your password to your best friend.",
+    "options": [
+     "True",
+     "False"
+    ],
+    "right": 1,
+    "seconds": 15,
+    "why": "A password is only for you. Your parents may help you to keep it safe."
+   },
+   {
+    "text": "A stranger in a game asks for your address. What is best?",
+    "options": [
+     "Do not answer, and tell an adult you trust",
+     "Send it, they are friendly",
+     "Send a wrong address",
+     "Ask for theirs first"
+    ],
+    "right": 0,
+    "seconds": 30,
+    "why": "You never have to answer. An adult can help you to block and report them."
+   },
+   {
+    "text": "What does a loop do in a program?",
+    "options": [
+     "Repeats steps",
+     "Deletes steps",
+     "Draws a circle",
+     "Stops the computer"
+    ],
+    "right": 0,
+    "seconds": 20,
+    "why": "A loop saves work: you write the steps once, and they run many times."
+   },
+   {
+    "text": "A program moves a cat 10 steps, three times. How many steps does it move in all?",
+    "options": [
+     "30",
+     "13",
+     "10",
+     "3"
+    ],
+    "right": 0,
+    "seconds": 20,
+    "why": "3 times 10 is 30."
+   }
+  ]
+ },
+ {
+  "key": "grade-5",
+  "grade": 5,
+  "title": "Grade 5: programs and the internet",
+  "questions": [
+   {
+    "text": "What is a bug in a program?",
+    "options": [
+     "A mistake that makes it work wrongly",
+     "A computer virus",
+     "A small picture",
+     "A fast part of the program"
+    ],
+    "right": 0,
+    "seconds": 20,
+    "why": "Finding and fixing bugs is called debugging."
+   },
+   {
+    "text": "Which part lets a program choose between two things?",
+    "options": [
+     "If … else",
+     "A loop",
+     "A variable",
+     "A comment"
+    ],
+    "right": 0,
+    "seconds": 20,
+    "why": "If the answer is yes it does one thing, or else the other."
+   },
+   {
+    "text": "A variable called score is 5. Then the program adds 2 to it. What is score now?",
+    "options": [
+     "7",
+     "5",
+     "52",
+     "2"
+    ],
+    "right": 0,
+    "seconds": 20,
+    "why": "The old value is changed: 5 + 2 = 7."
+   },
+   {
+    "text": "You need a picture for your school project. What is right?",
+    "options": [
+     "Use one you are allowed to use, and say who made it",
+     "Take any picture from a search",
+     "Cut off the name of the artist",
+     "Say that you drew it"
+    ],
+    "right": 0,
+    "seconds": 30,
+    "why": "Pictures belong to the people who made them, also on the internet."
+   },
+   {
+    "text": "Everything that you read on the internet is true.",
+    "options": [
+     "True",
+     "False"
+    ],
+    "right": 1,
+    "seconds": 15,
+    "why": "Anybody can write on the internet. Check it in a second place that you trust."
+   },
+   {
+    "text": "Which password is the strongest?",
+    "options": [
+     "river-Lamp-42-moon",
+     "12345678",
+     "password",
+     "your name"
+    ],
+    "right": 0,
+    "seconds": 20,
+    "why": "It is long and hard to guess. The other three are tried first."
+   },
+   {
+    "text": "Which program is made for a table of numbers?",
+    "options": [
+     "Spreadsheet",
+     "Web browser",
+     "Music player",
+     "Camera"
+    ],
+    "right": 0,
+    "seconds": 20,
+    "why": "A spreadsheet has rows and columns, and it can add up the numbers for you."
+   },
+   {
+    "text": "A loop runs 4 times. Each time it prints one star. What do you see?",
+    "options": [
+     "****",
+     "*",
+     "**",
+     "****4"
+    ],
+    "right": 0,
+    "seconds": 20,
+    "why": "One star each time, four times."
+   }
+  ]
+ },
+ {
+  "key": "grade-6",
+  "grade": 6,
+  "title": "Grade 6: data, networks and code",
+  "questions": [
+   {
+    "text": "In a spreadsheet, what does =SUM(A1:A3) do?",
+    "options": [
+     "Adds A1, A2 and A3",
+     "Adds only A1 and A3",
+     "Counts the cells",
+     "Shows the largest number"
+    ],
+    "right": 0,
+    "seconds": 20,
+    "why": "The colon means “from … to”, so A2 is in it too."
+   },
+   {
+    "text": "What is the World Wide Web?",
+    "options": [
+     "Web pages that you reach over the internet",
+     "Another name for a computer",
+     "The cable to your house",
+     "A program to write letters"
+    ],
+    "right": 0,
+    "seconds": 30,
+    "why": "The internet is the network. The web is one of the things that use it."
+   },
+   {
+    "text": "Which number comes next in binary: 0, 1, 10, 11, …?",
+    "options": [
+     "100",
+     "12",
+     "101",
+     "20"
+    ],
+    "right": 0,
+    "seconds": 30,
+    "why": "Binary has only 0 and 1. After 11 (three) comes 100 (four)."
+   },
+   {
+    "text": "x = 3\nx = x + 4\nWhat is x now?",
+    "options": [
+     "7",
+     "3",
+     "4",
+     "34"
+    ],
+    "right": 0,
+    "seconds": 30,
+    "why": "The right side is worked out first: 3 + 4. Then the result is stored in x."
+   },
+   {
+    "text": "What does a search engine do?",
+    "options": [
+     "Finds web pages that fit your words",
+     "Makes your internet faster",
+     "Keeps your passwords",
+     "Repairs the computer"
+    ],
+    "right": 0,
+    "seconds": 20,
+    "why": "It looks in its own large list of pages, not in the whole web at that moment."
+   },
+   {
+    "text": "A computer with no internet connection can still run programs.",
+    "options": [
+     "True",
+     "False"
+    ],
+    "right": 0,
+    "seconds": 15,
+    "why": "Programs that are stored on the computer run without the internet."
+   },
+   {
+    "text": "An email says you won a phone and must log in now. What is it most likely?",
+    "options": [
+     "Phishing",
+     "A backup",
+     "An update",
+     "A firewall"
+    ],
+    "right": 0,
+    "seconds": 20,
+    "why": "Phishing messages hurry you, so that you type your password on a false page."
+   },
+   {
+    "text": "Which of these is stored by a yes/no answer best?",
+    "options": [
+     "True or false (Boolean)",
+     "A long text",
+     "A picture",
+     "A decimal number"
+    ],
+    "right": 0,
+    "seconds": 30,
+    "why": "A Boolean has only two values."
+   }
+  ]
+ },
+ {
+  "key": "grade-7",
+  "grade": 7,
+  "title": "Grade 7: how computers think",
+  "questions": [
+   {
+    "text": "What is the binary number 101 in denary?",
+    "options": [
+     "5",
+     "3",
+     "101",
+     "6"
+    ],
+    "right": 0,
+    "seconds": 30,
+    "why": "One 4, no 2 and one 1: 4 + 1 = 5."
+   },
+   {
+    "text": "Which part of the computer carries out the instructions?",
+    "options": [
+     "CPU",
+     "Hard disk",
+     "Monitor",
+     "Mouse"
+    ],
+    "right": 0,
+    "seconds": 20,
+    "why": "The CPU fetches instructions from memory and carries them out."
+   },
+   {
+    "text": "What happens to the data in RAM when the power goes off?",
+    "options": [
+     "It is lost",
+     "It is printed",
+     "It moves to the CPU",
+     "Nothing"
+    ],
+    "right": 0,
+    "seconds": 20,
+    "why": "RAM is volatile. That is why you save your work on a disk."
+   },
+   {
+    "text": "How many bits are in one byte?",
+    "options": [
+     "8",
+     "2",
+     "10",
+     "100"
+    ],
+    "right": 0,
+    "seconds": 20,
+    "why": "A bit is one 0 or 1. Eight of them are a byte."
+   },
+   {
+    "text": "In Python, what does print(2 * 3 + 1) show?",
+    "options": [
+     "7",
+     "8",
+     "2 * 3 + 1",
+     "231"
+    ],
+    "right": 0,
+    "seconds": 30,
+    "why": "Multiplying comes before adding: 6 + 1."
+   },
+   {
+    "text": "In Python, which line asks the user to type something?",
+    "options": [
+     "name = input(\"Name? \")",
+     "name = print(\"Name? \")",
+     "ask name",
+     "name == \"Name?\""
+    ],
+    "right": 0,
+    "seconds": 30,
+    "why": "input() shows the text, waits, and gives back what was typed."
+   },
+   {
+    "text": "In Python, input() gives you text, even when the user types a number.",
+    "options": [
+     "True",
+     "False"
+    ],
+    "right": 0,
+    "seconds": 15,
+    "why": "Use int(input()) when you want to calculate with it."
+   },
+   {
+    "text": "Which search checks every item, one after another, from the start?",
+    "options": [
+     "Linear search",
+     "Binary search",
+     "Bubble sort",
+     "Web search"
+    ],
+    "right": 0,
+    "seconds": 30,
+    "why": "It is slow for long lists, but the list does not need to be in order."
+   }
+  ]
+ },
+ {
+  "key": "grade-8",
+  "grade": 8,
+  "title": "Grade 8: code, logic and networks",
+  "questions": [
+   {
+    "text": "What is the denary number 13 in binary?",
+    "options": [
+     "1101",
+     "1011",
+     "1110",
+     "1001"
+    ],
+    "right": 0,
+    "seconds": 45,
+    "why": "8 + 4 + 1 = 13, so 1101."
+   },
+   {
+    "text": "An AND gate has the inputs 1 and 0. What comes out?",
+    "options": [
+     "0",
+     "1",
+     "10",
+     "Nothing"
+    ],
+    "right": 0,
+    "seconds": 20,
+    "why": "AND gives 1 only when both inputs are 1."
+   },
+   {
+    "text": "for i in range(3):\n    print(i)\nWhat does it print?",
+    "options": [
+     "0 1 2",
+     "1 2 3",
+     "0 1 2 3",
+     "3 3 3"
+    ],
+    "right": 0,
+    "seconds": 45,
+    "why": "range(3) starts at 0 and stops before 3."
+   },
+   {
+    "text": "What does encryption do?",
+    "options": [
+     "Makes data unreadable without the key",
+     "Makes files smaller",
+     "Deletes viruses",
+     "Makes copies of files"
+    ],
+    "right": 0,
+    "seconds": 30,
+    "why": "Somebody who catches the message on the way cannot read it."
+   },
+   {
+    "text": "What is the best reason to write a function (subroutine)?",
+    "options": [
+     "Use the same code again without copying it",
+     "Make the screen brighter",
+     "Hide mistakes",
+     "Use less electricity"
+    ],
+    "right": 0,
+    "seconds": 30,
+    "why": "You write and test it once, and repair it in one place."
+   },
+   {
+    "text": "names = [\"Ali\", \"Lola\", \"Umar\"]\nWhat is names[1]?",
+    "options": [
+     "Lola",
+     "Ali",
+     "Umar",
+     "An error"
+    ],
+    "right": 0,
+    "seconds": 30,
+    "why": "A Python list starts at 0, so 1 is the second item."
+   },
+   {
+    "text": "Which device sends data between your home network and the internet?",
+    "options": [
+     "Router",
+     "Printer",
+     "Scanner",
+     "Webcam"
+    ],
+    "right": 0,
+    "seconds": 20,
+    "why": "The router finds the way for the data from one network to the next."
+   },
+   {
+    "text": "A binary search works on a list that is not in order.",
+    "options": [
+     "True",
+     "False"
+    ],
+    "right": 1,
+    "seconds": 20,
+    "why": "It throws away half of the list each time. That is only safe when the list is sorted."
+   }
+  ]
+ }
+]

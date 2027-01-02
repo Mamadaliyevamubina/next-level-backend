@@ -224,9 +224,12 @@ await call('POST', `${work}/start`, undefined, pupil.token); await call('POST', 
 
 console.log('--- competition, class by class');
 await db.query("UPDATE users SET class_name = $2 WHERE id = $1", [pupil.id, `A${tag}`]); await db.query("UPDATE users SET class_name = $2 WHERE id = $1", [outsider.id, `B${tag}`]);
-await db.query('INSERT INTO attempts (user_id, question_id, answer, awarded, marks) VALUES ($1, $2, $3, $4, $4)', [outsider.id, qs[0].id, 'x', qs[0].marks]);
+await db.query("INSERT INTO attempts (user_id, question_id, answer, awarded, marks, marked_by) VALUES ($1, $2, $3, $4, $4, 'self')", [outsider.id, qs[0].id, 'x', qs[0].marks]);
 r = await call('GET', '/leaderboard?period=week&subject=all', undefined, outsider.token);
 const cls = (c) => r.data.class_table.find((x) => x.name === c + tag);
+check('a mark students gave themselves does not count', cls('B').solved === 0, r.data.class_table);
+await db.query("UPDATE attempts SET marked_by = 'teacher' WHERE user_id = $1 AND question_id = $2", [outsider.id, qs[0].id]);
+r = await call('GET', '/leaderboard?period=week&subject=all', undefined, outsider.token);
 check('every class has a row', cls('A').students === 1 && cls('B').solved === 1 && cls('B').average === 1, r.data.class_table);
 check('the better class is higher', cls('B').place < cls('A').place && r.data.my_class === `B${tag}`, r.data.class_table);
 r = await call('GET', `/leaderboard?period=week&subject=all&class=A${tag}`, undefined, outsider.token);
@@ -261,7 +264,7 @@ console.log('--- the AI marks, the teacher is asked');
 console.log('--- competition by accuracy, and one student for teachers');
 await db.query('DELETE FROM attempts WHERE user_id = ANY($1)', [[pupil.id, outsider.id]]);
 const many = (await db.query("SELECT q.id, q.marks, p.subject_id FROM questions q JOIN papers p ON p.number = q.paper WHERE NOT p.hidden AND q.answer_type <> 'drawing' AND q.marks >= 2 AND p.subject_id = $1 ORDER BY q.id LIMIT 12", [sub])).rows;
-const answer = (who, q, awarded) => db.query('INSERT INTO attempts (user_id, question_id, answer, awarded, marks) VALUES ($1, $2, $3, $4, $5)', [who.id, q.id, 'x', awarded, q.marks]);
+const answer = (who, q, awarded) => db.query("INSERT INTO attempts (user_id, question_id, answer, awarded, marks, marked_by) VALUES ($1, $2, $3, $4, $5, 'teacher')", [who.id, q.id, 'x', awarded, q.marks]);
 for (const [i, q] of many.entries()) await answer(pupil, q, i < 8 ? q.marks : 1); // 8 solved of 12
 for (const q of many.slice(0, 9)) await answer(outsider, q, q.marks); // all right, but only 9
 const board = async (by) => (await call('GET', `/leaderboard?period=week&subject=all&by=${by}`, undefined, outsider.token)).data;

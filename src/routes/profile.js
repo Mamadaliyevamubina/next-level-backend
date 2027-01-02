@@ -85,7 +85,7 @@ router.get('/online', wrap(async (req, res) => {
 router.get('/gain/:attempt', requireStudent, wrap(async (req, res) => {
   const id = idOf(req.params.attempt);
   const gain = await gainFrom(req.userId, id);
-  res.json({ ...gain, arena: await changeFrom(req.userId, id, gain.gained) });
+  res.json({ ...gain, arena: await changeFrom(req.userId, id) });
 }));
 
 router.get('/:id', wrap(async (req, res) => {

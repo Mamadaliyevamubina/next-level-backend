@@ -739,3 +739,45 @@ CREATE TABLE IF NOT EXISTS drawing_pictures (
   image      BYTEA NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- The live quiz (src/quiz.js): a teacher's questions, one game with a class, who plays and what they chose.
+-- questions: [{ text, options, right, seconds, why }]. A game keeps its own shuffled copy, so a later edit changes nothing.
+CREATE TABLE IF NOT EXISTS quizzes (
+  id         SERIAL PRIMARY KEY,
+  teacher_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  title      TEXT NOT NULL,
+  questions  JSONB NOT NULL DEFAULT '[]',
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS quizzes_teacher_idx ON quizzes (teacher_id);
+CREATE TABLE IF NOT EXISTS quiz_games (
+  id         SERIAL PRIMARY KEY,
+  quiz_id    INTEGER REFERENCES quizzes(id) ON DELETE SET NULL,
+  teacher_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  class_name TEXT NOT NULL,
+  title      TEXT NOT NULL,
+  questions  JSONB NOT NULL,
+  speed      BOOLEAN NOT NULL DEFAULT true,
+  state      TEXT NOT NULL DEFAULT 'lobby' CHECK (state IN ('lobby', 'question', 'reveal', 'over')),
+  current    INTEGER NOT NULL DEFAULT 0,
+  opens_at   TIMESTAMPTZ,
+  closes_at  TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS quiz_games_teacher_idx ON quiz_games (teacher_id, created_at);
+CREATE INDEX IF NOT EXISTS quiz_games_open_idx ON quiz_games (created_at) WHERE state <> 'over';
+CREATE TABLE IF NOT EXISTS quiz_players (
+  game_id    INTEGER NOT NULL REFERENCES quiz_games(id) ON DELETE CASCADE,
+  student_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  PRIMARY KEY (game_id, student_id)
+);
+CREATE TABLE IF NOT EXISTS quiz_answers (
+  game_id    INTEGER NOT NULL REFERENCES quiz_games(id) ON DELETE CASCADE,
+  student_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  question   INTEGER NOT NULL,
+  choice     INTEGER NOT NULL,
+  correct    BOOLEAN NOT NULL,
+  points     INTEGER NOT NULL,
+  ms         INTEGER NOT NULL,
+  PRIMARY KEY (game_id, student_id, question)
+);
